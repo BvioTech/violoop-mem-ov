@@ -11,6 +11,7 @@ import openai
 from openviking_cli.utils import get_logger
 
 from openviking.models.embedder.base import (
+    QUERY_CONCURRENCY,
     DenseEmbedderBase,
     EmbeddingInput,
     EmbedResult,
@@ -188,6 +189,7 @@ class OpenAIDenseEmbedder(DenseEmbedderBase):
             sync_kwargs["http_client"] = http_client
             self.client = openai.OpenAI(**sync_kwargs)
         self._async_client_cache = LoopScopedAsyncClientCache()
+        self._query_client_cache = LoopScopedAsyncClientCache()
 
         # Auto-detect dimension
         self._dimension = dimension
@@ -206,8 +208,8 @@ class OpenAIDenseEmbedder(DenseEmbedderBase):
             # Use default value, text-embedding-3-small defaults to 1536
             return 1536
 
-    def _http_limits(self) -> httpx.Limits:
-        pool_limit = max(1, self.max_concurrent)
+    def _http_limits(self, is_query: bool = False) -> httpx.Limits:
+        pool_limit = QUERY_CONCURRENCY if is_query else max(1, self.max_concurrent)
         return httpx.Limits(
             max_connections=pool_limit,
             max_keepalive_connections=pool_limit,
@@ -350,22 +352,23 @@ class OpenAIDenseEmbedder(DenseEmbedderBase):
             return False
         return bool(self.api_base)
 
-    def _get_async_client(self):
+    def _get_async_client(self, is_query: bool = False):
         def _build_async_client():
             kwargs = dict(self._client_kwargs)
             http_client = create_optional_async_httpx_client(
                 self.api_base,
                 client_cls=openai.DefaultAsyncHttpxClient,
-                limits=self._http_limits(),
+                limits=self._http_limits(is_query),
             )
             if http_client is None:
-                http_client = openai.DefaultAsyncHttpxClient(limits=self._http_limits())
+                http_client = openai.DefaultAsyncHttpxClient(limits=self._http_limits(is_query))
             kwargs["http_client"] = http_client
             if self._provider == "azure":
                 return openai.AsyncAzureOpenAI(**kwargs)
             return openai.AsyncOpenAI(**kwargs)
 
-        return self._async_client_cache.get(_build_async_client)
+        cache = self._query_client_cache if is_query else self._async_client_cache
+        return cache.get(_build_async_client)
 
     def embed(self, text: EmbeddingInput | List[str], is_query: bool = False) -> EmbedResult:
         """Perform dense embedding on text, text batches, or multimodal content
@@ -406,7 +409,7 @@ class OpenAIDenseEmbedder(DenseEmbedderBase):
             raise RuntimeError(f"Embedding failed: {str(e)}") from e
 
     async def embed_async(self, text: EmbeddingInput | List[str], is_query: bool = False) -> EmbedResult:
-        client = self._get_async_client()
+        client = self._get_async_client(is_query)
         embedding_input = self._prepare_embedding_input(text)
 
         async def _call() -> EmbedResult:
@@ -419,6 +422,7 @@ class OpenAIDenseEmbedder(DenseEmbedderBase):
         try:
             return await self._run_with_async_retry(
                 _call,
+                is_query=is_query,
                 logger=logger,
                 operation_name="OpenAI async embedding",
             )
@@ -439,6 +443,7 @@ class OpenAIDenseEmbedder(DenseEmbedderBase):
         """Close the sync client and all event-loop-scoped async clients."""
         self.client.close()
         self._async_client_cache.close_all_with_close()
+        self._query_client_cache.close_all_with_close()
 
 
 class OpenAISparseEmbedder(SparseEmbedderBase):

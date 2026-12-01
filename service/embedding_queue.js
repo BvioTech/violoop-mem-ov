@@ -28,6 +28,7 @@ function createEmbeddingQueue() {
   return {
     get pending() { return jobs.size + (running ? 1 : 0) },
     run(step, { query = false, signal, timing = { queueMs: 0, computeMs: 0 } } = {}) {
+      if (signal?.aborted) return Promise.reject(Object.assign(Error('request cancelled'), { status: 499 }))
       if (jobs.size >= (query ? 8 : 6)) return Promise.reject(Object.assign(Error('embedding queue full'), { status: 429 }))
       return new Promise((resolve, reject) => {
         const lane = query ? queries : background
@@ -43,7 +44,6 @@ function createEmbeddingQueue() {
           job.finish(Object.assign(Error('request cancelled'), { status: 499 }))
         }
         jobs.add(job)
-        if (signal?.aborted) return cancel()
         signal?.addEventListener('abort', cancel, { once: true })
         lane.push(job)
         void pump()

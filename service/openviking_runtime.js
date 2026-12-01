@@ -45,8 +45,7 @@ function nativeConfig(config, gatewayUrl, token, engineKey) {
     embedding: { dense: { provider: 'openai', api_base: gatewayUrl, api_key: token,
       model: 'bge-m3', dimension: 1024, input: 'text', encoding_format: 'float',
       query_param: 'query', document_param: 'document' },
-      // Allow requests to reach the gateway scheduler; inference itself remains
-      // serial there. A single HTTP slot hides all queries behind background work.
+      // Four document slots feed the gateway. Queries have their own account quota.
       max_concurrent: 4, max_retries: 1 },
     vlm: { provider: 'openai', api_base: gatewayUrl, api_key: token, model: 'violoop-memory',
       temperature: 0, max_tokens: config.openviking.llmMaxTokens, max_concurrent: 2, max_retries: 1 },
@@ -145,6 +144,10 @@ async function startRuntime(config, { spawnProcess = spawn, embedder = new Embed
       await embedder.resume?.()
       if (embedder.ensureLoaded && !await embedder.ensureLoaded()) throw new Error('BGE embedding unavailable on resume')
       gateway.setPaused(false)
+    },
+    async embeddingHealth() {
+      await embedder.ensureLoaded?.()
+      return embedder.status()
     },
     async modelReady() {
       try {

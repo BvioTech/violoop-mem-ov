@@ -48,6 +48,11 @@ before(async () => {
     }
     if (req.url === '/ready') return send(ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready', violoop_legacy_migration: 1, violoop_migration_embedding: 1 })
     if (behavior === 'error' || (behavior === 'commit_error' && req.url.endsWith('/commit'))) return send(500, { status: 'error', error: { message: 'native extraction failed' } })
+    if (body?.query === 'cancel this retrieval') {
+      res.once('close', () => upstream.emit('retrieval-cancelled'))
+      upstream.emit('retrieval-entered')
+      return
+    }
     if (behavior === 'timeout') return // client must time out without a local fallback
     if (req.url === '/api/v1/search/grep') {
       assert.deepEqual(Object.keys(body).sort(), ['case_insensitive', 'node_limit', 'pattern', 'uri'])
@@ -936,4 +941,17 @@ test('explicit find keeps short proactive queries without the automatic recall g
   start=calls.length
   assert.deepEqual((await request('POST','/v2/recall',{text:'张三'})).body.results,[])
   assert.equal(calls.length,start)
+})
+
+test('disconnect cancels the native HTTP retrieval for all search routes', async () => {
+  for (const route of ['/v1/search', '/v2/search', '/v2/recall']) {
+    const entered = once(upstream, 'retrieval-entered', { signal: AbortSignal.timeout(800) })
+    const cancelled = once(upstream, 'retrieval-cancelled', { signal: AbortSignal.timeout(800) })
+    const req = http.request({ socketPath: socket, path: route, method: 'POST' })
+    req.on('error', () => {})
+    req.end(JSON.stringify({ [route.endsWith('recall') ? 'text' : 'query']: 'cancel this retrieval' }))
+    await entered
+    req.destroy()
+    await cancelled
+  }
 })

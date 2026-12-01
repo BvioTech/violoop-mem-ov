@@ -124,20 +124,21 @@ def _query_cache_key(embedder: "EmbedderBase", embedding_input: "EmbeddingInput"
 EmbeddingInput = Union[str, List[Dict[str, Any]]]
 
 
+QUERY_CONCURRENCY = 2
 _token_tracker_instance = None
-_ASYNC_EMBED_SEMAPHORES: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, Dict[int, asyncio.Semaphore]]" = weakref.WeakKeyDictionary()
+_ASYNC_EMBED_SEMAPHORES: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, Dict[tuple[int, bool], asyncio.Semaphore]]" = weakref.WeakKeyDictionary()
 _ASYNC_EMBED_LOCK = Lock()
 
 
-def _get_async_embed_semaphore(limit: int) -> asyncio.Semaphore:
+def _get_async_embed_semaphore(limit: int, is_query: bool = False) -> asyncio.Semaphore:
     loop = asyncio.get_running_loop()
     normalized_limit = max(1, limit)
     with _ASYNC_EMBED_LOCK:
         semaphores_by_limit = _ASYNC_EMBED_SEMAPHORES.setdefault(loop, {})
-        semaphore = semaphores_by_limit.get(normalized_limit)
+        semaphore = semaphores_by_limit.get((normalized_limit, is_query))
         if semaphore is None:
             semaphore = asyncio.Semaphore(normalized_limit)
-            semaphores_by_limit[normalized_limit] = semaphore
+            semaphores_by_limit[normalized_limit, is_query] = semaphore
         return semaphore
 
 
@@ -399,16 +400,18 @@ class EmbedderBase(ABC):
         *,
         logger=None,
         operation_name: str,
+        is_query: bool = False,
     ) -> T:
         async def _wrapped() -> T:
-            semaphore = getattr(self, "_account_semaphore", None)
+            semaphore = getattr(self, "_account_query_semaphore" if is_query else "_account_semaphore", None)
+            limit = QUERY_CONCURRENCY if is_query else self.max_concurrent
             if semaphore is None:
-                semaphore = _get_async_embed_semaphore(self.max_concurrent)
+                semaphore = _get_async_embed_semaphore(limit, is_query)
             wait_started = time.monotonic()
             await semaphore.acquire()
             wait_elapsed = time.monotonic() - wait_started
             telemetry = get_current_telemetry()
-            telemetry.set("embedding.async.max_concurrent", self.max_concurrent)
+            telemetry.set("embedding.async.max_concurrent", limit)
             telemetry.set("embedding.async.wait_ms", round(wait_elapsed * 1000, 3))
 
             started = time.monotonic()
