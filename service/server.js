@@ -44,10 +44,17 @@ async function start(config, { runtimeOptions } = {}) {
   const nativeReady = client.ready.bind(client)
   let background
   let language
-  if (runtime) client.ready = async () => !!runtime.status().pid
-    && !!language?.status().ready
-    && (background?.paused || (runtime.embedder.status().state === 'ready' && runtime.embedder.status().dim === 1024)) && await nativeReady()
   if (runtime) {
+    client.ready = async () => {
+      if (!runtime.status().pid || !language?.status().ready) return false
+      if (!background?.paused) {
+        const { embedder } = runtime
+        if (embedder.backend === 'edge-llm' && embedder.state !== 'ready') await embedder.ensureLoaded?.()
+        const { state, dim } = embedder.status()
+        if (state !== 'ready' || dim !== 1024) return false
+      }
+      return nativeReady()
+    }
     const nativeMigrationReady = client.migrationReady.bind(client)
     client.migrationReady = async () => await nativeMigrationReady() && await runtime.modelReady()
   }
@@ -79,6 +86,17 @@ async function start(config, { runtimeOptions } = {}) {
   const embeddings = runtime?.createEmbeddingApi(task => background.run(task))
   const handler = async (req, res) => {
     const route = new URL(req.url, 'http://localhost').pathname.replace(/\/$/, '')
+    if (runtime && route === '/health' && req.method === 'GET') {
+      try {
+        const embedding = await runtime.embeddingHealth()
+        const body = JSON.stringify({ embedding: { ...embedding, ready: embedding.state === 'ready' } })
+        res.writeHead(200, { 'content-type': 'application/json' })
+        return res.end(body)
+      } catch {
+        res.writeHead(503, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ embedding: { state: 'unavailable', ready: false } }))
+      }
+    }
     if (route === '/models/embeddings') {
       if (embeddings) return embeddings(req, res)
       res.writeHead(503, { 'content-type': 'application/json' })

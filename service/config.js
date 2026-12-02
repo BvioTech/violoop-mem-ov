@@ -19,6 +19,13 @@ const DEFAULT_ZONES = [
   { name: 'knowledge', keyPrefix: 'knowledge', maxDepth: 5, defaultType: 'archival', defaultHalfLife: 180 },
 ]
 
+function edgeBaseUrl(value) {
+  const url = new URL(value)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+    throw new Error('embedding URL must be HTTP(S) without credentials, query or fragment')
+  return url.href.replace(/\/+$/, '')
+}
+
 function loadConfig(argv = process.argv.slice(2), env = process.env) {
   const args = _parseArgs(argv)
 
@@ -38,6 +45,14 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
   const httpHost = args['http-host'] || env.QMD_HTTP_HOST || fileCfg.http_host || '127.0.0.1'
 
   const embeddingCfg = (fileCfg.embedding && !Array.isArray(fileCfg.embedding)) ? fileCfg.embedding : {}
+  const edgeUrl = env.VIOLOOP_MEM_EMBED_URL ?? embeddingCfg.edgeUrl ?? embeddingCfg.edge_url
+  const boardProfile = (env.VIOLOOP_BOARD_PROFILE || '').trim().replace(/^(["'])(.*)\1$/, '$2').trim()
+  const backend = env.VIOLOOP_MEM_EMBED_BACKEND ?? embeddingCfg.backend
+    ?? (edgeUrl || boardProfile === 'VLA11' ? 'edge-llm' : 'local')
+  if (!['local', 'edge-llm'].includes(backend)) throw new Error('unknown embedding backend')
+  const documentTimeoutMs = Number(env.VIOLOOP_MEM_EMBED_DOCUMENT_TIMEOUT_MS ?? embeddingCfg.document_timeout_ms ?? 120000)
+  if (backend === 'edge-llm' && (!Number.isSafeInteger(documentTimeoutMs) || documentTimeoutMs <= 0 || documentTimeoutMs > 2147483647))
+    throw new RangeError('embedding document timeout must be a positive 32-bit integer')
   const cpuOnlyValue = env.VIOLOOP_MEM_CPU_ONLY ?? embeddingCfg.cpu_only ?? false
   if (![true, false, 'true', 'false', '1', '0'].includes(cpuOnlyValue)) throw new TypeError('embedding cpu_only must be true/false or 1/0')
   const localLegacyDb = path.join(dataDir, 'graph.db')
@@ -90,6 +105,12 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
       // Same default as the qmd deb config: enabled, degrade when the model
       // file is absent. auto_rerank is accepted-but-ignored (not ported).
       enabled: args['no-embedding'] ? false : embeddingCfg.enabled !== false,
+      backend,
+      ...(backend === 'edge-llm' ? {
+        documentTimeoutMs,
+        edgeUrl: edgeBaseUrl(edgeUrl ?? 'http://127.0.0.1:8000'),
+        edgeApiKey: env.VIOLOOP_MEM_EMBED_API_KEY ?? embeddingCfg.edgeApiKey ?? embeddingCfg.edge_api_key,
+      } : {}),
       modelPath: args['embedding-model'] || embeddingCfg.model_path || null,
       threads: args['embedding-threads'] ?? env.VIOLOOP_MEM_EMBEDDING_THREADS ?? embeddingCfg.threads,
       cpuOnly: cpuOnlyValue === true || cpuOnlyValue === 'true' || cpuOnlyValue === '1',
@@ -215,4 +236,4 @@ function _scalar(v) {
   return s
 }
 
-module.exports = { loadConfig, DEFAULT_ZONES, _parseYamlSubset }
+module.exports = { loadConfig, edgeBaseUrl, DEFAULT_ZONES, _parseYamlSubset }

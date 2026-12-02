@@ -34,4 +34,5 @@ test('new and legacy services have distinct debug ports, preserving socket-first
   assert.match(unit, /--socket \/run\/violoop-mem-ov\/violoop-mem-ov.sock/)
   assert.match(unit, /--http-port 7701/)
   assert.match(unit, /Environment=VIOLOOP_MEM_EMBEDDING_THREADS=4/)
+  assert.ok(unit.includes('EnvironmentFile=-/etc/violoop/board-profile\nEnvironmentFile=-/etc/violoop-mem-ov/openviking.env\n'))
 })

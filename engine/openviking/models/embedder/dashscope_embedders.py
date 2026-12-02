@@ -280,7 +280,7 @@ class DashScopeDenseEmbedder(DenseEmbedderBase):
 
         try:
             return await self._run_with_async_retry(
-                _call, logger=logger, operation_name="DashScope async embedding"
+                _call, is_query=is_query, logger=logger, operation_name="DashScope async embedding"
             )
         except Exception as e:
             raise RuntimeError(f"DashScope embedding failed: {e}") from e
