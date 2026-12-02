@@ -1,6 +1,9 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 const http = require('node:http')
+const os = require('node:os')
+const path = require('node:path')
 const { once } = require('node:events')
 const { registerHooks } = require('node:module')
 const { loadConfig } = require('../config')
@@ -28,6 +31,24 @@ test('Edge configuration defaults, inference, precedence and URL validation', ()
   assert.equal(config({ VIOLOOP_MEM_EMBED_BACKEND: 'local', VIOLOOP_MEM_EMBED_URL: 'http://localhost' }).backend, 'local')
   for (const url of ['file:///etc', 'https://key@localhost', 'https://localhost/?key=x', 'https://localhost/#x'])
     assert.throws(() => config({ VIOLOOP_MEM_EMBED_URL: url }))
+})
+
+test('only VLA11 defaults to Edge and explicit backend settings take precedence', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'embed-config-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'qmd.yaml')
+  const backend = env => loadConfig(['--config', file], env).embedding.backend
+  const vla11 = { VIOLOOP_BOARD_PROFILE: 'VLA11' }
+  fs.writeFileSync(file, '')
+  assert.equal(backend(vla11), 'edge-llm')
+  assert.equal(backend({ VIOLOOP_BOARD_PROFILE: ' VLA11 ' }), 'edge-llm')
+  assert.equal(backend({ VIOLOOP_BOARD_PROFILE: 'VLA10' }), 'local')
+  assert.equal(backend({}), 'local')
+  assert.equal(backend({ ...vla11, VIOLOOP_MEM_EMBED_BACKEND: 'local' }), 'local')
+
+  fs.writeFileSync(file, 'embedding:\n  backend: local\n')
+  assert.equal(backend(vla11), 'local')
+  assert.equal(backend({ ...vla11, VIOLOOP_MEM_EMBED_BACKEND: 'edge-llm' }), 'edge-llm')
 })
 
 test('Edge probes recover after cooldown and never enter native loading', async t => {
@@ -161,9 +182,6 @@ test('gateway pause and drain include disconnected direct queries until inferenc
 })
 
 test('managed health contains probe errors and readiness retries a late Edge without a query', async t => {
-  const fs = require('node:fs')
-  const os = require('node:os')
-  const path = require('node:path')
   const { start } = require('../server')
   let probes = 0, ready = false
   const url = await listen(t, (req, res) => {

@@ -46,6 +46,29 @@ case "$1" in
       chmod 0644 $MEM_DROPIN
     fi
 
+    EMBED_DROPIN=/etc/systemd/system/$UNIT.d/15-embed-backend.conf
+    BOARD_PROFILE=
+    if [ -f /etc/violoop/board-profile ]; then
+      BOARD_PROFILE=$(awk -v sq="'" '
+        /^[[:space:]]*VIOLOOP_BOARD_PROFILE[[:space:]]*=/ {
+          sub(/^[^=]*=[[:space:]]*/, "")
+          sub(/[[:space:]]+$/, "")
+          if (/^".*"$/ || (substr($0, 1, 1) == sq && substr($0, length, 1) == sq))
+            $0 = substr($0, 2, length - 2)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "")
+          profile = $0
+        }
+        END { print profile }
+      ' /etc/violoop/board-profile)
+    fi
+    if [ "$BOARD_PROFILE" = VLA11 ]; then
+      mkdir -p "$(dirname "$EMBED_DROPIN")"
+      printf '# VLA11 用 RK1828 运行 edge-llm。管理员可用 20-*.conf 覆盖。\n[Service]\nEnvironment=VIOLOOP_MEM_EMBED_BACKEND=edge-llm\n' > "$EMBED_DROPIN"
+      chmod 0644 "$EMBED_DROPIN"
+    else
+      rm -f "$EMBED_DROPIN"
+    fi
+
     # 早期手动安装(rsync 时代)在 /etc/systemd/system 留过 unit,会遮蔽 deb
     # 装的 /lib unit(.44 真机踩过);仅当内容不同时清理。删文件不需要 systemd
     # 在跑,所以**不放进下面的运行守卫** —— 镜像构建 chroot 里同样该清。

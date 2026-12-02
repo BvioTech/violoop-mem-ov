@@ -8,7 +8,7 @@
 # 这类回归在真机上要等刷完机才看得见,所以在这里钉住。
 #
 # 跑法(容器就是最方便的"没有 systemd 的 chroot"):
-#   docker run --rm -v "$PWD":/src:ro debian:bookworm bash /src/scripts/deb/test-install.sh
+#   docker run --rm -e VIOLOOP_DISPOSABLE_INSTALL_TEST=1 -v "$PWD":/src:ro debian:bookworm bash /src/scripts/deb/test-install.sh
 # 或者在 debootstrap 出来的 chroot 里直接 bash scripts/deb/test-install.sh。
 #
 # 装的是一个只含 unit + 默认配置的最小包(payload 无关,要验的是脚本本身),
@@ -23,6 +23,9 @@ fi
 
 SRC="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WANTS=/etc/systemd/system/multi-user.target.wants/violoop-mem-ov.service
+PROFILE=/etc/violoop/board-profile
+DROPINS=/etc/systemd/system/violoop-mem-ov.service.d
+EMBED_DROPIN=$DROPINS/15-embed-backend.conf
 PASS=0; FAIL=0
 ok(){ echo "  ✓ $1"; PASS=$((PASS+1)); }
 no(){ echo "  ✗ $1"; FAIL=$((FAIL+1)); }
@@ -57,6 +60,8 @@ reset_box() {
   dpkg --purge violoop-mem-ov >/dev/null 2>&1
   rm -rf /etc/systemd/system/multi-user.target.wants /var/lib/systemd/deb-systemd-helper-enabled
   rm -f /etc/systemd/system/violoop-mem-ov.service
+  rm -f "$PROFILE"
+  rm -rf "$DROPINS"
 }
 
 build_deb 0.0.1 /tmp/v1.deb
@@ -71,6 +76,7 @@ check "wants symlink 生成了" '[ -L "$WANTS" ]'
 check "指向 /lib 里的 unit" '[ "$(readlink "$WANTS")" = /lib/systemd/system/violoop-mem-ov.service ]'
 check "没试图连 D-Bus / 报 systemd 离线" '! grep -Eqi "Failed to connect to (bus|system scope)|D-Bus" /tmp/a.log'
 check "输出无 error" '! grep -qi "error" /tmp/a.log'
+check "无 board-profile 时不写嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
 
 echo
 echo "== B 升级:已 enable 的机器不能被降回 disabled =="
@@ -113,6 +119,26 @@ check "前提:symlink 悬空" '[ -L "$WANTS" ] && [ ! -e "$WANTS" ]'
 dpkg -i /tmp/v1.deb >/tmp/f.log 2>&1
 check "装完不再悬空" '[ -e "$WANTS" ]'
 check "改指向 /lib 里的 unit" '[ "$(readlink "$WANTS")" = /lib/systemd/system/violoop-mem-ov.service ]'
+
+echo
+echo "== G 嵌入后端随板型切换,保留管理员覆盖 =="
+reset_box
+mkdir -p /etc/violoop
+echo 'VIOLOOP_BOARD_PROFILE=VLA11' > "$PROFILE"
+check "VLA11 安装成功" 'dpkg -i /tmp/v1.deb >/tmp/g.log 2>&1'
+check "VLA11 写入 [Service]" 'grep -Fxq "[Service]" "$EMBED_DROPIN"'
+check "VLA11 启用 edge-llm" 'grep -Fxq "Environment=VIOLOOP_MEM_EMBED_BACKEND=edge-llm" "$EMBED_DROPIN"'
+check "drop-in 权限为 0644" '[ "$(stat -c %a "$EMBED_DROPIN")" = 644 ]'
+printf '[Service]\nEnvironment=VIOLOOP_MEM_EMBED_BACKEND=local\n' > "$DROPINS/20-custom.conf"
+echo 'VIOLOOP_BOARD_PROFILE=VLA10' > "$PROFILE"
+check "VLA10 升级成功" 'dpkg -i /tmp/v2.deb >>/tmp/g.log 2>&1'
+check "切到 VLA10 清掉嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
+printf '%s\n' '# VIOLOOP_BOARD_PROFILE=VLA10' '' ' VIOLOOP_BOARD_PROFILE=  "VLA11"  ' > "$PROFILE"
+check "带引号的 VLA11 重装成功" 'dpkg -i /tmp/v2.deb >>/tmp/g.log 2>&1'
+check "带引号的 VLA11 恢复 edge-llm" 'grep -Fxq "Environment=VIOLOOP_MEM_EMBED_BACKEND=edge-llm" "$EMBED_DROPIN"'
+check "purge 成功" 'dpkg --purge violoop-mem-ov >>/tmp/g.log 2>&1'
+check "purge 清掉嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
+check "purge 保留管理员的 20-custom.conf" 'grep -Fxq "Environment=VIOLOOP_MEM_EMBED_BACKEND=local" "$DROPINS/20-custom.conf"'
 
 echo
 echo "──────────── $PASS passed, $FAIL failed ────────────"

@@ -47,6 +47,7 @@ SupplementaryGroups=violoop
 # OpenViking runs as this service's child; /readyz reports native readiness.
 Environment=VIOLOOP_MEM_EMBEDDING_THREADS=4
 Environment=VIOLOOP_MEM_CPU_ONLY=true
+EnvironmentFile=-/etc/violoop/board-profile
 EnvironmentFile=-/etc/violoop-mem-ov/openviking.env
 # --http-port is loopback-only (debug / graphify over an ssh tunnel); the
 # socket is the product surface.
