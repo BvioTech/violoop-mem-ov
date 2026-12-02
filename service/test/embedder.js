@@ -5,6 +5,9 @@ const http = require('node:http')
 const os = require('node:os')
 const path = require('node:path')
 const { once } = require('node:events')
+const { spawn } = require('node:child_process')
+const readline = require('node:readline')
+const { setTimeout: delay } = require('node:timers/promises')
 const { registerHooks } = require('node:module')
 const { loadConfig } = require('../config')
 const { Embedder } = require('../embedder')
@@ -42,13 +45,22 @@ test('only VLA11 defaults to Edge and explicit backend settings take precedence'
   fs.writeFileSync(file, '')
   assert.equal(backend(vla11), 'edge-llm')
   assert.equal(backend({ VIOLOOP_BOARD_PROFILE: ' VLA11 ' }), 'edge-llm')
+  assert.equal(backend({ VIOLOOP_BOARD_PROFILE: ' "VLA11" ' }), 'edge-llm')
+  assert.equal(backend({ VIOLOOP_BOARD_PROFILE: "'VLA11'" }), 'edge-llm')
   assert.equal(backend({ VIOLOOP_BOARD_PROFILE: 'VLA10' }), 'local')
   assert.equal(backend({}), 'local')
   assert.equal(backend({ ...vla11, VIOLOOP_MEM_EMBED_BACKEND: 'local' }), 'local')
 
   fs.writeFileSync(file, 'embedding:\n  backend: local\n')
   assert.equal(backend(vla11), 'local')
+  assert.equal(backend({ VIOLOOP_BOARD_PROFILE: ' "VLA11" ', VIOLOOP_MEM_EMBED_URL: 'http://localhost' }), 'local')
   assert.equal(backend({ ...vla11, VIOLOOP_MEM_EMBED_BACKEND: 'edge-llm' }), 'edge-llm')
+})
+
+test('postinst removes the legacy backend drop-in and leaves backend selection to config', () => {
+  const postinst = fs.readFileSync(path.join(__dirname, '../../scripts/deb/postinst.sh'), 'utf8')
+  assert.match(postinst, /^\s*rm -f \/etc\/systemd\/system\/\$UNIT\.d\/15-embed-backend\.conf$/m)
+  assert.doesNotMatch(postinst, /VIOLOOP_MEM_EMBED_BACKEND=/)
 })
 
 test('Edge probes recover after cooldown and never enter native loading', async t => {
@@ -149,6 +161,97 @@ test('Edge gateway bypasses blocked documents and propagates disconnects and soc
   assert.equal(requests.at(-1).body.input, input)
   await gateway.drain()
   assert.equal(embedder._active, 0)
+})
+
+test('disconnecting from Uvicorn cancels Edge inference and removes queued Python queries', { timeout: 60000 }, async t => {
+  const requests = new Map()
+  const received = []
+  const edgeUrl = await listen(t, async (req, res) => {
+    if (req.url === '/health') return res.end(JSON.stringify(health))
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    const { input } = JSON.parse(Buffer.concat(chunks))
+    received.push(input)
+    const record = { method: req.method, path: req.url, preempt: req.headers['x-preempt'], res, aborted: false }
+    requests.set(input, record)
+    res.once('close', () => { record.aborted = !res.writableFinished })
+    if (input.startsWith('follow-up')) res.end(JSON.stringify(embedding))
+  })
+  const token = 'bridge'
+  // Keep the inference deadline well beyond the disconnect assertions.
+  const gateway = await startModelGateway({ token, embedder: new Embedder({ backend: 'edge-llm', edgeUrl }),
+    deviceUrl: 'http://127.0.0.1', queryTimeoutMs: 30000 })
+  t.after(() => { gateway.server.closeAllConnections(); return new Promise(resolve => gateway.server.close(resolve)) })
+
+  const engine = path.resolve(__dirname, '../../engine')
+  const child = spawn(loadConfig().openviking.python, [path.join(engine, 'tests/server/search_embedding_server.py'), gateway.url, token], {
+    env: { ...process.env, PYTHONPATH: engine, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const stopped = once(child, 'close')
+  t.after(async () => { child.kill(); await stopped })
+  const ready = Promise.withResolvers()
+  const lines = readline.createInterface({ input: child.stdout })
+  lines.on('line', line => { if (line.startsWith('READY ')) ready.resolve(line.slice(6)) })
+  let stderr = ''
+  child.stderr.on('data', chunk => { stderr += chunk })
+  stopped.then(([code]) => ready.reject(Error('Uvicorn exited (' + code + '): ' + stderr)), ready.reject)
+  const url = await ready.promise
+
+  async function waitFor(description, condition) {
+    const deadline = Date.now() + 3000
+    while (!await condition()) {
+      assert.ok(Date.now() < deadline, description)
+      await delay(10)
+    }
+  }
+  function query(route, input) {
+    const controller = new AbortController()
+    t.after(() => controller.abort())
+    const response = fetch(url + '/api/v1/search/' + route, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: input }), signal: controller.signal,
+    })
+    return { controller, response }
+  }
+  async function slots(available, waiting) {
+    const state = await (await fetch(url + '/test/query-slots')).json()
+    return state.available === available && state.waiting === waiting
+  }
+  async function checkSuccess(response) {
+    const result = await response
+    assert.equal(result.status, 200)
+    assert.equal((await result.json()).result.dimensions, 1024)
+  }
+  async function checkEdge(input) {
+    await waitFor('Edge should receive ' + input, () => requests.has(input))
+    const { method, path, preempt } = requests.get(input)
+    assert.deepEqual([method, path, preempt], ['POST', '/v1/embeddings', '1'])
+  }
+
+  for (const route of ['find', 'search']) {
+    const active = query(route, route)
+    const aborted = assert.rejects(active.response, { name: 'AbortError' })
+    await checkEdge(route)
+    active.controller.abort()
+    await aborted
+    await waitFor('Edge should see the socket close during inference', () => requests.get(route).aborted)
+    await checkSuccess(query(route, 'follow-up-' + route).response)
+  }
+
+  const first = query('find', 'first'), second = query('search', 'second')
+  await Promise.all([checkEdge('first'), checkEdge('second')])
+  const queued = query('search', 'queued')
+  const aborted = assert.rejects(queued.response, { name: 'AbortError' })
+  await waitFor('Python should queue the third query', () => slots(0, 1))
+  queued.controller.abort()
+  await aborted
+  await waitFor('Python should remove the waiter before releasing either slot', () => slots(0, 0))
+  requests.get('first').res.end(JSON.stringify(embedding))
+  requests.get('second').res.end(JSON.stringify(embedding))
+  await Promise.all([checkSuccess(first.response), checkSuccess(second.response)])
+  await waitFor('both Python slots should be free', () => slots(2, 0))
+  assert.deepEqual(received.sort(), ['find', 'first', 'follow-up-find', 'follow-up-search', 'search', 'second'])
 })
 
 test('gateway pause and drain include disconnected direct queries until inference settles', { timeout: 3000 }, async t => {

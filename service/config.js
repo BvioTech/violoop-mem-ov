@@ -46,8 +46,9 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
 
   const embeddingCfg = (fileCfg.embedding && !Array.isArray(fileCfg.embedding)) ? fileCfg.embedding : {}
   const edgeUrl = env.VIOLOOP_MEM_EMBED_URL ?? embeddingCfg.edgeUrl ?? embeddingCfg.edge_url
+  const boardProfile = (env.VIOLOOP_BOARD_PROFILE || '').trim().replace(/^(["'])(.*)\1$/, '$2').trim()
   const backend = env.VIOLOOP_MEM_EMBED_BACKEND ?? embeddingCfg.backend
-    ?? (edgeUrl ? 'edge-llm' : ((env.VIOLOOP_BOARD_PROFILE || '').trim() === 'VLA11' ? 'edge-llm' : 'local'))
+    ?? (edgeUrl || boardProfile === 'VLA11' ? 'edge-llm' : 'local')
   if (!['local', 'edge-llm'].includes(backend)) throw new Error('unknown embedding backend')
   const documentTimeoutMs = Number(env.VIOLOOP_MEM_EMBED_DOCUMENT_TIMEOUT_MS ?? embeddingCfg.document_timeout_ms ?? 120000)
   if (backend === 'edge-llm' && (!Number.isSafeInteger(documentTimeoutMs) || documentTimeoutMs <= 0 || documentTimeoutMs > 2147483647))

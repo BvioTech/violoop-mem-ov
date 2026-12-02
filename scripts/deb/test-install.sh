@@ -126,19 +126,24 @@ reset_box
 mkdir -p /etc/violoop
 echo 'VIOLOOP_BOARD_PROFILE=VLA11' > "$PROFILE"
 check "VLA11 安装成功" 'dpkg -i /tmp/v1.deb >/tmp/g.log 2>&1'
-check "VLA11 写入 [Service]" 'grep -Fxq "[Service]" "$EMBED_DROPIN"'
-check "VLA11 启用 edge-llm" 'grep -Fxq "Environment=VIOLOOP_MEM_EMBED_BACKEND=edge-llm" "$EMBED_DROPIN"'
-check "drop-in 权限为 0644" '[ "$(stat -c %a "$EMBED_DROPIN")" = 644 ]'
+check "VLA11 安装不写嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
+unit=/lib/systemd/system/violoop-mem-ov.service
+profile_line=$(grep -nxF 'EnvironmentFile=-/etc/violoop/board-profile' "$unit" | cut -d: -f1)
+env_line=$(grep -nxF 'EnvironmentFile=-/etc/violoop-mem-ov/openviking.env' "$unit" | cut -d: -f1)
+check "unit 先加载 board-profile 再加载 openviking.env" '[ "$profile_line" -lt "$env_line" ]'
+mkdir -p "$DROPINS"
+printf '[Service]\nEnvironment=VIOLOOP_MEM_EMBED_BACKEND=edge-llm\n' > "$EMBED_DROPIN"
 printf '[Service]\nEnvironment=VIOLOOP_MEM_EMBED_BACKEND=local\n' > "$DROPINS/20-custom.conf"
-echo 'VIOLOOP_BOARD_PROFILE=VLA10' > "$PROFILE"
-check "VLA10 升级成功" 'dpkg -i /tmp/v2.deb >>/tmp/g.log 2>&1'
-check "切到 VLA10 清掉嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
-printf '%s\n' '# VIOLOOP_BOARD_PROFILE=VLA10' '' ' VIOLOOP_BOARD_PROFILE=  "VLA11"  ' > "$PROFILE"
-check "带引号的 VLA11 重装成功" 'dpkg -i /tmp/v2.deb >>/tmp/g.log 2>&1'
-check "带引号的 VLA11 恢复 edge-llm" 'grep -Fxq "Environment=VIOLOOP_MEM_EMBED_BACKEND=edge-llm" "$EMBED_DROPIN"'
+printf 'embedding:\n  backend: local\n' > /etc/qmd/qmd.yaml
+cp /etc/qmd/qmd.yaml /tmp/operator-qmd.yaml
+cp "$DROPINS/20-custom.conf" /tmp/operator-dropin.conf
+check "VLA11 升级成功" 'dpkg -i /tmp/v2.deb >>/tmp/g.log 2>&1'
+check "升级清理旧版嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
+check "升级保留 qmd.yaml" 'cmp -s /tmp/operator-qmd.yaml /etc/qmd/qmd.yaml'
+check "升级保留 20-custom.conf" 'cmp -s /tmp/operator-dropin.conf "$DROPINS/20-custom.conf"'
 check "purge 成功" 'dpkg --purge violoop-mem-ov >>/tmp/g.log 2>&1'
 check "purge 清掉嵌入后端" '[ ! -e "$EMBED_DROPIN" ]'
-check "purge 保留管理员的 20-custom.conf" 'grep -Fxq "Environment=VIOLOOP_MEM_EMBED_BACKEND=local" "$DROPINS/20-custom.conf"'
+check "purge 保留管理员的 20-custom.conf" 'cmp -s /tmp/operator-dropin.conf "$DROPINS/20-custom.conf"'
 
 echo
 echo "──────────── $PASS passed, $FAIL failed ────────────"

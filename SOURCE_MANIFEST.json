@@ -9,7 +9,7 @@
           "path": "config.js",
           "sha256": "6cea5346c29fc6f68ac0ce90f1cf1a288540353d133fb8dcd2c2f0752a352552",
           "destination": "service/config.js",
-          "integration_sha256": "dc08a3211f42808e5a57a658ce9ab1d16ee3a62972c68ff983ba8b1fc2bef0c5"
+          "integration_sha256": "2b4782f11b4dbc65f40ed5cfa73b43b2b883799012dd9c92dc3a2576b4308096"
         },
         {
           "path": "deploy/openviking-adapter.yaml",
@@ -32,13 +32,13 @@
           "path": "deploy/violoop-mem-ov.service",
           "sha256": "5f64157082c4e9a05b2aa51019b951cbf62b4c053a00459480bd0d36efb0632a",
           "destination": "deploy/violoop-mem-ov.service",
-          "integration_sha256": "e63f87bdeaf8369726fdbbddb6f14c5361f56da10b2caf72953971a8ff6cef9e"
+          "integration_sha256": "ac2b3386d1c65fae6dc596684f1bcfde3dad534e9f60d1c5a412338d90eb67c1"
         },
         {
           "path": "docs/agent-memory.md",
           "sha256": "a780b6b46529aedc58c05ba394adee030f723274e65de2550e3bd7a9bd272b61",
           "destination": "docs/agent-memory.md",
-          "integration_sha256": "b2d1774b9d4438079730f8ee56d52408825e1078a3fc537ef4292f9da9aee1b2"
+          "integration_sha256": "dacbc54b8b0254815762f22db74e93affc487d8aa9b0af3d4ae3e11c1aea281b"
         },
         {
           "path": "docs/legacy-memory-migration.md",
@@ -50,7 +50,7 @@
           "path": "docs/managed-deployment.md",
           "sha256": "c7eb9c41f6ea1ce185beb556ca02a35e352e867108268d4f1c1670f8577eaaca",
           "destination": "docs/managed-deployment.md",
-          "integration_sha256": "4a267aa82fac106ddc1297809d5d885e8d0c16b5dc2858505feb41bb110db7e1"
+          "integration_sha256": "e1eacaf513ac0ada17c702b20fb0eb9b3bcd210a917aefa53e3d1018bc12805e"
         },
         {
           "path": "durable_json.js",
@@ -61,7 +61,7 @@
           "path": "embedder.js",
           "sha256": "eccfd770d1f88ac7076045fe0fb9d8473d6c087f29d3a970932848979846313f",
           "destination": "service/embedder.js",
-          "integration_sha256": "646d605d2c60f955d9e7ccafa0425d17b049e059692ee567b57a828d464e6952"
+          "integration_sha256": "75ec40618637c15854c05a73a40e3c34029b4b349a9d7e64b52be1bd95077baf"
         },
         {
           "path": "event_time_decay.js",
@@ -77,24 +77,25 @@
           "path": "hybrid_search.js",
           "sha256": "a9665311c262e0bfc7aa399c678c8cbe89713989cb8ca7673f14e708a79e8d92",
           "destination": "service/hybrid_search.js",
-          "integration_sha256": "6c15cb75720ccdf3cba6ce85559ad5c1c33572d8ba86166f8682375e60002a92"
+          "integration_sha256": "8d23621ebee2c16d7155a6064f9e9bd5c9804a0953d41204da71f740bbbe8866"
         },
         {
           "path": "legacy_migration.js",
           "sha256": "5a94408fb10579c9793bbbc79cecc52041036d0e4cdacbe3970fe1539d0e5ec1",
           "destination": "service/legacy_migration.js",
-          "integration_sha256": "f1b0b2a7231e6526f7794ea72d5aaef6b1af382ff6d0e196399cbebd18c91c26"
+          "integration_sha256": "9488d9a5da9e6ebe9049894ae21bfbe0e99b9ff95be2ad727da0c898526e2483"
         },
         {
           "path": "legacy_migration_plan.js",
           "sha256": "694d47252f8c10daf035f2d1c4a4b867a47432d0dad13742497ba0ec922427b4",
-          "destination": "service/legacy_migration_plan.js"
+          "destination": "service/legacy_migration_plan.js",
+          "integration_sha256": "c2babb60af200429a6b4a48ee374e793f3021c7c4c1c7ea68e8ead95692c0ec9"
         },
         {
           "path": "legacy_source.js",
           "sha256": "ff05b43c7f206256938c609b65ba0104ea7c9292cd5f972c4c90ee2a7486120b",
           "destination": "service/legacy_source.js",
-          "integration_sha256": "aee82142dc1c8b1d432dace03619a786d4da2e70d353884f4eeb1eb41a2740af"
+          "integration_sha256": "629cea8eba3b40fac1eea287e57356884f0d41e0b49a4c9c700eaedc2b0b1963"
         },
         {
           "path": "migration_embedding.js",
@@ -111,24 +112,25 @@
           "path": "model_gateway.js",
           "sha256": "a2dac026280376e24c4df78f211c04554ed87f6e8fd3747f33d7a6007cb5f1a0",
           "destination": "service/model_gateway.js",
-          "integration_sha256": "a1bf989fbe2136b89e901c555c9ced4eef49a3bad5d2e5083f58698c20fdc9ac"
+          "integration_sha256": "77c4f1706252e8e41e4f1a507b3919fd206387cd75f284d7519e929c078f83a6"
         },
         {
           "path": "openviking_adapter.js",
           "sha256": "ea24f404ce71756a6d8f9368bad303bbd61fc28539780862e81d0a6165acddfe",
           "destination": "service/openviking_adapter.js",
-          "integration_sha256": "b29991f2e3d5f0761f03cdfe26f76b72082b17998dd2271c36fa0bf3a8879767"
+          "integration_sha256": "f6f23946805ed864a4a3fe112136130936fc9be10b17ab6970eecca84f42d94e"
         },
         {
           "path": "openviking_agent.js",
           "sha256": "973cd0ff3438f23c56eae81c36aaa128b2b551737c27b02f4ec26d66b6e5d502",
-          "destination": "service/openviking_agent.js"
+          "destination": "service/openviking_agent.js",
+          "integration_sha256": "d18d9568fb80a0bcb46485ad56b2b239cf854b55000c0a81296ec3445065768c"
         },
         {
           "path": "openviking_client.js",
           "sha256": "36ea9385c2b929960a977687d02ea40a15a628e4d89320a6e6e44a6175f6d0dd",
           "destination": "service/openviking_client.js",
-          "integration_sha256": "2bbc6189dde2b3aa2c4b92ca74156bd4306cac1def0b69af1c548ce2c7f2d869"
+          "integration_sha256": "1271c7396338584269e99bf5660e82a3ca8e0780c3752f6b58c15384728c80b4"
         },
         {
           "path": "openviking_consolidation.js",
@@ -151,13 +153,14 @@
         {
           "path": "openviking_manual.js",
           "sha256": "531897bfdf0026cfd00edf1852985a88c653e60ba5602cb2fe1a7ecd0dd7bb41",
-          "destination": "service/openviking_manual.js"
+          "destination": "service/openviking_manual.js",
+          "integration_sha256": "60a70570e240685908c7280d752f546459bbdbe828cd945b86573b707f183578"
         },
         {
           "path": "openviking_runtime.js",
           "sha256": "ef94ce946ae077b47f6d8847cc440fef49fa1f97a181e5db1255740280435687",
           "destination": "service/openviking_runtime.js",
-          "integration_sha256": "3300128a64464f29e8dc60c12c2ae11e73efc87c53c37dafc28f46168723a307"
+          "integration_sha256": "0e9dd3b3bf69f15b0a22ed8db94378ea1a850938875d4bcd18bef563dd22553e"
         },
         {
           "path": "openviking_uri.js",
@@ -168,7 +171,7 @@
           "path": "retrieval_budget.js",
           "sha256": "8cddfc31c2bedc55edbf7a1a9dbc2d1fa2a0dce985fe36cd19b2b4d23b6938c0",
           "destination": "service/retrieval_budget.js",
-          "integration_sha256": "7c03247d5dd8c53af5e437c31117447574a57015c316cef296d07ffd0cc6bf3b"
+          "integration_sha256": "d97f519b8297440a93e2da237eb901ba5300af34d5b42f3fdd9cff48314b0ee5"
         },
         {
           "path": "scripts/build-deb.sh",
@@ -192,13 +195,13 @@
           "path": "scripts/deb/postinst.sh",
           "sha256": "2a0461cd3d414171299a5673d874a1199d7f420f7ad577af6a7eb93da30def9d",
           "destination": "scripts/deb/postinst.sh",
-          "integration_sha256": "b9bb807995cd84ec35e2e67ff256ff9ff467bbb467fcd1f9c45b174c5cb28c19"
+          "integration_sha256": "f7d5568e4058663fce068f1096063f8981792d0f495b3e7c13ec6dae852fc5ec"
         },
         {
           "path": "scripts/deb/postrm.sh",
           "sha256": "edfa8f3bef95a5828a2ceab9d8848815631ac9873189a406aef9ca3e63ad741f",
           "destination": "scripts/deb/postrm.sh",
-          "integration_sha256": "062617b5156ba1640647af472a4aefece205f73b0fb7ff37a44d380697eb0ed9"
+          "integration_sha256": "2a390550b51781d432bc42ad9c733dfd4332991b3b875fa4c06e9d4f2bffbdd4"
         },
         {
           "path": "scripts/deb/preinst.sh",
@@ -216,7 +219,7 @@
           "path": "scripts/deb/test-install.sh",
           "sha256": "319b8756cbf90e4c8398676440bd02ba7c7cdb152a756cde380a36530592468d",
           "destination": "scripts/deb/test-install.sh",
-          "integration_sha256": "3cca16d70291eb80606490ef2fe26aaa12874473d8eb92a08168f75c9f5a1ace"
+          "integration_sha256": "e0c474360bf657dcee4d921cb8ff86272e07decd4d088d75ec5cd16810012aac"
         },
         {
           "path": "scripts/migration-timing-report.py",
@@ -234,7 +237,7 @@
           "path": "scripts/nfpm.yaml",
           "sha256": "44e2dc5dcaeee141a8ab8ac4e32044ffb005c357da6d414d573654cabedb2789",
           "destination": "scripts/nfpm.yaml",
-          "integration_sha256": "ebde0df67d55f4a8540caa4ce641950e6ef4a5718cb0e5acfcbaa6ba30651495"
+          "integration_sha256": "b1d493b2effb40e476d53f656acf293570a4d0958fdcb4676b4066b83fce6b7f"
         },
         {
           "path": "scripts/openviking-live-smoke.js",
@@ -246,12 +249,13 @@
           "path": "server.js",
           "sha256": "8d2ce671d5a6074ee28b9e7509092771dbf70b3ec2fbb3a7937d465667941d2a",
           "destination": "service/server.js",
-          "integration_sha256": "f2b3c81aa68e2b68e9e24e66a0036e4eb83f227514af381afe61ad73fb7473b7"
+          "integration_sha256": "f89e31c70d34f0e175efa8bec53ee569eaa0efc104911cb8579b825b5025b518"
         },
         {
           "path": "test/agent_memory.js",
           "sha256": "a14c4239f8305c93a546f946e89aa3f0cd533c2fe6d709278e80f6920c4e85eb",
-          "destination": "service/test/agent_memory.js"
+          "destination": "service/test/agent_memory.js",
+          "integration_sha256": "bba104c696a619512e99071024057389039c81c71dae0d5bd7156af5080a27fa"
         },
         {
           "path": "test/event_time_decay.js",
@@ -262,13 +266,13 @@
           "path": "test/legacy_migration.js",
           "sha256": "c2195ba0acc1b1e27a8ed5ebfdea5a24951e7abfbb1cc1f925de88c4b81fac4c",
           "destination": "service/test/legacy_migration.js",
-          "integration_sha256": "77cab9f01055ed6d192daba3b5aeb8d0e97a4b3fb5b45d45199023ba705ad956"
+          "integration_sha256": "5312a61799a61cf3db6276ae289f65e86ae1d23eab33c9a49a07e756f30989ef"
         },
         {
           "path": "test/managed.js",
           "sha256": "84ac57b635c32f44078d8e338e40f4d143c45e7211ab03079f89f48749346ba0",
           "destination": "service/test/managed.js",
-          "integration_sha256": "863388fe3ec04b6f3f329ba6520f00ea003edbeae0fa423329a3fbea55a85def"
+          "integration_sha256": "a07af1498f951587942793fda2572e2a45cce8e107dde69cab91520837ff5f7d"
         },
         {
           "path": "test/migration_embedding.js",
@@ -280,7 +284,7 @@
           "path": "test/migration_timing.js",
           "sha256": "21727cd72809996d0359933d1a05c27df51a5e8c6219a3db14bafa3edf240718",
           "destination": "service/test/migration_timing.js",
-          "integration_sha256": "61fc7198add9e159f4eada1ab16296e6323284a3f4019b330ce4545a55305b92"
+          "integration_sha256": "0bc03ae4bffe9e3c24764e387f87c81f65897107e47181a4c29fffc8ce60eac9"
         },
         {
           "path": "test/migration_timing_native.py",
@@ -292,7 +296,7 @@
           "path": "test/openviking.js",
           "sha256": "b570f0095bad7c69a67d0ff96262cbc01b753d5007fe3a64ac3f4c380a57447a",
           "destination": "service/test/openviking.js",
-          "integration_sha256": "3971cf9cb86ec2aaab87ff250fe6f698fbc358086b86c18ac5c7cca88798790f"
+          "integration_sha256": "51845d3895475a443a9ae0ca79e6fb04edd3f2bce8d8a5cd02127d31b5f9b947"
         },
         {
           "path": "test/openviking_consolidation.js",
@@ -15921,7 +15925,7 @@
           "path": "openviking/config/embedding.py",
           "sha256": "aa7ba3bbcd84499e650abe5b8b9b7b78ffb859922f89d678c985e5c73d7d4370",
           "destination": "engine/openviking/config/embedding.py",
-          "integration_sha256": "be959e1b8951082df58fc653152bf5097828ab59122b354b7499b81d15f1819c"
+          "integration_sha256": "98d2bc9f6344facd55bbd5eea881f903bff53127c3dac6350cb0f80806b091a4"
         },
         {
           "path": "openviking/config/feishu.py",
@@ -16692,17 +16696,20 @@
         {
           "path": "openviking/models/embedder/base.py",
           "sha256": "5178d5d36651980e3bfd7144d1885868c729e7a687f18116bc68736ed3399803",
-          "destination": "engine/openviking/models/embedder/base.py"
+          "destination": "engine/openviking/models/embedder/base.py",
+          "integration_sha256": "56297a57b3ef4f6585cb65fd55f592e1e3403be7bd98f6cb1cfc378ab5228e9f"
         },
         {
           "path": "openviking/models/embedder/cohere_embedders.py",
           "sha256": "cfb1938516cd296d6e7b17072e9ff5d33135a2855067f8125570cedbcf8fec9a",
-          "destination": "engine/openviking/models/embedder/cohere_embedders.py"
+          "destination": "engine/openviking/models/embedder/cohere_embedders.py",
+          "integration_sha256": "6eaab319b5ccfa8ff01814de5d513ca4c16862cce836ae7178069e5766b51707"
         },
         {
           "path": "openviking/models/embedder/dashscope_embedders.py",
           "sha256": "351237ab473112c3e5e19c545654cd688ae085dac65b1a3932618cbf9b0ef443",
-          "destination": "engine/openviking/models/embedder/dashscope_embedders.py"
+          "destination": "engine/openviking/models/embedder/dashscope_embedders.py",
+          "integration_sha256": "e7030939ce7a3a6c626c3d971d27650e00bb2c03c00558f2d1ee134e050c27d7"
         },
         {
           "path": "openviking/models/embedder/gemini_embedders.py",
@@ -16714,13 +16721,14 @@
         {
           "path": "openviking/models/embedder/jina_embedders.py",
           "sha256": "f7642744529490372aed4d4721457ab123f2250067f461265a8ce6f6020af148",
-          "destination": "engine/openviking/models/embedder/jina_embedders.py"
+          "destination": "engine/openviking/models/embedder/jina_embedders.py",
+          "integration_sha256": "d6ac916165ebd406034f44d942851b7aaf0008e61361e9144333eb7f2181cd55"
         },
         {
           "path": "openviking/models/embedder/litellm_embedders.py",
           "sha256": "9526c5ba48d13f59d389e919d256ec287febdbd8df7b07df280f48baf0c402d7",
           "destination": "engine/openviking/models/embedder/litellm_embedders.py",
-          "integration_sha256": "c7785136fd0bcc45436f302e8550a28ad85415b92842c4265c3fc8c172af355f"
+          "integration_sha256": "9d3789624390684b13736e6f636e060edc39d52bf0a9efa44215b37511e37f64"
         },
         {
           "path": "openviking/models/embedder/local_embedders.py",
@@ -16730,27 +16738,32 @@
         {
           "path": "openviking/models/embedder/minimax_embedders.py",
           "sha256": "37ce8a358c76514725397e7823a61f207b3d701f9c8b226aa374b470ee06f35d",
-          "destination": "engine/openviking/models/embedder/minimax_embedders.py"
+          "destination": "engine/openviking/models/embedder/minimax_embedders.py",
+          "integration_sha256": "f9cee8bf73e31f87a82c5db3cb6c87e8c8211d68ddcb90bd06411fec3356fca0"
         },
         {
           "path": "openviking/models/embedder/openai_embedders.py",
           "sha256": "3b24193b2edf99e3081b69ad9c2f6f6bbef7edf16ac0ee0249553bd19914bd77",
-          "destination": "engine/openviking/models/embedder/openai_embedders.py"
+          "destination": "engine/openviking/models/embedder/openai_embedders.py",
+          "integration_sha256": "8d7a873aea062454454d82be745d38f2920d655b9f8310881bb83b3d515ff298"
         },
         {
           "path": "openviking/models/embedder/vikingdb_embedders.py",
           "sha256": "9cab8e3fd05f1ea6dfc951764928b061b0b7378480b29374a774a202241ffcde",
-          "destination": "engine/openviking/models/embedder/vikingdb_embedders.py"
+          "destination": "engine/openviking/models/embedder/vikingdb_embedders.py",
+          "integration_sha256": "c30537468960a0eb0ab6a6c4421680524816a2dbc0d865634843c45ddfbf1c66"
         },
         {
           "path": "openviking/models/embedder/volcengine_embedders.py",
           "sha256": "738543635decd78c25984cb39bb7e5e16beba6ed252210689b01997dad208d1c",
-          "destination": "engine/openviking/models/embedder/volcengine_embedders.py"
+          "destination": "engine/openviking/models/embedder/volcengine_embedders.py",
+          "integration_sha256": "29a2952ecded8cbc4fb955aedf57da83d0ad5c5488e24616b4e9cbd46076b25c"
         },
         {
           "path": "openviking/models/embedder/voyage_embedders.py",
           "sha256": "b6d0c5aa2839b1b8ee5a76e24c29edb7f5a93b1be3c7fb0932f25d7c5c3c4cd1",
-          "destination": "engine/openviking/models/embedder/voyage_embedders.py"
+          "destination": "engine/openviking/models/embedder/voyage_embedders.py",
+          "integration_sha256": "4b49bcb3bf3e6b78706673e3b3b5e59b88415cff5740b5ce0c3752f2f0190d56"
         },
         {
           "path": "openviking/models/network.py",
@@ -18158,7 +18171,7 @@
           "path": "openviking/server/routers/search.py",
           "sha256": "5ce47214d019c751f3362881a30d4e47b16f1c14f5b81b6f7fa4dcc6ffa93971",
           "destination": "engine/openviking/server/routers/search.py",
-          "integration_sha256": "d509735eada76e55052a1bce1f1b0a11a9a83bf89fa79ad2f7818800497d5a64"
+          "integration_sha256": "4242e84f8e4dd9288809a59ae9280239abe78beb70e44f7b81eb6314e031e418"
         },
         {
           "path": "openviking/server/routers/sessions.py",
@@ -20223,7 +20236,7 @@
           "path": "pyproject.toml",
           "sha256": "2c77d80d1c420a6fc5994c5ba60e23ad57931cd1b5cce42e3999ca3dda738bb9",
           "destination": "engine/pyproject.toml",
-          "integration_sha256": "04a7f09846b898a98bf1a1aa96580f9bce8c8c3dbc4f5591f6517104628ab90f"
+          "integration_sha256": "9979a5d421c09e080ce69b8701dd4cc3a4067560f46b4363b8c83bc18dfd0679"
         },
         {
           "path": "scripts/build_support/__init__.py",
@@ -23339,7 +23352,7 @@
           "path": "tests/server/test_api_search.py",
           "sha256": "94ab55aae29d3d6f6311062971c6dfadf9ac6914150d60a07da810b03f791fc2",
           "destination": "engine/tests/server/test_api_search.py",
-          "integration_sha256": "d3cffbd2def0f4ad224a83ae8ea1fe8da310fa20c1d9b9f20207d203c824ee00"
+          "integration_sha256": "4aa70b8b2c812a6966b39a7b29d991f70057e42ee9a523f8d1822c8396930bb3"
         },
         {
           "path": "tests/server/test_api_search_context.py",
@@ -25012,7 +25025,8 @@
         {
           "path": "tests/unit/test_openai_embedder_http_pool.py",
           "sha256": "5d961b0376f4be0f812d191500d8321e9d63306414b7fb76707fec6e42666c91",
-          "destination": "engine/tests/unit/test_openai_embedder_http_pool.py"
+          "destination": "engine/tests/unit/test_openai_embedder_http_pool.py",
+          "integration_sha256": "3659d076ebf1ae11b3b87c421931cc8169912aa19570902f81ca8c887441ce57"
         },
         {
           "path": "tests/unit/test_openclaw_healthcheck_wm.py",
