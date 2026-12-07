@@ -138,12 +138,22 @@ function probeNativeLoadable() {
 }
 
 class Embedder {
-  constructor({ enabled = true, modelPath = null, threads, cpuOnly = false } = {}) {
+  constructor({ enabled = true, modelPath = null, threads, cpuOnly = false, backend = 'local',
+    edgeUrl = 'http://127.0.0.1:8000', edgeApiKey, backoffMs = [1000, 2000, 5000, 15000, 30000],
+    documentTimeoutMs = 120000 } = {}) {
     if (threads !== undefined && (!Number.isInteger(Number(threads)) || Number(threads) < 1 || Number(threads) > 256)) {
       throw new RangeError('embedding threads must be an integer in [1, 256]')
     }
     if (typeof cpuOnly !== 'boolean') throw new TypeError('cpuOnly must be boolean')
     this.threads = threads === undefined ? undefined : Number(threads)
+    if (!['local', 'edge-llm'].includes(backend)) throw new Error('unknown embedding backend')
+    this.backend = backend
+    if (backend === 'edge-llm') this.edgeUrl = require('./config').edgeBaseUrl(edgeUrl)
+    this.edgeHeaders = edgeApiKey ? { Authorization: `Bearer ${edgeApiKey}` } : {}
+    this.backoffMs = backoffMs
+    this.failures = 0
+    this.retryAt = 0
+    this.documentTimeoutMs = documentTimeoutMs
     this.cpuOnly = cpuOnly
     this.enabled = enabled !== false
     this.explicitModelPath = modelPath
@@ -172,12 +182,81 @@ class Embedder {
   /** Lazy, single-flight load. Never throws — flips state instead. */
   async ensureLoaded() {
     if (this._suspended) return false
-    if (!this.enabled || this.state === 'unavailable') return this.state === 'ready'
+    if (!this.enabled) return false
+    if (this.state === 'unavailable' && (this.backend !== 'edge-llm' || Date.now() < this.retryAt)) return false
     if (this.state === 'ready') return true
     if (this._loading) { await this._loading; return this.state === 'ready' }
-    this._loading = this._load()
+    this._loading = this.backend === 'edge-llm' ? this._probeEdge() : this._load()
     try { await this._loading } finally { this._loading = null }
     return this.state === 'ready'
+  }
+
+  _edgeUnavailable(reason) {
+    const delay = this.backoffMs[Math.min(this.failures++, this.backoffMs.length - 1)]
+    this.retryAt = Date.now() + delay
+    this.state = 'unavailable'
+    console.warn(`[embedder] Edge embedding unavailable (${reason}); retry in ${delay}ms`)
+  }
+
+  async _probeEdge() {
+    this.state = 'loading'
+    try {
+      const response = await fetch(this.edgeUrl + '/health', { headers: this.edgeHeaders,
+        signal: AbortSignal.timeout(2000), redirect: 'error' })
+      if (!response.ok) throw Error(`health HTTP ${response.status}`)
+      const { embedding } = await response.json()
+      if (embedding?.ready !== true) throw Error('embedding.ready is not true')
+      this.dim = embedding.dimensions || 1024
+      this.maxTokens = embedding.max_tokens || 512
+      this.maxInputChars = embedding.max_input_chars || 4000
+      this.revision = embedding.revision || null
+      this.profile = profileFor('bge-m3')
+      _activeCal = this.profile.cal
+      this.failures = 0
+      this.state = 'ready'
+    } catch (error) { this._edgeUnavailable(error.message) }
+  }
+
+  async _embedEdge(input, query, { signal, timeoutMs, truncate = true } = {}) {
+    const deadline = AbortSignal.timeout(timeoutMs ?? (query ? 2000 : this.documentTimeoutMs))
+    const combined = signal ? AbortSignal.any([signal, deadline]) : deadline
+    combined.throwIfAborted()
+    // Health probes are shared. Cancelling one waiter must leave the probe running.
+    let onAbort
+    try {
+      const cancelled = new Promise((_, reject) => {
+        onAbort = () => reject(combined.reason)
+        combined.addEventListener('abort', onAbort, { once: true })
+      })
+      if (!await Promise.race([this.ensureLoaded(), cancelled]) || this._suspended) return null
+    } finally { combined.removeEventListener('abort', onAbort) }
+    this._active++
+    try {
+      const response = await fetch(this.edgeUrl + '/v1/embeddings', { method: 'POST', redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...this.edgeHeaders, ...(query ? { 'X-Preempt': '1' } : {}) },
+        signal: combined, body: JSON.stringify({ model: 'bge-m3', input, encoding_format: 'float', truncate }) })
+      if (!response.ok) throw Object.assign(Error(`Edge embedding HTTP ${response.status}`), { status: response.status })
+      const result = await response.json()
+      const item = result.data?.[0]
+      if (!Array.isArray(item?.embedding) || item.embedding.length !== this.dim || !item.embedding.every(Number.isFinite))
+        throw Error('invalid Edge embedding vector')
+      const vector = new Float32Array(item.embedding)
+      vector.truncated = item.truncated ?? result.truncated
+      vector.revision = item.revision ?? result.revision
+      if (vector.revision != null && vector.revision !== this.revision) {
+        // The server can reload weights between successful requests. Re-read
+        // the complete profile before advertising another revision.
+        this.state = 'idle'
+      }
+      vector.usage = result.usage
+      return vector
+    } catch (error) {
+      if (!combined.aborted && (!error.status || error.status === 503)) this._edgeUnavailable(error.message)
+      throw error
+    } finally {
+      this._active--
+      if (!this._active) { this._onIdle?.(); this._onIdle = null }
+    }
   }
 
   async _load() {
@@ -225,11 +304,14 @@ class Embedder {
   // 提示词格式跟随模型 profile(gemma 非对称前缀 / bge-m3 裸文本)。
   // 改格式=整个分数分布平移=标定作废,动之前必须重跑双探针。
   async embedQuery(text, options) {
+    if (this.backend === 'edge-llm') return this._embedEdge(text, true, options)
     if (!(await this.ensureLoaded())) return null
     return this._embed(this.profile.query(text), options)
   }
 
-  async embedDocument({ title, text } = {}, options) {
+  async embedDocument(document = {}, options) {
+    const { title, text } = typeof document === 'string' ? { text: document } : document
+    if (this.backend === 'edge-llm') return this._embedEdge(text, false, options)
     if (!(await this.ensureLoaded())) return null
     return this._embed(this.profile.doc(title, text), options)
   }
@@ -308,6 +390,8 @@ class Embedder {
   status() {
     const runtime = this._ctx?._llamaContext
     return { state: this.state, model: this.modelPath ? path.basename(this.modelPath) : null, dim: this.dim || null,
+      ...(this.backend === 'edge-llm' ? { backend: this.backend, maxTokens: this.maxTokens,
+        maxInputChars: this.maxInputChars, revision: this.revision } : {}),
       threads: runtime && !runtime.disposed ? runtime.currentThreads : (this.threads ?? null),
       ...(this._model ? { backend: this._model.llama.gpu === false ? 'cpu' : String(this._model.llama.gpu) } : {}) }
   }

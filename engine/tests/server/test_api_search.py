@@ -3,6 +3,7 @@
 
 """Tests for search endpoints: find, search, grep, glob."""
 
+import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -18,6 +19,21 @@ from openviking.utils.time_utils import parse_iso_datetime
 from openviking_cli.exceptions import InvalidArgumentError
 from openviking_cli.retrieve import ContextType, FindResult, MatchedContext
 from openviking_cli.session.user_id import UserIdentifier
+
+
+@pytest.fixture(scope="module", autouse=True)
+def search_test_config(tmp_path_factory):
+    workspace = tmp_path_factory.mktemp("search-workspace")
+    config = workspace / "ov.conf"
+    config.write_text(json.dumps({
+        "storage": {"workspace": str(workspace)},
+        "embedding": {"dense": {
+            "provider": "openai", "model": "test", "api_key": "test-key", "dimension": 1024,
+        }},
+    }))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("OPENVIKING_CONFIG_FILE", str(config))
+        yield
 
 
 @pytest.fixture(autouse=True)

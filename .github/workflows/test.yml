@@ -69,5 +69,12 @@ jobs:
       - name: Install service test dependencies
         run: npm ci --omit=optional --no-audit --no-fund
 
+      - name: Install Python dependencies for the Uvicorn gateway test
+        run: |
+          python3 -m venv "$RUNNER_TEMP/uv"
+          "$RUNNER_TEMP/uv/bin/pip" install uv
+          UV_PROJECT_ENVIRONMENT="$PWD/.venv" "$RUNNER_TEMP/uv/bin/uv" sync \
+            --project engine --python /usr/bin/python3 --frozen --no-dev --no-install-project
+
       - name: Service tests
         run: npm run test:service

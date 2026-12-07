@@ -4,14 +4,19 @@ const http = require('http')
 const fs = require('fs')
 const crypto = require('crypto')
 const { readBody } = require('./model_gateway')
+const { requestAbort } = require('./request_abort')
 const { identity } = require('./model_file_identity')
 
 function createEmbeddingApi({ embedder, gatewayUrl, token, run = task => task() }) {
+  const edge = embedder.backend === 'edge-llm'
   let fingerprint = null
   async function describe() {
+    if (edge) await embedder.ensureLoaded()
     const status = embedder.status()
-    if (status.state !== 'ready' || status.dim !== 1024 || !embedder.modelPath || embedder.profile?.id !== 'bge-m3')
+    if (status.state !== 'ready' || status.dim !== 1024 || (!edge && !embedder.modelPath) || embedder.profile?.id !== 'bge-m3')
       throw Object.assign(Error('local_embedding_unavailable'), { status: 503 })
+    if (edge) return { version: 1, model: 'bge-m3', dimensions: status.dim, inputFormat: 'plain-v1',
+      revision: embedder.revision, maxBatch: 16, maxTokens: embedder.maxTokens, maxInputChars: embedder.maxInputChars }
     const stat = await fs.promises.stat(embedder.modelPath)
     const key = identity(stat)
     if (key !== embedder.modelFileIdentity) throw Object.assign(Error('loaded_embedding_weights_changed'), { status: 503 })
@@ -28,10 +33,10 @@ function createEmbeddingApi({ embedder, gatewayUrl, token, run = task => task() 
     return { version: 1, model: 'bge-m3', dimensions: 1024, inputFormat: 'plain-v1',
       revision: await fingerprint.promise, maxBatch: 16, maxInputChars: 4000 }
   }
-  function encode(input, signal) {
+  function encode(input, signal, truncate) {
     return new Promise((resolve, reject) => {
       const payload = Buffer.from(JSON.stringify({
-        model: 'bge-m3', input, input_type: 'document', encoding_format: 'float', truncate: false,
+        model: 'bge-m3', input, input_type: 'document', encoding_format: 'float', truncate,
       }))
       const request = http.request(gatewayUrl + '/embeddings', { method: 'POST', signal,
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'content-length': payload.length } }, response => {
@@ -60,22 +65,22 @@ function createEmbeddingApi({ embedder, gatewayUrl, token, run = task => task() 
   }
   return async function handle(req, res) {
     const reply = (status, value) => { if (!res.destroyed) { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) } }
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 60000)
-    timer.unref?.()
-    res.on('close', () => { if (!res.writableEnded) controller.abort() })
+    const abort = requestAbort(req, res)
+    const timeout = AbortSignal.timeout(edge ? embedder.documentTimeoutMs ?? 120000 : 60000)
+    const signal = AbortSignal.any([abort.signal, timeout])
     try {
       if (req.method === 'GET') return reply(200, await describe())
       if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readBody(req, 300000)
       const profile = await describe()
-      if (body?.version !== 1 || body.revision !== profile.revision || body.model !== profile.model ||
+      const truncate = edge && body?.truncate !== false
+      if ((edge && body?.truncate !== undefined && typeof body.truncate !== 'boolean') || body?.version !== 1 || body.revision !== profile.revision || body.model !== profile.model ||
           !Array.isArray(body.input) || !body.input.length || body.input.length > profile.maxBatch ||
-          body.input.some(text => typeof text !== 'string' || !text.trim() || text.length > profile.maxInputChars))
+          body.input.some(text => typeof text !== 'string' || !text.trim() || (!truncate && text.length > profile.maxInputChars)))
         return reply(400, { error: 'invalid_embedding_request_or_revision' })
-      const result = await run(() => encode(body.input, controller.signal))
+      const result = await run(() => encode(body.input, signal, truncate))
       const after = await describe()
-      if (after.revision !== profile.revision) throw Error('embedding_revision_changed')
+      if (after.revision !== profile.revision || (result.revision != null && result.revision !== profile.revision)) throw Error('embedding_revision_changed')
       return reply(200, { ...result, profile })
     } catch (error) {
       if (error.status === 400 || error.status === 413) {
@@ -83,7 +88,7 @@ function createEmbeddingApi({ embedder, gatewayUrl, token, run = task => task() 
       }
       // Network exceptions can carry URLs/credentials. Return a stable code.
       reply(error.status >= 400 && error.status < 600 ? error.status : 503, { error: 'local_embedding_unavailable' })
-    } finally { clearTimeout(timer) }
+    } finally { abort.dispose() }
   }
 }
 module.exports = { createEmbeddingApi }

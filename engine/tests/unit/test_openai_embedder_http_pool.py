@@ -19,12 +19,19 @@ from openviking.models.embedder import OpenAIDenseEmbedder
 from openviking_cli.utils.config.embedding_config import EmbeddingConfig
 
 
+@pytest.fixture(autouse=True)
+def direct_loopback(monkeypatch):
+    # Match the managed runtime: the test server owns the connections being counted.
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+    monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
+
+
 class _EmbeddingServer(ThreadingHTTPServer):
     daemon_threads = True
     block_on_close = False
 
-    def __init__(self) -> None:
-        super().__init__(("127.0.0.1", 0), _EmbeddingHandler)
+    def __init__(self, handler=None) -> None:
+        super().__init__(("127.0.0.1", 0), handler or _EmbeddingHandler)
         self.connection_count = 0
 
     def get_request(self):
@@ -39,6 +46,9 @@ class _EmbeddingHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         content_length = int(self.headers.get("Content-Length", "0"))
         self.rfile.read(content_length)
+        self.send_embedding()
+
+    def send_embedding(self):
         payload = json.dumps(
             {
                 "object": "list",
@@ -64,8 +74,8 @@ class _EmbeddingHandler(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def _embedding_server() -> Iterator[_EmbeddingServer]:
-    server = _EmbeddingServer()
+def _embedding_server(handler=None) -> Iterator[_EmbeddingServer]:
+    server = _EmbeddingServer(handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
@@ -165,3 +175,44 @@ def test_direct_embedder_normalizes_non_positive_pool_limit(max_concurrent: int)
         assert pool._max_keepalive_connections == 1
     finally:
         embedder.close()
+
+
+@pytest.mark.asyncio
+async def test_account_query_reaches_http_while_four_documents_hold_connections():
+    from openviking.concurrency import AsyncSemaphore
+    from openviking.config.embedding import _bind_account_state
+    from openviking.models.vlm.token_usage import TokenUsageTracker
+
+    release = threading.Event()
+    entered = threading.Barrier(5)
+
+    class Handler(_EmbeddingHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if body["input_type"] == "document":
+                entered.wait(timeout=5)
+                release.wait(timeout=5)
+            self.send_embedding()
+
+    with _embedding_server(Handler) as server:
+        embedder = OpenAIDenseEmbedder(
+            model_name="bge-m3",
+            api_base=f"http://127.0.0.1:{server.server_port}/v1",
+            api_key="test",
+            dimension=3,
+            config={"max_concurrent": 4, "max_retries": 0},
+            query_param="query",
+            document_param="document",
+            encoding_format="float",
+        )
+        _bind_account_state(embedder, AsyncSemaphore(4), AsyncSemaphore(2), TokenUsageTracker(), "test")
+        documents = [asyncio.create_task(embedder.embed_async("document")) for _ in range(4)]
+        try:
+            await asyncio.to_thread(entered.wait, 5)
+            query = await asyncio.wait_for(embedder.embed_async("query", is_query=True), timeout=1)
+            assert query.dense_vector == pytest.approx([0.1, 0.2, 0.3])
+            assert all(not document.done() for document in documents)
+        finally:
+            release.set()
+            await asyncio.gather(*documents)
+            embedder.close()

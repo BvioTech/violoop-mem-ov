@@ -46,6 +46,10 @@ case "$1" in
       chmod 0644 $MEM_DROPIN
     fi
 
+    # The unit loads /etc/violoop/board-profile. service/config.js uses VLA11
+    # as a fallback after explicit openviking.env and /etc/qmd/qmd.yaml choices.
+    rm -f /etc/systemd/system/$UNIT.d/15-embed-backend.conf
+
     # 早期手动安装(rsync 时代)在 /etc/systemd/system 留过 unit,会遮蔽 deb
     # 装的 /lib unit(.44 真机踩过);仅当内容不同时清理。删文件不需要 systemd
     # 在跑,所以**不放进下面的运行守卫** —— 镜像构建 chroot 里同样该清。
