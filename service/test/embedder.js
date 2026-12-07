@@ -11,6 +11,7 @@ const { setTimeout: delay } = require('node:timers/promises')
 const { registerHooks } = require('node:module')
 const { loadConfig } = require('../config')
 const { Embedder } = require('../embedder')
+const { EmbeddingSelection } = require('../embedding_selection')
 const { startModelGateway } = require('../model_gateway')
 const { createEmbeddingApi } = require('../embedding_api')
 
@@ -23,6 +24,45 @@ async function listen(t, handler) {
 }
 
 const health = { embedding: { ready: true, dimensions: 1024, revision: 'edge-v1', max_tokens: 512, max_input_chars: 800 } }
+
+test('automatic VLA11 routing keeps local memory until RKNN produces a usable vector', async t => {
+  let hardwareReady = false
+  let sample = null
+  let localLoads = 0
+  let localSuspends = 0
+  const primary = { ensureLoaded: async () => hardwareReady, embedDocument: async () => sample }
+  const local = {
+    resume: async () => {}, ensureLoaded: async () => { localLoads++; return true },
+    suspend: async () => { localSuspends++ },
+  }
+  const config = loadConfig([], { VIOLOOP_BOARD_PROFILE: 'VLA11' }).embedding
+  assert.equal(config.useLocalUntilReady, true)
+  assert.equal(loadConfig([], {
+    VIOLOOP_BOARD_PROFILE: 'VLA11', VIOLOOP_MEM_EMBED_BACKEND: 'edge-llm',
+  }).embedding.useLocalUntilReady, false)
+  const selection = new EmbeddingSelection(config, { primary, local })
+  t.after(() => selection.suspend())
+  await selection.resume()
+  assert.equal(await selection.refresh(), true)
+  assert.equal(selection.active, local)
+  assert.equal(localLoads, 1)
+
+  hardwareReady = true
+  await selection.refresh()
+  assert.equal(selection.active, local)
+  const batch = selection.acquire()
+  sample = new Float32Array(1024).fill(1)
+  await selection.refresh()
+  assert.equal(selection.active, primary)
+  assert.equal(batch.embedder, local)
+  assert.equal(localSuspends, 0)
+  batch.release()
+  assert.equal(localSuspends, 1)
+
+  hardwareReady = false
+  assert.equal(await selection.refresh(), true)
+  assert.equal(selection.active, local)
+})
 const embedding = { data: [{ embedding: Array(1024).fill(0.25) }], revision: 'edge-v1', truncated: true,
   usage: { prompt_tokens: 8, total_tokens: 8 } }
 

@@ -3,7 +3,7 @@ const path = require('path')
 const crypto = require('crypto')
 const net = require('net')
 const { spawn } = require('child_process')
-const { Embedder } = require('./embedder')
+const { EmbeddingSelection } = require('./embedding_selection')
 const { startModelGateway } = require('./model_gateway')
 const { createMigrationEmbedder } = require('./migration_embedding')
 const { readLanguageState, normalizeLanguage } = require('./language_sync')
@@ -56,8 +56,8 @@ function nativeConfig(config, gatewayUrl, token, engineKey) {
     log: { level: 'WARNING', output: 'stdout' },
   }
 }
-async function startRuntime(config, { spawnProcess = spawn, embedder = new Embedder(config.embedding) } = {}) {
-  await embedder.resume?.()
+async function startRuntime(config, { spawnProcess = spawn, embedder } = {}) {
+  const selection = new EmbeddingSelection(config.embedding, { primary: embedder })
   const options = config.openviking
   options.outputLanguage = readLanguageState(config.dataDir) || ''
   if (!Number.isInteger(options.llmMaxTokens) || options.llmMaxTokens < 1 || options.llmMaxTokens > 65536) {
@@ -85,7 +85,9 @@ async function startRuntime(config, { spawnProcess = spawn, embedder = new Embed
   const migrationEmbedder = createMigrationEmbedder({ ...options.migrationEmbedding,
     deviceModelUrl: options.deviceModelUrl, token })
   const timingDir = path.join(config.dataDir, 'legacy-migration', 'timings')
-  const gateway = await startModelGateway({ embedder, migrationEmbedder, token, deviceUrl: options.deviceModelUrl, timingDir })
+  const gateway = await startModelGateway({
+    acquireEmbedder: () => selection.acquire(), migrationEmbedder, token, deviceUrl: options.deviceModelUrl, timingDir,
+  })
   const configPath = path.join(options.runtimeDir, 'ov.conf')
   fs.writeFileSync(configPath, JSON.stringify(nativeConfig(config, gateway.url, token, engineKey)), { mode: 0o600 })
   fs.chmodSync(configPath, 0o600)
@@ -127,27 +129,31 @@ async function startRuntime(config, { spawnProcess = spawn, embedder = new Embed
   }
   launch()
   // Warm BGE without blocking the adapter socket or device startup ordering.
-  if (embedder.ensureLoaded) void embedder.ensureLoaded()
+  await selection.resume()
+  void selection.refresh().catch(error => console.warn('[embedder] warm-up failed:', error.message))
   return {
-    engineKey, embedder,
+    engineKey,
+    get embedder() { return selection.active },
     setOutputLanguage(language) {
       options.outputLanguage = normalizeLanguage(language)
       require('./durable_json').writeJson(configPath, nativeConfig(config, gateway.url, token, engineKey))
     },
-    createEmbeddingApi: run => require('./embedding_api').createEmbeddingApi({ embedder, gatewayUrl: gateway.url, token, run }),
+    createEmbeddingApi: run => require('./embedding_api').createEmbeddingApi({
+      getEmbedder: () => selection.active, gatewayUrl: gateway.url, token, run,
+    }),
     async suspend() {
       gateway.setPaused(true)
       await gateway.drain()
-      await embedder.suspend?.()
+      await selection.suspend()
     },
     async resume() {
-      await embedder.resume?.()
-      if (embedder.ensureLoaded && !await embedder.ensureLoaded()) throw new Error('BGE embedding unavailable on resume')
+      await selection.resume()
+      if (selection.active.ensureLoaded && !await selection.refresh()) throw new Error('BGE embedding unavailable on resume')
       gateway.setPaused(false)
     },
     async embeddingHealth() {
-      await embedder.ensureLoaded?.()
-      return embedder.status()
+      if (selection.active.state !== 'ready') await selection.refresh()
+      return selection.active.status()
     },
     async modelReady() {
       try {
@@ -163,7 +169,7 @@ async function startRuntime(config, { spawnProcess = spawn, embedder = new Embed
         return await check(url)
       } catch { return false }
     },
-    status: () => ({ mode: 'managed', pid: child?.pid || null, lastExit, embedding: embedder.status() }),
+    status: () => ({ mode: 'managed', pid: child?.pid || null, lastExit, embedding: selection.active.status() }),
     async stop() {
       stopping = true; clearTimeout(timer)
       const running = child
@@ -176,7 +182,7 @@ async function startRuntime(config, { spawnProcess = spawn, embedder = new Embed
       }
       gateway.server.closeAllConnections()
       await new Promise(resolve => gateway.server.close(resolve))
-      await embedder.suspend?.()
+      await selection.suspend()
     },
   }
 }

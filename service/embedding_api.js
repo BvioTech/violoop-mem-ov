@@ -7,10 +7,10 @@ const { readBody } = require('./model_gateway')
 const { requestAbort } = require('./request_abort')
 const { identity } = require('./model_file_identity')
 
-function createEmbeddingApi({ embedder, gatewayUrl, token, run = task => task() }) {
-  const edge = embedder.backend === 'edge-llm'
+function createEmbeddingApi({ embedder, getEmbedder = () => embedder, gatewayUrl, token, run = task => task() }) {
   let fingerprint = null
-  async function describe() {
+  async function describe(embedder) {
+    const edge = embedder.backend === 'edge-llm'
     if (edge) await embedder.ensureLoaded()
     const status = embedder.status()
     if (status.state !== 'ready' || status.dim !== 1024 || (!edge && !embedder.modelPath) || embedder.profile?.id !== 'bge-m3')
@@ -64,22 +64,24 @@ function createEmbeddingApi({ embedder, gatewayUrl, token, run = task => task() 
     })
   }
   return async function handle(req, res) {
+    const embedder = getEmbedder()
+    const edge = embedder.backend === 'edge-llm'
     const reply = (status, value) => { if (!res.destroyed) { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) } }
     const abort = requestAbort(req, res)
     const timeout = AbortSignal.timeout(edge ? embedder.documentTimeoutMs ?? 120000 : 60000)
     const signal = AbortSignal.any([abort.signal, timeout])
     try {
-      if (req.method === 'GET') return reply(200, await describe())
+      if (req.method === 'GET') return reply(200, await describe(embedder))
       if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       const body = await readBody(req, 300000)
-      const profile = await describe()
+      const profile = await describe(embedder)
       const truncate = edge && body?.truncate !== false
       if ((edge && body?.truncate !== undefined && typeof body.truncate !== 'boolean') || body?.version !== 1 || body.revision !== profile.revision || body.model !== profile.model ||
           !Array.isArray(body.input) || !body.input.length || body.input.length > profile.maxBatch ||
           body.input.some(text => typeof text !== 'string' || !text.trim() || (!truncate && text.length > profile.maxInputChars)))
         return reply(400, { error: 'invalid_embedding_request_or_revision' })
       const result = await run(() => encode(body.input, signal, truncate))
-      const after = await describe()
+      const after = await describe(getEmbedder())
       if (after.revision !== profile.revision || (result.revision != null && result.revision !== profile.revision)) throw Error('embedding_revision_changed')
       return reply(200, { ...result, profile })
     } catch (error) {
