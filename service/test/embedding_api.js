@@ -7,7 +7,60 @@ const path = require('path')
 const { startModelGateway } = require('../model_gateway')
 const { createEmbeddingApi } = require('../embedding_api')
 const { Embedder } = require('../embedder')
+const { EmbeddingSelection } = require('../embedding_selection')
 const close = server => new Promise(resolve => { server.closeAllConnections(); server.close(resolve) })
+
+test('a socket embedding batch keeps its CPU profile while hardware becomes ready', { timeout: 5000 }, async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'embedding-cutover-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const modelPath = path.join(dir, 'model.gguf')
+  fs.writeFileSync(modelPath, 'cpu-weights')
+  const entered = Promise.withResolvers()
+  const complete = Promise.withResolvers()
+  t.after(() => complete.resolve())
+  const vector = new Float32Array(1024).fill(0.5)
+  const profile = { id: 'bge-m3' }
+  const status = () => ({ state: 'ready', dim: 1024 })
+  let ready = false
+  const local = {
+    backend: 'local', modelPath, profile, status,
+    modelFileIdentity: require('../model_file_identity').identity(fs.statSync(modelPath)),
+    resume: async () => {}, suspend: async () => {}, ensureLoaded: async () => true,
+    async embedQuery() { return vector },
+  }
+  const primary = {
+    backend: 'edge-llm', profile, status, revision: 'npu-revision',
+    ensureLoaded: async () => ready, embedDocument: async () => vector,
+  }
+  const selection = new EmbeddingSelection({ useLocalUntilReady: true }, { primary, local })
+  await selection.resume()
+  t.after(() => selection.suspend())
+  const acquireEmbedder = pinned => selection.acquire(pinned)
+  const token = 'test-token'
+  const gateway = await startModelGateway({ acquireEmbedder, token, deviceUrl: 'http://127.0.0.1:9090/chat/completions' })
+  t.after(() => close(gateway.server))
+  const server = http.createServer(createEmbeddingApi({
+    acquireEmbedder, token, gatewayUrl: gateway.url, pinEmbedder: gateway.pinEmbedder,
+    async run(task) { entered.resolve(); await complete.promise; return task() },
+  }))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => close(server))
+  const url = 'http://127.0.0.1:' + server.address().port
+  const cpuProfile = await (await fetch(url)).json()
+  const response = fetch(url, { method: 'POST', body: JSON.stringify({
+    version: 1, model: 'bge-m3', revision: cpuProfile.revision, input: ['fixture'],
+  }) })
+  await entered.promise
+  ready = true
+  await selection.refresh()
+  assert.equal(selection.active, primary)
+  assert.equal((await (await fetch(url)).json()).revision, 'npu-revision')
+  complete.resolve()
+  const finished = await response
+  assert.equal(finished.status, 200)
+  assert.equal((await finished.json()).profile.revision, cpuProfile.revision)
+  assert.equal((await (await fetch(url)).json()).revision, 'npu-revision')
+})
 
 test('socket embedding API binds real model bytes, shares local queue and preserves complete input', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'embedding-api-'))
