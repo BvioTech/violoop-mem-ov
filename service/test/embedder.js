@@ -53,15 +53,35 @@ test('automatic VLA11 routing keeps local memory until RKNN produces a usable ve
   const batch = selection.acquire()
   sample = new Float32Array(1024).fill(1)
   await selection.refresh()
-  assert.equal(selection.active, primary)
+  assert.equal(selection.active, local)
   assert.equal(batch.embedder, local)
   assert.equal(localSuspends, 0)
   batch.release()
+  assert.equal(selection.active, primary)
   assert.equal(localSuspends, 1)
 
   hardwareReady = false
   assert.equal(await selection.refresh(), true)
   assert.equal(selection.active, local)
+})
+
+test('a CPU request during the first hardware probe is drained and cleaned up', async t => {
+  let suspends = 0
+  const primary = {
+    ensureLoaded: async () => true,
+    embedDocument: async () => new Float32Array(1024).fill(1),
+  }
+  const local = { resume: async () => {}, suspend: async () => { suspends++ } }
+  const selection = new EmbeddingSelection({ useLocalUntilReady: true }, { primary, local })
+  await selection.resume()
+  t.after(() => selection.suspend())
+  const batch = selection.acquire()
+  await selection.refresh()
+  assert.equal(selection.active, local)
+  assert.equal(suspends, 0)
+  batch.release()
+  assert.equal(selection.active, primary)
+  assert.equal(suspends, 1)
 })
 const embedding = { data: [{ embedding: Array(1024).fill(0.25) }], revision: 'edge-v1', truncated: true,
   usage: { prompt_tokens: 8, total_tokens: 8 } }

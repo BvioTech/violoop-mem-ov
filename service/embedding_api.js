@@ -7,7 +7,8 @@ const { readBody } = require('./model_gateway')
 const { requestAbort } = require('./request_abort')
 const { identity } = require('./model_file_identity')
 
-function createEmbeddingApi({ embedder, getEmbedder = () => embedder, gatewayUrl, token, run = task => task() }) {
+function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, release() {} }),
+  gatewayUrl, token, run = task => task() }) {
   let fingerprint = null
   async function describe(embedder) {
     const edge = embedder.backend === 'edge-llm'
@@ -64,7 +65,7 @@ function createEmbeddingApi({ embedder, getEmbedder = () => embedder, gatewayUrl
     })
   }
   return async function handle(req, res) {
-    const embedder = getEmbedder()
+    const { embedder, release } = acquireEmbedder()
     const edge = embedder.backend === 'edge-llm'
     const reply = (status, value) => { if (!res.destroyed) { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)) } }
     const abort = requestAbort(req, res)
@@ -81,7 +82,7 @@ function createEmbeddingApi({ embedder, getEmbedder = () => embedder, gatewayUrl
           body.input.some(text => typeof text !== 'string' || !text.trim() || (!truncate && text.length > profile.maxInputChars)))
         return reply(400, { error: 'invalid_embedding_request_or_revision' })
       const result = await run(() => encode(body.input, signal, truncate))
-      const after = await describe(getEmbedder())
+      const after = await describe(embedder)
       if (after.revision !== profile.revision || (result.revision != null && result.revision !== profile.revision)) throw Error('embedding_revision_changed')
       return reply(200, { ...result, profile })
     } catch (error) {
@@ -90,7 +91,7 @@ function createEmbeddingApi({ embedder, getEmbedder = () => embedder, gatewayUrl
       }
       // Network exceptions can carry URLs/credentials. Return a stable code.
       reply(error.status >= 400 && error.status < 600 ? error.status : 503, { error: 'local_embedding_unavailable' })
-    } finally { abort.dispose() }
+    } finally { abort.dispose(); release() }
   }
 }
 module.exports = { createEmbeddingApi }

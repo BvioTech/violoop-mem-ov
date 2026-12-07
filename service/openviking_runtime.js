@@ -139,7 +139,7 @@ async function startRuntime(config, { spawnProcess = spawn, embedder } = {}) {
       require('./durable_json').writeJson(configPath, nativeConfig(config, gateway.url, token, engineKey))
     },
     createEmbeddingApi: run => require('./embedding_api').createEmbeddingApi({
-      getEmbedder: () => selection.active, gatewayUrl: gateway.url, token, run,
+      acquireEmbedder: () => selection.acquire(), gatewayUrl: gateway.url, token, run,
     }),
     async suspend() {
       gateway.setPaused(true)
