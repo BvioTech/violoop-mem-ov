@@ -36,6 +36,7 @@ async function startModelGateway({ embedder, acquireEmbedder = () => ({ embedder
   let activeQueries = 0
   let active = 0
   const queues = { local: createEmbeddingQueue(), remote: createEmbeddingQueue() }
+  const socketLeases = new Map()
   const server = http.createServer(async (req, res) => {
     if (!authorized(req, token)) return json(res, 403, { error: { message: 'forbidden' } })
     if (paused) return json(res, 503, { error: { message: 'Memory background is paused' } })
@@ -52,8 +53,13 @@ async function startModelGateway({ embedder, acquireEmbedder = () => ({ embedder
         const inputs = typeof body?.input === 'string' ? [body.input] : body?.input
         const remote = Boolean(migrationEmbedder && req.headers['x-violoop-legacy-migration'] === '1')
         const backend = remote ? 'remote' : 'local'
-        const lease = remote ? null : acquireEmbedder()
-        const selectedEmbedder = remote ? migrationEmbedder : lease.embedder
+        const lease = req.headers['x-violoop-embedding-lease']
+        const pinned = socketLeases.get(lease)
+        if (lease !== undefined && (!pinned || remote)) {
+          throw Object.assign(Error('embedding lease expired'), { status: 503 })
+        }
+        const acquired = remote ? null : acquireEmbedder(pinned)
+        const selectedEmbedder = remote ? migrationEmbedder : acquired.embedder
         const edge = selectedEmbedder.backend === 'edge-llm'
         const truncate = body?.truncate !== false
         const queue = queues[backend]
@@ -122,7 +128,7 @@ async function startModelGateway({ embedder, acquireEmbedder = () => ({ embedder
           status = error.status || 503; throw error
         }
         finally {
-          lease?.release()
+          acquired?.release()
           console.info('[bge.request]', JSON.stringify({ requestId, backend, purpose: query ? 'query' : 'document',
             inputCount, inputChars, embeddingChars: inputChars,
             ...measured, elapsedMs: Date.now() - started, status }))
@@ -188,7 +194,13 @@ async function startModelGateway({ embedder, acquireEmbedder = () => ({ embedder
     server.once('error', reject)
     server.listen(port, '127.0.0.1', () => { server.removeListener('error', reject); resolve() })
   })
-  return { server, setPaused(value) { paused = value }, async drain() {
+  return { server, setPaused(value) { paused = value },
+    pinEmbedder(embedder) {
+      const id = crypto.randomUUID()
+      socketLeases.set(id, embedder)
+      return { id, release: () => socketLeases.delete(id) }
+    },
+    async drain() {
     while (active || activeQueries || queues.local.pending || queues.remote.pending) await new Promise(resolve => setTimeout(resolve, 10))
   }, url: `http://127.0.0.1:${server.address().port}/v1` }
 }

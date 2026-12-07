@@ -8,7 +8,7 @@ const { requestAbort } = require('./request_abort')
 const { identity } = require('./model_file_identity')
 
 function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, release() {} }),
-  gatewayUrl, token, run = task => task() }) {
+  gatewayUrl, token, pinEmbedder, run = task => task() }) {
   let fingerprint = null
   async function describe(embedder) {
     const edge = embedder.backend === 'edge-llm'
@@ -34,13 +34,14 @@ function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, rel
     return { version: 1, model: 'bge-m3', dimensions: 1024, inputFormat: 'plain-v1',
       revision: await fingerprint.promise, maxBatch: 16, maxInputChars: 4000 }
   }
-  function encode(input, signal, truncate) {
+  function encode(input, signal, truncate, lease) {
     return new Promise((resolve, reject) => {
       const payload = Buffer.from(JSON.stringify({
         model: 'bge-m3', input, input_type: 'document', encoding_format: 'float', truncate,
       }))
       const request = http.request(gatewayUrl + '/embeddings', { method: 'POST', signal,
-        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'content-length': payload.length } }, response => {
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'content-length': payload.length,
+          ...(lease ? { 'x-violoop-embedding-lease': lease } : {}) } }, response => {
         const chunks = []; let size = 0
         response.on('data', chunk => {
           size += chunk.length
@@ -71,6 +72,7 @@ function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, rel
     const abort = requestAbort(req, res)
     const timeout = AbortSignal.timeout(edge ? embedder.documentTimeoutMs ?? 120000 : 60000)
     const signal = AbortSignal.any([abort.signal, timeout])
+    let pinned
     try {
       if (req.method === 'GET') return reply(200, await describe(embedder))
       if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
@@ -81,7 +83,8 @@ function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, rel
           !Array.isArray(body.input) || !body.input.length || body.input.length > profile.maxBatch ||
           body.input.some(text => typeof text !== 'string' || !text.trim() || (!truncate && text.length > profile.maxInputChars)))
         return reply(400, { error: 'invalid_embedding_request_or_revision' })
-      const result = await run(() => encode(body.input, signal, truncate))
+      pinned = pinEmbedder?.(embedder)
+      const result = await run(() => encode(body.input, signal, truncate, pinned?.id))
       const after = await describe(embedder)
       if (after.revision !== profile.revision || (result.revision != null && result.revision !== profile.revision)) throw Error('embedding_revision_changed')
       return reply(200, { ...result, profile })
@@ -91,7 +94,7 @@ function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, rel
       }
       // Network exceptions can carry URLs/credentials. Return a stable code.
       reply(error.status >= 400 && error.status < 600 ? error.status : 503, { error: 'local_embedding_unavailable' })
-    } finally { abort.dispose(); release() }
+    } finally { abort.dispose(); pinned?.release(); release() }
   }
 }
 module.exports = { createEmbeddingApi }

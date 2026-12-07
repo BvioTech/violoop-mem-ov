@@ -7,30 +7,24 @@ class EmbeddingSelection {
       ? local ?? new Embedder({ ...config, backend: 'local' }) : null
     this.active = this.local || this.primary
     this.intervalMs = intervalMs
-    this.users = 0
+    this.localUsers = 0
     this.localAwake = false
     this.paused = true
   }
 
-  acquire() {
-    const embedder = this.active
-    if (!this.local) return { embedder, release() {} }
-    this.users++
+  acquire(embedder = this.active) {
+    if (embedder !== this.local) return { embedder, release() {} }
+    this.localUsers++
     // A request can lazily load the CPU model before the first health check.
-    if (!this.paused && embedder === this.local) this.localAwake = true
+    if (!this.paused) this.localAwake = true
     return { embedder, release: () => {
-      this.users--
-      this.switchIfIdle()
+      this.localUsers--
+      this.retireLocal()
     } }
   }
 
-  switchIfIdle() {
-    // Keep the backend stable from socket profile validation through the
-    // last queued response, including the gateway's nested lease.
-    if (!this.pending || this.users || this.paused) return
-    this.active = this.pending
-    this.pending = null
-    if (this.active === this.primary && this.localAwake) {
+  retireLocal() {
+    if (this.active === this.primary && this.localAwake && !this.localUsers && !this.paused) {
       this.localAwake = false
       void this.local.suspend().catch(error => console.warn('[embedder] local cleanup failed:', error.message))
     }
@@ -46,21 +40,16 @@ class EmbeddingSelection {
   }
 
   async check() {
-    this.pending = null
     if (await this.primary.ensureLoaded()) {
       if (this.paused) return false
-      if (this.active === this.primary) {
-        this.pending = this.primary
-        this.switchIfIdle()
-        return true
-      }
+      if (this.active === this.primary) return true
       // Health confirms the weights are loaded. A real vector also checks the
       // running RKNN library and proxy can complete an inference.
       const sample = await this.primary.embedDocument('BGE-M3 readiness probe', { timeoutMs: 5000 }).catch(() => null)
       if (this.paused) return false
       if (sample?.length === 1024 && sample.every(Number.isFinite) && sample.some(value => value !== 0)) {
-        this.pending = this.primary
-        this.switchIfIdle()
+        this.active = this.primary
+        this.retireLocal()
         return true
       }
     }
@@ -70,8 +59,7 @@ class EmbeddingSelection {
       if (this.paused) return false
       this.localAwake = true
     }
-    this.pending = this.local
-    this.switchIfIdle()
+    this.active = this.local
     return this.local.ensureLoaded()
   }
 
@@ -89,7 +77,6 @@ class EmbeddingSelection {
 
   async suspend() {
     this.paused = true
-    this.pending = null
     clearInterval(this.timer)
     this.timer = null
     await this.checking?.catch(() => {})

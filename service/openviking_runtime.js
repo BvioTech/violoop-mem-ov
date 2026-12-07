@@ -86,7 +86,7 @@ async function startRuntime(config, { spawnProcess = spawn, embedder } = {}) {
     deviceModelUrl: options.deviceModelUrl, token })
   const timingDir = path.join(config.dataDir, 'legacy-migration', 'timings')
   const gateway = await startModelGateway({
-    acquireEmbedder: () => selection.acquire(), migrationEmbedder, token, deviceUrl: options.deviceModelUrl, timingDir,
+    acquireEmbedder: pinned => selection.acquire(pinned), migrationEmbedder, token, deviceUrl: options.deviceModelUrl, timingDir,
   })
   const configPath = path.join(options.runtimeDir, 'ov.conf')
   fs.writeFileSync(configPath, JSON.stringify(nativeConfig(config, gateway.url, token, engineKey)), { mode: 0o600 })
@@ -139,7 +139,7 @@ async function startRuntime(config, { spawnProcess = spawn, embedder } = {}) {
       require('./durable_json').writeJson(configPath, nativeConfig(config, gateway.url, token, engineKey))
     },
     createEmbeddingApi: run => require('./embedding_api').createEmbeddingApi({
-      acquireEmbedder: () => selection.acquire(), gatewayUrl: gateway.url, token, run,
+      acquireEmbedder: () => selection.acquire(), gatewayUrl: gateway.url, token, pinEmbedder: gateway.pinEmbedder, run,
     }),
     async suspend() {
       gateway.setPaused(true)
