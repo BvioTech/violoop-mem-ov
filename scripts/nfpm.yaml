@@ -89,6 +89,8 @@ contents:
     dst: /opt/violoop-mem-ov/model_error.js
   - src: ./service/embedding_api.js
     dst: /opt/violoop-mem-ov/embedding_api.js
+  - src: ./service/embedding_selection.js
+    dst: /opt/violoop-mem-ov/embedding_selection.js
   - src: ./service/request_abort.js
     dst: /opt/violoop-mem-ov/request_abort.js
   - src: ./service/embedding_queue.js
