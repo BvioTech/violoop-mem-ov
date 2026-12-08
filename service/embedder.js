@@ -309,11 +309,41 @@ class Embedder {
     return this._embed(this.profile.query(text), options)
   }
 
-  async embedDocument(document = {}, options) {
-    const { title, text } = typeof document === 'string' ? { text: document } : document
+  async embedDocument(document = {}, options, positionalOptions) {
+    let normalized = document
+    if (typeof document === 'string') {
+      if (typeof options === 'string' || positionalOptions !== undefined) {
+        normalized = { title: document, text: options ?? '' }
+        options = positionalOptions
+      } else {
+        normalized = { text: document }
+      }
+    }
+    const { title, text } = normalized || {}
     if (this.backend === 'edge-llm') return this._embedEdge(text, false, options)
     if (!(await this.ensureLoaded())) return null
     return this._embed(this.profile.doc(title, text), options)
+  }
+
+  calibrateCosine(sim, poolOrBg = null) {
+    if (!(sim > 0)) return 0
+    const c = this.profile?.cal || _activeCal
+    let bg = poolOrBg
+    if (Array.isArray(poolOrBg)) {
+      let sum = 0
+      let n = 0
+      if (poolOrBg.length > 3) {
+        const sorted = [...poolOrBg].sort((a, b) => b - a)
+        for (let i = 3; i < sorted.length; i++) { sum += sorted[i]; n++ }
+      }
+      bg = (sum + c.bgPrior * c.bgPriorN) / (n + c.bgPriorN)
+    }
+    let best = 0.6 + c.slope * (sim - c.pivot)
+    if (bg !== null && Number.isFinite(bg) && sim >= c.simFloor) {
+      const rel = Math.min(0.599, 0.6 + c.relSlope * (sim - bg - c.relGate))
+      if (rel > best) best = rel
+    }
+    return Math.min(0.99, Math.max(0, best))
   }
 
   _tokenize(formatted, truncate) {

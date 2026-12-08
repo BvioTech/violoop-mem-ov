@@ -12,7 +12,7 @@ const { createApp, start } = require('../server')
 const { loadConfig } = require('../config')
 const { OpenVikingClient } = require('../openviking_client')
 const { mergeSearch } = require('../hybrid_search')
-const { boundPreviews, TRUNCATION_MARKER } = require('../retrieval_budget')
+const { boundPreviews, truncateMiddle, TRUNCATION_MARKER } = require('../retrieval_budget')
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-ov-'))
 const socket = path.join(temp, 'mem.sock')
@@ -850,6 +850,27 @@ test('preview budgets preserve ranking, redistribute unused space, and flag only
   assert.equal(boundPreviews([make('a'.repeat(801))], 8000)[0].content.length, 801)
   assert.equal(boundPreviews([make('short', true)], 8000)[0].truncated, true)
   assert.deepEqual(boundPreviews([], 8000), [])
+})
+
+test('preview budgets sync existing previews without adding a preview field to other hits', () => {
+  const [node, match] = boundPreviews([
+    { content: 'node '.repeat(20), preview: 'original preview' },
+    { content: 'match '.repeat(20) },
+  ], 40)
+  assert.ok(node.truncated && match.truncated)
+  assert.equal(node.preview, node.content)
+  assert.equal(node.abstract, node.content)
+  assert.equal('preview' in match, false)
+})
+
+test('middle truncation preserves surrogate pairs at both cut boundaries', () => {
+  const symbol = '\u{1F600}'
+  const text = `ab${symbol}MIDDLE${symbol}yz`
+  assert.equal(truncateMiddle(text, text.length), text)
+  assert.equal(truncateMiddle(text, 8), `ab${symbol}\n...[truncated 6 chars]...\n${symbol}yz`)
+  const clipped = truncateMiddle(text, 6)
+  assert.equal(clipped, 'ab\n...[truncated 10 chars]...\nyz')
+  assert.ok(clipped.isWellFormed())
 })
 
 test('retrieval budgets and file-reading budgets have independent defaults', () => {

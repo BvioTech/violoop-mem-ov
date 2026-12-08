@@ -67,10 +67,18 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
   const sourcePython = path.join(repoRoot, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
   const pythonPath = [path.join(repoRoot, 'openviking-python'), path.join(repoRoot, 'engine')]
     .find(dir => fs.existsSync(path.join(dir, 'openviking/server/bootstrap.py')))
+  const explicitLegacyOv = Boolean(
+    ['managed', 'external'].includes(args['openviking-mode']) ||
+    ['managed', 'external'].includes(env.OPENVIKING_MODE) ||
+    args.engine === 'openviking' ||
+    env.VIOLOOP_MEM_ENGINE === 'openviking' ||
+    fileCfg.engine === 'openviking'
+  )
   return {
     backend: args.backend || env.VIOLOOP_MEM_OV_BACKEND || fileCfg.backend || 'openviking',
+    engine: args.engine || env.VIOLOOP_MEM_ENGINE || fileCfg.engine || (explicitLegacyOv ? 'openviking' : 'personal'),
     openviking: {
-      mode: args['openviking-mode'] || env.OPENVIKING_MODE || fileCfg.openviking?.mode || 'managed',
+      mode: args['openviking-mode'] || env.OPENVIKING_MODE || (explicitLegacyOv ? (fileCfg.openviking?.mode || 'managed') : 'personal'),
       python: env.OPENVIKING_PYTHON || [bundledPython, sourcePython].find(file => fs.existsSync(file)) || '/usr/bin/python3',
       pythonPath: env.OPENVIKING_PYTHONPATH || pythonPath || '/opt/violoop-mem-ov/openviking-python',
       runtimeDir: env.OPENVIKING_RUNTIME_DIR || path.dirname(socket),

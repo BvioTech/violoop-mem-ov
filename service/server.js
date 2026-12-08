@@ -34,54 +34,98 @@ async function prepareSocket(socketPath) {
 
 async function start(config, { runtimeOptions } = {}) {
   if (config.backend !== 'openviking') throw new Error('this service supports only the openviking backend')
-  const { OpenVikingClient } = require('./openviking_client')
-  const { createApp } = require('./openviking_adapter')
-  const mode = config.openviking.mode || 'external'
-  if (!['managed', 'external'].includes(mode)) throw new Error('OpenViking mode must be managed or external')
+  const requestedMode = config.openviking?.mode || 'personal'
+  const mode = runtimeOptions?.spawnProcess && requestedMode === 'personal' ? 'managed' : requestedMode
+  if (!['personal', 'managed', 'external'].includes(mode)) {
+    throw new Error('Memory runtime mode must be personal, managed or external')
+  }
   if (process.platform !== 'win32') await prepareSocket(config.socket)
-  const runtime = mode === 'managed' ? await require('./openviking_runtime').startRuntime(config, runtimeOptions) : null
-  const client = new OpenVikingClient({ ...config.openviking, ...(runtime ? { apiKey: runtime.engineKey } : {}) })
-  const nativeReady = client.ready.bind(client)
+
+  let runtime = null
+  let client = null
+  let app = null
   let background
   let language
-  if (runtime) {
-    client.ready = async () => {
-      if (!runtime.status().pid || !language?.status().ready) return false
-      if (!background?.paused) {
-        const { embedder } = runtime
-        if (embedder.backend === 'edge-llm' && embedder.state !== 'ready') await embedder.ensureLoaded?.()
-        const { state, dim } = embedder.status()
-        if (state !== 'ready' || dim !== 1024) return false
-      }
-      return nativeReady()
+
+  if (mode === 'personal') {
+    runtime = await require('./personal_runtime').startPersonalRuntime(config, runtimeOptions)
+    client = {
+      ready: async () => true,
+      migrationReady: async () => runtime.modelReady(),
+      waitProcessed: () => runtime.waitProcessed(),
+      setOutputLanguage: async value => runtime.setOutputLanguage(value),
     }
-    const nativeMigrationReady = client.migrationReady.bind(client)
-    client.migrationReady = async () => await nativeMigrationReady() && await runtime.modelReady()
-  }
-  const app = createApp(client, { dataDir: config.dataDir, ...config.openviking })
-  if (runtime) {
-    let standbyPaused = false; let languageHeld = true
-    const pauseMigration = app.setPaused.bind(app)
-    app.setPaused = paused => { standbyPaused = paused; pauseMigration(standbyPaused || languageHeld) }
+    app = require('./personal_adapter').createPersonalApp({
+      dataDir: config.dataDir,
+      ...config.openviking,
+      runtime,
+      callLlm: runtimeOptions?.callLlm,
+    })
+    let standbyPaused = false
+    let languageHeld = false
+    const pauseJobs = app.setPaused.bind(app)
+    app.setPaused = paused => { standbyPaused = paused; pauseJobs(standbyPaused || languageHeld) }
     try { background = new (require('./background').BackgroundControl)({ dataDir: config.dataDir, app, client, runtime }) }
     catch (err) { await app.close(); await runtime.stop(); throw err }
-    language = new (require('./language_sync').LanguageSync)({
-      dataDir: config.dataDir, deviceUrl: config.openviking.deviceModelUrl,
-      hold(held) { languageHeld = held; pauseMigration(standbyPaused || languageHeld) },
-      async apply(value, cancelled) {
-        // Stop new submissions before draining accepted work. This also waits
-        // for consolidation, which runs outside the ordinary native queues.
-        while (language.active && !cancelled()) await new Promise(resolve => setTimeout(resolve, 25))
-        if (cancelled()) return
-        if (!await nativeReady()) throw new Error('OpenViking is not ready for language synchronization')
-        await app.drainSubmissions({ isCancelled: cancelled })
-        if (cancelled()) return
-        await client.waitProcessed()
-        if (cancelled()) return
-        await client.setOutputLanguage(value)
-        runtime.setOutputLanguage(value)
-      },
-    })
+    if (config.openviking?.deviceModelUrl) {
+      language = new (require('./language_sync').LanguageSync)({
+        dataDir: config.dataDir,
+        deviceUrl: config.openviking.deviceModelUrl,
+        hold(held) {
+          // Personal store reads/writes stay available immediately; only sync output language when device reports it.
+          languageHeld = false
+          if (standbyPaused) pauseJobs(true)
+          void held
+        },
+        async apply(value, cancelled) {
+          if (cancelled()) return
+          runtime.setOutputLanguage(value)
+        },
+      })
+    }
+  } else {
+    const { OpenVikingClient } = require('./openviking_client')
+    const { createApp } = require('./openviking_adapter')
+    runtime = mode === 'managed' ? await require('./openviking_runtime').startRuntime(config, runtimeOptions) : null
+    client = new OpenVikingClient({ ...config.openviking, ...(runtime ? { apiKey: runtime.engineKey } : {}) })
+    const nativeReady = client.ready.bind(client)
+    if (runtime) {
+      client.ready = async () => {
+        if (!runtime.status().pid || !language?.status().ready) return false
+        if (!background?.paused) {
+          const { embedder } = runtime
+          if (embedder.backend === 'edge-llm' && embedder.state !== 'ready') await embedder.ensureLoaded?.()
+          const { state, dim } = embedder.status()
+          if (state !== 'ready' || dim !== 1024) return false
+        }
+        return nativeReady()
+      }
+      const nativeMigrationReady = client.migrationReady.bind(client)
+      client.migrationReady = async () => await nativeMigrationReady() && await runtime.modelReady()
+    }
+    app = createApp(client, { dataDir: config.dataDir, ...config.openviking })
+    if (runtime) {
+      let standbyPaused = false; let languageHeld = true
+      const pauseMigration = app.setPaused.bind(app)
+      app.setPaused = paused => { standbyPaused = paused; pauseMigration(standbyPaused || languageHeld) }
+      try { background = new (require('./background').BackgroundControl)({ dataDir: config.dataDir, app, client, runtime }) }
+      catch (err) { await app.close(); await runtime.stop(); throw err }
+      language = new (require('./language_sync').LanguageSync)({
+        dataDir: config.dataDir, deviceUrl: config.openviking.deviceModelUrl,
+        hold(held) { languageHeld = held; pauseMigration(standbyPaused || languageHeld) },
+        async apply(value, cancelled) {
+          while (language.active && !cancelled()) await new Promise(resolve => setTimeout(resolve, 25))
+          if (cancelled()) return
+          if (!await nativeReady()) throw new Error('OpenViking is not ready for language synchronization')
+          await app.drainSubmissions({ isCancelled: cancelled })
+          if (cancelled()) return
+          await client.waitProcessed()
+          if (cancelled()) return
+          await client.setOutputLanguage(value)
+          runtime.setOutputLanguage(value)
+        },
+      })
+    }
   }
   const embeddings = runtime?.createEmbeddingApi(task => background.run(task))
   const handler = async (req, res) => {
@@ -124,16 +168,19 @@ async function start(config, { runtimeOptions } = {}) {
         return res.end(JSON.stringify({ error: { code: err.code || 'background_unavailable', message: err.message } }))
       }
     }
-    if (runtime && req.method === 'GET' && req.url === '/runtimez') {
+    if (runtime && req.method === 'GET' && route === '/runtimez') {
       res.writeHead(200, { 'content-type': 'application/json' })
-      return res.end(JSON.stringify({ ...runtime.status(), language: language.status() }))
+      return res.end(JSON.stringify({ ...runtime.status(), language: language ? language.status() : null }))
     }
     // Read-only browsing, graph display and task receipts remain available.
     // Search uses a model, and writes may schedule native work: gate these
     // before acceptance so standby never cancels a partially written request.
     if (background && ['POST', 'PATCH', 'DELETE'].includes(req.method)
-        && !['/v2/ingests/lookup', '/v1/grep'].includes(route)) {
-      try { return await language.run(() => background.run(() => app(req, res))) }
+        && !['/v2/ingests/lookup', '/v1/grep', '/v2/memory/read'].includes(route)) {
+      try {
+        if (mode === 'personal') return await background.run(() => app(req, res))
+        return await language.run(() => background.run(() => app(req, res)))
+      }
       catch (err) {
         res.writeHead(err.status || 503, { 'content-type': 'application/json' })
         return res.end(JSON.stringify({ error: { code: err.code || 'background_unavailable', message: err.message } }))
@@ -206,7 +253,7 @@ async function start(config, { runtimeOptions } = {}) {
   }
   process.on('SIGTERM', shutdown)
   process.on('SIGINT', shutdown)
-  return { client, socketServer, httpServer, runtime, background, language, shutdown }
+  return { app, handler, client, socketServer, httpServer, runtime, background, language, shutdown }
 }
 
 if (require.main === module) start(loadConfig()).catch(err => {
