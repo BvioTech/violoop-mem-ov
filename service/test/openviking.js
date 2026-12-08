@@ -143,7 +143,7 @@ before(async () => {
     if (u.pathname === '/api/v1/fs/ls') return send(200, { status: 'ok', result: [{ uri, name: 'deployment.md', isDir: false }], has_more: true })
     if (req.url.endsWith('/messages/batch')) {
       assert.ok(body.messages.length <= 100)
-      assert.ok(body.messages.every(m => typeof m.role === 'string' && typeof m.content === 'string'))
+      assert.ok(body.messages.every(m => typeof m.role === 'string' && (typeof m.content === 'string' || Array.isArray(m.parts))))
       return send(200, { status: 'ok', result: { added: body.messages.length } })
     }
     if (req.url.endsWith('/commit')) {
@@ -656,7 +656,7 @@ test('a missing native task without an archive marker stays non-replayable', asy
   assert.equal((await request('GET', route)).body.retryable, false)
 })
 
-test('raw-only device payloads preserve full conversation and tool text without graph fields', async () => {
+test('raw-only device payloads preserve full user text and import tool output as a native part', async () => {
   const text = ' 原始对话\n' + '完整正文'.repeat(5000)
   const body = { episode: { sessionId: 'chat:raw-only', title: '原始会话', messages: [
     { id: 'original-user', role: 'user', content: text, createdAt: 1800000000000 },
@@ -672,9 +672,40 @@ test('raw-only device payloads preserve full conversation and tool text without 
   assert.equal(messages[0].content, text)
   assert.equal(messages[0].created_at, '2027-01-15T08:00:00.000Z')
   assert.deepEqual(messages[0].source_message_ids, ['original-user'])
-  assert.equal(messages[1].role, 'tool')
-  assert.equal(messages[1].content, body.episode.messages[1].content)
-  assert.equal(messages[1].created_at, '2027-01-15T08:00:00.001Z')
+  assert.deepEqual(messages[1], {
+    role: 'tool', message_kind: 'tool_transport',
+    parts: [{ type: 'tool', tool_id: 'original-tool', tool_name: 'tool', tool_output: '{"output":"原始工具轨迹"}', tool_status: 'completed' }],
+    created_at: '2027-01-15T08:00:00.001Z', source_message_ids: ['original-tool'],
+  })
+})
+
+test('ingest maps device tool calls, results, and legacy text into tool transport messages', async () => {
+  const cases = [
+    [{ type: 'tool_use', id: 'call', name: 'read', input: { path: 'README' }, status: 'pending' },
+      { tool_id: 'call', tool_name: 'read', tool_input: { path: 'README' }, tool_output: '', tool_status: 'pending' }],
+    [{ type: 'tool_result', id: 'call', name: 'read', success: true, result: { lines: ['ok'] }, durationMs: 12.5 },
+      { tool_id: 'call', tool_name: 'read', tool_output: '{"lines":["ok"]}', tool_status: 'completed', duration_ms: 12.5 }],
+    [{ type: 'tool_result', id: 'call', name: 'read', success: false, status: 'running', result: null, error: 'denied', duration_ms: 0 },
+      { tool_id: 'call', tool_name: 'read', tool_output: 'denied', tool_status: 'error', duration_ms: 0 }],
+    [{ type: 'tool_result', name: '', input: [], output: false, status: 'paused' },
+      { tool_id: '3', tool_name: 'tool', tool_output: 'false', tool_status: 'running' }],
+    ['raw tool output', { tool_id: '4', tool_name: 'tool', tool_output: 'raw tool output', tool_status: 'completed' }],
+    ['{"unknown":1}', { tool_id: '5', tool_name: 'tool', tool_output: '{"unknown":1}', tool_status: 'completed' }],
+    [{ output: 'partial', stderr: 'permission denied', exitCode: 1 },
+      { tool_id: '6', tool_name: 'tool', tool_output: '{"output":"partial","stderr":"permission denied","exitCode":1}', tool_status: 'completed' }],
+    [{ id: 'user-1', name: 'alice', result: 'ok', error: 'boom', durationMs: 9 },
+      { tool_id: '7', tool_name: 'tool', tool_output: '{"id":"user-1","name":"alice","result":"ok","error":"boom","durationMs":9}', tool_status: 'completed' }],
+  ]
+  const messages = cases.map(([content], id) => ({
+    id, role: 'tool', content: typeof content === 'string' ? content : JSON.stringify(content),
+  }))
+  const offset = calls.length
+  assert.equal((await request('POST', '/v2/ingest', { episode: { messages } })).status, 202)
+  const batch = calls.slice(offset).find(c => c.route.endsWith('/messages/batch'))
+  assert.deepEqual(batch.body.messages, cases.map(([, part], id) => ({
+    role: 'tool', message_kind: 'tool_transport', source_message_ids: [String(id)],
+    parts: [{ type: 'tool', ...part }],
+  })))
 })
 
 test('fact-only device evidence is passed to native extraction; ambiguous writes are not replayed', async () => {

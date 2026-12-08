@@ -26,7 +26,8 @@ async function readBody(req, max = 2 * 1024 * 1024) {
     throw Object.assign(new Error('invalid JSON'), { status: 400 })
   }
 }
-async function startModelGateway({ embedder, migrationEmbedder = null, token, deviceUrl, port = 0, timingDir, queryConcurrency = 4, queryTimeoutMs = 2000 }) {
+async function startModelGateway({ embedder, acquireEmbedder = () => ({ embedder, release() {} }),
+  migrationEmbedder = null, token, deviceUrl, port = 0, timingDir, queryConcurrency = 4, queryTimeoutMs = 2000 }) {
   const device = new URL(deviceUrl)
   if (device.protocol !== 'http:' || device.hostname !== '127.0.0.1' || device.username || device.password) {
     throw new Error('device model URL must use HTTP on 127.0.0.1 without credentials')
@@ -35,6 +36,7 @@ async function startModelGateway({ embedder, migrationEmbedder = null, token, de
   let activeQueries = 0
   let active = 0
   const queues = { local: createEmbeddingQueue(), remote: createEmbeddingQueue() }
+  const socketLeases = new Map()
   const server = http.createServer(async (req, res) => {
     if (!authorized(req, token)) return json(res, 403, { error: { message: 'forbidden' } })
     if (paused) return json(res, 503, { error: { message: 'Memory background is paused' } })
@@ -51,7 +53,13 @@ async function startModelGateway({ embedder, migrationEmbedder = null, token, de
         const inputs = typeof body?.input === 'string' ? [body.input] : body?.input
         const remote = Boolean(migrationEmbedder && req.headers['x-violoop-legacy-migration'] === '1')
         const backend = remote ? 'remote' : 'local'
-        const selectedEmbedder = remote ? migrationEmbedder : embedder
+        const lease = req.headers['x-violoop-embedding-lease']
+        const pinned = socketLeases.get(lease)
+        if (lease !== undefined && (!pinned || remote)) {
+          throw Object.assign(Error('embedding lease expired'), { status: 503 })
+        }
+        const acquired = remote ? null : acquireEmbedder(pinned)
+        const selectedEmbedder = remote ? migrationEmbedder : acquired.embedder
         const edge = selectedEmbedder.backend === 'edge-llm'
         const truncate = body?.truncate !== false
         const queue = queues[backend]
@@ -120,6 +128,7 @@ async function startModelGateway({ embedder, migrationEmbedder = null, token, de
           status = error.status || 503; throw error
         }
         finally {
+          acquired?.release()
           console.info('[bge.request]', JSON.stringify({ requestId, backend, purpose: query ? 'query' : 'document',
             inputCount, inputChars, embeddingChars: inputChars,
             ...measured, elapsedMs: Date.now() - started, status }))
@@ -185,7 +194,13 @@ async function startModelGateway({ embedder, migrationEmbedder = null, token, de
     server.once('error', reject)
     server.listen(port, '127.0.0.1', () => { server.removeListener('error', reject); resolve() })
   })
-  return { server, setPaused(value) { paused = value }, async drain() {
+  return { server, setPaused(value) { paused = value },
+    pinEmbedder(embedder) {
+      const id = crypto.randomUUID()
+      socketLeases.set(id, embedder)
+      return { id, release: () => socketLeases.delete(id) }
+    },
+    async drain() {
     while (active || activeQueries || queues.local.pending || queues.remote.pending) await new Promise(resolve => setTimeout(resolve, 10))
   }, url: `http://127.0.0.1:${server.address().port}/v1` }
 }
