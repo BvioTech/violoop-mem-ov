@@ -118,7 +118,7 @@
           "path": "openviking_adapter.js",
           "sha256": "ea24f404ce71756a6d8f9368bad303bbd61fc28539780862e81d0a6165acddfe",
           "destination": "service/openviking_adapter.js",
-          "integration_sha256": "b4b71b89503b65ef8fc2e604d54b8ae36493788ccbaadd6ed8d2fc5f946d58d0"
+          "integration_sha256": "cef280fcac8f9648ea4c7612886633649c67d194b90b14b1af9f06b4febc3bd7"
         },
         {
           "path": "openviking_agent.js",
@@ -296,7 +296,7 @@
           "path": "test/openviking.js",
           "sha256": "b570f0095bad7c69a67d0ff96262cbc01b753d5007fe3a64ac3f4c380a57447a",
           "destination": "service/test/openviking.js",
-          "integration_sha256": "46c4691fb48547065ec9c2bbd8c0312bff8eec675f5095ee2201ca3cce1baa35"
+          "integration_sha256": "2dabfaa69c4953371992f45990595552611679f4d407c3a97910be3b3d8a3ada"
         },
         {
           "path": "test/openviking_consolidation.js",
@@ -23757,7 +23757,8 @@
         {
           "path": "tests/session/memory/test_consolidation_compile.py",
           "sha256": "a28e522c8c25f8a479ecc951f9af2e8d9f26cacb0c33ffbceac4cde1aa735e3e",
-          "destination": "engine/tests/session/memory/test_consolidation_compile.py"
+          "destination": "engine/tests/session/memory/test_consolidation_compile.py",
+          "integration_sha256": "c106a814e24561795f3fa07a6989f1210b1e8d147ceddf5af7d4d6e8c5d5d59c"
         },
         {
           "path": "tests/session/memory/test_content_template.py",
@@ -23828,7 +23829,8 @@
         {
           "path": "tests/session/memory/test_memory_react.py",
           "sha256": "254f665756ad2abf556da19df430abf93bdf47a013c00ff4a7b14ca8c70ea421",
-          "destination": "engine/tests/session/memory/test_memory_react.py"
+          "destination": "engine/tests/session/memory/test_memory_react.py",
+          "integration_sha256": "c6f9f7cf83f167882d91cb0acbff89a716296f7fba9714f98f24bb49656d5ac5"
         },
         {
           "path": "tests/session/memory/test_memory_react_system_prompt.py",
