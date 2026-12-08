@@ -114,6 +114,7 @@ before(async () => {
     if (u.pathname === '/api/v1/content/abstract') return send(200, { status: 'ok', result: '目录摘要' })
     if (u.pathname === '/api/v1/content/overview') return send(200, { status: 'ok', result: '目录概览' })
     if (u.pathname === '/api/v1/content/read') {
+      if (taskStatus === 'missing' && /\/(\.done|\.failed\.json)$/.test(u.searchParams.get('uri'))) return send(404, { status: 'error' })
       if (u.searchParams.get('uri').endsWith('/very-long.md')) return send(200, { status: 'ok', result: '长'.repeat(65000) })
       const lines = fullText.match(/[^\n]*\n|[^\n]+$/g) || []
       const offset = Number(u.searchParams.get('offset') || 0), limit = Number(u.searchParams.get('limit') || 80)
@@ -151,7 +152,11 @@ before(async () => {
       } } : { keep_recent_count: 0 })
       return send(200, { status: 'ok', result: { status: 'accepted', task_id: 'native-task', archive_uri: 'viking://user/test/sessions/archive_001' } })
     }
-    if (req.url.startsWith('/api/v1/tasks/')) return send(200, { status: 'ok', result: { status: taskStatus, result: { memories_extracted: 1 } } })
+    if (req.url.startsWith('/api/v1/tasks/')) {
+      if (taskStatus === 'missing') return send(404, { status: 'error' })
+      if (taskStatus === 'failed') return send(200, { status: 'ok', result: { status: 'failed', error: { code: 'invalid_request', upstream_status: 400 } } })
+      return send(200, { status: 'ok', result: { status: taskStatus, result: { memories_extracted: 1 } } })
+    }
     send(404, { status: 'error' })
   })
   upstream.listen(0, '127.0.0.1')
@@ -623,9 +628,32 @@ test('ingest batches long episodes, preserves sources, is idempotent, and expose
   // Once observed, native terminal receipts remain durable across task expiry.
   assert.equal((await request('GET', '/v2/ingests/' + first.body.ingestId)).body.status, 'completed')
   const failed = await request('POST', '/v2/ingest', { episode: { sessionId: 'failed-task', messages: [{ role: 'user', content: 'separate failed task' }] } })
-  assert.equal((await request('GET', '/v2/ingests/' + failed.body.ingestId)).body.status, 'failed')
+  const route = '/v2/ingests/' + failed.body.ingestId
+  const receipt = (await request('GET', route)).body
+  assert.equal(receipt.status, 'failed')
+  assert.equal(receipt.retryable, true)
+  assert.deepEqual(receipt.errorInfo, { code: 'invalid_request', retryable: false, requiresAction: true, upstream_status: 400 })
+  const journal = path.join(temp, 'openviking-adapter/ingests', failed.body.ingestId + '.json')
+  const saved = JSON.parse(fs.readFileSync(journal))
+  assert.deepEqual(saved.terminal.errorInfo, receipt.errorInfo)
+  // Receipts written before errorInfo was persisted must return the same classification.
+  delete saved.terminal.errorInfo
+  fs.writeFileSync(journal, JSON.stringify(saved))
+  assert.deepEqual((await request('GET', route)).body, receipt)
   taskStatus = 'completed'
   assert.equal((await request('GET', '/v2/tasks/native-task')).body.task.status, 'completed')
+})
+
+test('a missing native task without an archive marker stays non-replayable', async t => {
+  taskStatus = 'missing'
+  t.after(() => { taskStatus = 'completed' })
+  const ingest = await request('POST', '/v2/ingest', { episode: { sessionId: 'missing-task', messages: [{ role: 'user', content: 'missing native task' }] } })
+  const route = '/v2/ingests/' + ingest.body.ingestId
+  const receipt = (await request('GET', route)).body
+  assert.equal(receipt.status, 'failed')
+  assert.equal(receipt.task.unconfirmed, true)
+  assert.equal(receipt.retryable, false)
+  assert.equal((await request('GET', route)).body.retryable, false)
 })
 
 test('raw-only device payloads preserve full conversation and tool text without graph fields', async () => {
