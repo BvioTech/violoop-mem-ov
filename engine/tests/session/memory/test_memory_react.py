@@ -905,7 +905,8 @@ class TestExtractLoopFinalJsonRetry:
         assert "restricted Python memory SDK" in system_prompt
         assert "output ONLY a JSON object" not in system_prompt
         assert any(
-            "not a valid restricted Python memory SDK program" in message.get("content", "")
+            "Do not return an empty response; if there are no memory changes, output `sdk.commit()`."
+            in message.get("content", "")
             for message in vlm.seen_messages[-1]
         )
         assert tracer_error.call_count == 1

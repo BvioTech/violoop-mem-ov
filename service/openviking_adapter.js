@@ -1,4 +1,5 @@
 const { requestAbort } = require('./request_abort')
+const { modelError } = require('./model_error')
 const fs = require('fs')
 const path = require('path')
 const { createHash } = require('crypto')
@@ -350,7 +351,10 @@ class IngestJournal {
       // native failure. Preserve the no-replay rule across an upgrade too.
       const task = record.terminal.task
       const unconfirmed = task?.unconfirmed || task?.error === 'Native task missing and no terminal archive marker found'
-      return { ...record.result, ...record.terminal, retryable: !unconfirmed && record.terminal.retryable !== false }
+      const errorInfo = !unconfirmed
+        ? (record.terminal.errorInfo || (task?.status === 'failed' || record.terminal.status === 'failed' ? modelError(task) : undefined))
+        : undefined
+      return { ...record.result, ...record.terminal, ...(errorInfo ? { errorInfo } : {}), retryable: !unconfirmed && record.terminal.retryable !== false }
     }
     let task
     try { task = await this.client.task(record.result.taskId) } catch (e) {
@@ -365,12 +369,14 @@ class IngestJournal {
         } catch (readError) { if (readError.upstreamStatus !== 404) throw readError }
       }
     }
+    const status = { status: task.status, task, retryable: !task.unconfirmed }
+    if (task.status === 'failed' && !task.unconfirmed) status.errorInfo = modelError(task)
     if (['completed', 'failed', 'cancelled'].includes(task.status)) {
-      record.terminal = { status: task.status, task, retryable: !task.unconfirmed }
+      record.terminal = status
       this.save(record)
       if (await this.finish(record)) this.watching.delete(id)
     }
-    return { ...record.result, status: task.status, task, retryable: !task.unconfirmed }
+    return { ...record.result, ...status }
   }
 }
 

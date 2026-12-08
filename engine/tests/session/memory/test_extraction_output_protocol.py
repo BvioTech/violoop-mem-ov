@@ -287,13 +287,16 @@ def test_python_prompt_uses_v2_object_and_no_change_rules():
     reference = protocol.render_reference_rules(context)
 
     assert "Unknown business fields are ignored." in contract
-    assert "Return an empty program when there are no changes." in contract
+    assert (
+        "When there are no changes, output sdk.commit() (do not return an empty response)."
+        in contract
+    )
     assert (
         "Existing-object identity, storage paths, and immutable fields are preserved" in reference
     )
     assert "changing one renames the memory object" not in reference
     assert (
-        "If there are no changes, return an empty program."
+        "If there are no changes, output sdk.commit() (do not return an empty response)."
         in protocol.render_final_instruction(context)
     )
 
@@ -883,8 +886,14 @@ def test_python_commit_is_optional():
     assert error is None
     assert without_commit.model_dump()["profile"][0]["content"] == "Engineer"
 
-    # An empty program means "no changes".
-    empty_operations, empty_error = protocol.parse("", context)
+
+@pytest.mark.parametrize("program", ["sdk.commit()", ""])
+def test_python_no_change_program_parses_as_empty_operations(program):
+    context = _context([_profile_schema()])
+    protocol = create_extraction_output_protocol("python")
+
+    # ExtractLoop rejects an empty model response before it reaches this parser.
+    empty_operations, empty_error = protocol.parse(program, context)
     assert empty_error is None
     assert empty_operations.model_dump() == {"profile": [], "delete_ids": []}
 

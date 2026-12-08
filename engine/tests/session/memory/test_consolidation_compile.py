@@ -231,7 +231,14 @@ async def test_root_compile_creates_one_task_and_one_loop(monkeypatch, language_
     assert final.result["memory_type"] is None
     assert final.result["memory_types"] == ["entities", "preferences", "profile"]
     assert final.result["errors"] == []
-    prompt = vlm.get_completion_async.await_args.kwargs["messages"][0]["content"]
+    messages = vlm.get_completion_async.await_args.kwargs["messages"]
+    assert any(
+        "If nothing needs reorganizing, output sdk.commit() (do not return an empty response)."
+        in message["content"]
+        for message in messages
+        if message["role"] == "user"
+    )
+    prompt = messages[0]["content"]
     for name in ("entities", "preferences", "profile"):
         assert name in prompt
     assert "create_events" not in prompt
