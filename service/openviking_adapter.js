@@ -110,6 +110,35 @@ function entity(hit, recall = false) {
   }
 }
 
+function episodeToolPart(m) {
+  let parsed = {}
+  try { parsed = JSON.parse(m.content) ?? {} } catch { /* Legacy plain-text tool output. */ }
+
+  let output = m.content
+  if (parsed.result !== undefined || parsed.output !== undefined || parsed.error !== undefined) {
+    const value = parsed.result ?? parsed.output ?? parsed.error ?? null
+    output = typeof value === 'object' ? JSON.stringify(value) : String(value)
+  } else if (parsed.type === 'tool_use' || parsed.type === 'tool_result') {
+    output = ''
+  }
+
+  let status = 'completed'
+  if (parsed.success === false || parsed.error || parsed.status === 'error' || parsed.status === 'failed') status = 'error'
+  else if (parsed.status === 'running' || parsed.status === 'paused') status = 'running'
+  else if (parsed.status === 'pending') status = 'pending'
+
+  const duration = Number.isFinite(parsed.durationMs) ? parsed.durationMs : parsed.duration_ms
+  return {
+    type: 'tool',
+    tool_id: typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id : String(m.id ?? ''),
+    tool_name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name : 'tool',
+    ...(parsed.input && typeof parsed.input === 'object' && !Array.isArray(parsed.input) ? { tool_input: parsed.input } : {}),
+    tool_output: output,
+    tool_status: status,
+    ...(Number.isFinite(duration) ? { duration_ms: duration } : {}),
+  }
+}
+
 function episodeMessages(body) {
   const ep = body.episode
   if (!ep || typeof ep !== 'object' || Array.isArray(ep)) throw fail('missing_field', 'episode is required')
@@ -131,7 +160,10 @@ function episodeMessages(body) {
     if (createdAt !== undefined && typeof createdAt !== 'string') throw fail('invalid_input', 'message createdAt must be a string or millisecond timestamp')
     // Source/note records remain explicitly marked as evidence.
     return {
-      role, content: role === m.role ? m.content : `[${String(m.role || 'source')}] ${m.content}`,
+      role,
+      ...(role === 'tool'
+        ? { message_kind: 'tool_transport', parts: [episodeToolPart(m)] }
+        : { content: role === m.role ? m.content : `[${String(m.role || 'source')}] ${m.content}` }),
       ...(createdAt === undefined ? {} : { created_at: createdAt }),
       ...(m.id !== undefined ? { source_message_ids: [String(m.id)] } : {}),
     }

@@ -108,6 +108,8 @@ class SessionExtractContextProvider(ExtractContextProvider):
         """Get the full conversation text for match_text validation."""
         text_parts = []
         for message in self.messages or []:
+            if not self.include_tool_parts_in_conversation and getattr(message, "role", None) == "tool":
+                continue
             for part in getattr(message, "parts", []):
                 if isinstance(part, TextPart) and part.text:
                     text_parts.append(part.text)
@@ -369,6 +371,8 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
 
         def format_message_header(msg: Message, idx: int) -> str | None:
             """Format message header with role and stable interaction peer when present."""
+            if not self.include_tool_parts_in_conversation and getattr(msg, "role", None) == "tool":
+                return None
             body = format_message_with_parts(msg)
             if not body.strip():
                 return None
