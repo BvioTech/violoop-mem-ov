@@ -646,7 +646,7 @@ test('raw-only device payloads preserve full user text and import tool output as
   assert.deepEqual(messages[0].source_message_ids, ['original-user'])
   assert.deepEqual(messages[1], {
     role: 'tool', message_kind: 'tool_transport',
-    parts: [{ type: 'tool', tool_id: 'original-tool', tool_name: 'tool', tool_output: '原始工具轨迹', tool_status: 'completed' }],
+    parts: [{ type: 'tool', tool_id: 'original-tool', tool_name: 'tool', tool_output: '{"output":"原始工具轨迹"}', tool_status: 'completed' }],
     created_at: '2027-01-15T08:00:00.001Z', source_message_ids: ['original-tool'],
   })
 })
@@ -659,10 +659,14 @@ test('ingest maps device tool calls, results, and legacy text into tool transpor
       { tool_id: 'call', tool_name: 'read', tool_output: '{"lines":["ok"]}', tool_status: 'completed', duration_ms: 12.5 }],
     [{ type: 'tool_result', id: 'call', name: 'read', success: false, status: 'running', result: null, error: 'denied', duration_ms: 0 },
       { tool_id: 'call', tool_name: 'read', tool_output: 'denied', tool_status: 'error', duration_ms: 0 }],
-    [{ name: '', input: [], output: false, status: 'paused' },
+    [{ type: 'tool_result', name: '', input: [], output: false, status: 'paused' },
       { tool_id: '3', tool_name: 'tool', tool_output: 'false', tool_status: 'running' }],
     ['raw tool output', { tool_id: '4', tool_name: 'tool', tool_output: 'raw tool output', tool_status: 'completed' }],
     ['{"unknown":1}', { tool_id: '5', tool_name: 'tool', tool_output: '{"unknown":1}', tool_status: 'completed' }],
+    [{ output: 'partial', stderr: 'permission denied', exitCode: 1 },
+      { tool_id: '6', tool_name: 'tool', tool_output: '{"output":"partial","stderr":"permission denied","exitCode":1}', tool_status: 'completed' }],
+    [{ id: 'user-1', name: 'alice', result: 'ok', error: 'boom', durationMs: 9 },
+      { tool_id: '7', tool_name: 'tool', tool_output: '{"id":"user-1","name":"alice","result":"ok","error":"boom","durationMs":9}', tool_status: 'completed' }],
   ]
   const messages = cases.map(([content], id) => ({
     id, role: 'tool', content: typeof content === 'string' ? content : JSON.stringify(content),

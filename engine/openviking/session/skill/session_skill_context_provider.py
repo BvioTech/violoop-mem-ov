@@ -86,6 +86,8 @@ def build_skill_read_result(
 class SessionSkillContextProvider(SessionExtractContextProvider):
     """Provider that reuses session ReAct extraction for real skill assets."""
 
+    include_tool_parts_in_conversation = True
+
     def instruction(self) -> str:
         return (
             "You are an extraction agent. Analyze the archived conversation, use read when "

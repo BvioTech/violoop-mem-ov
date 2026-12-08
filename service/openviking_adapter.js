@@ -111,15 +111,24 @@ function entity(hit, recall = false) {
 }
 
 function episodeToolPart(m) {
-  let parsed = {}
-  try { parsed = JSON.parse(m.content) ?? {} } catch { /* Legacy plain-text tool output. */ }
+  let parsed
+  try { parsed = JSON.parse(m.content) } catch { /* Legacy plain-text tool output. */ }
+  const isEnvelope = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    && (parsed.type === 'tool_use' || parsed.type === 'tool_result')
+  if (!isEnvelope) {
+    return {
+      type: 'tool',
+      tool_id: String(m.id ?? ''),
+      tool_name: 'tool',
+      tool_output: m.content,
+      tool_status: 'completed',
+    }
+  }
 
-  let output = m.content
+  let output = ''
   if (parsed.result !== undefined || parsed.output !== undefined || parsed.error !== undefined) {
     const value = parsed.result ?? parsed.output ?? parsed.error ?? null
     output = typeof value === 'object' ? JSON.stringify(value) : String(value)
-  } else if (parsed.type === 'tool_use' || parsed.type === 'tool_result') {
-    output = ''
   }
 
   let status = 'completed'

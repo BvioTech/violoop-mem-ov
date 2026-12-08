@@ -136,11 +136,13 @@ class TestProviderInstruction:
 
 
 class TestSessionConversationToolFiltering:
-    def test_tool_transport_and_legacy_tool_text_respect_provider_scope(self, request_context):
+    @pytest.mark.asyncio
+    async def test_tool_transport_and_legacy_tool_text_respect_provider_scope(self, request_context):
         from openviking.server.routers.sessions import BatchAddMessageRequest, _resolve_message_parts
         from openviking.session.memory.agent_trajectory_context_provider import (
             AgentTrajectoryContextProvider,
         )
+        from openviking.session.skill.session_skill_context_provider import SessionSkillContextProvider
 
         output = "x" * 500 + "truncated suffix"
         batch = BatchAddMessageRequest(messages=[{
@@ -169,11 +171,17 @@ class TestSessionConversationToolFiltering:
         assert user.get_conversation_text() == "user text"
 
         agent = AgentTrajectoryContextProvider(messages=messages)
-        conversation = agent._assemble_conversation(messages)
-        assert f"output={output[:500]}; duration_ms=12.5" in conversation
-        assert "truncated suffix" not in conversation
-        assert "legacy tool output" in conversation
         assert agent.get_conversation_text() == "legacy tool output\nuser text"
+        for provider in (
+            agent,
+            AgentTrajectoryContextProvider(messages=messages, include_trajectories=True, include_session_skills=True),
+            AgentTrajectoryContextProvider(messages=messages, include_trajectories=False, include_session_skills=True),
+            SessionSkillContextProvider(messages=messages),
+        ):
+            conversation = (await provider.prefetch())[0]["content"]
+            assert f"output={output[:500]}; duration_ms=12.5" in conversation
+            assert "truncated suffix" not in conversation
+            assert "legacy tool output" in conversation
 
     def test_session_conversation_omits_skill_tool_call(self):
         messages = [
