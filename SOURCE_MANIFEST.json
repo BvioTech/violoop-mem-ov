@@ -22170,7 +22170,8 @@
         {
           "path": "tests/client/test_sdk_import.py",
           "sha256": "7004d560f3d273b251edf6930cff22f9ad5f02d88f2429e2f28bfb38ddd0abf9",
-          "destination": "engine/tests/client/test_sdk_import.py"
+          "destination": "engine/tests/client/test_sdk_import.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_windows_path_handling.py",
@@ -22650,7 +22651,7 @@
           "path": "tests/misc/test_abi3_packaging_config.py",
           "sha256": "c407122746d7686ad6b0bbc0e90da03ae3b7966ce4e7c70298666e01f1b90098",
           "destination": "engine/tests/misc/test_abi3_packaging_config.py",
-          "integration_sha256": "b78439bf7f2d423928a265d396035880c5892ef651bba80df18b450bb3a3861c"
+          "integration_sha256": "24c35a9e1cf20d2d189d4a7053bc20be9b48470c369123685c5e5c2b4aa57ed4"
         },
         {
           "path": "tests/misc/test_bot_dependency_compatibility.py",
@@ -22743,7 +22744,8 @@
         {
           "path": "tests/misc/test_release_tag_selection.py",
           "sha256": "bda6e99445f52e88cb32b04e508fd1dd26c4bb0fec25b7efa34c2f3f43b97f7e",
-          "destination": "engine/tests/misc/test_release_tag_selection.py"
+          "destination": "engine/tests/misc/test_release_tag_selection.py",
+          "integration_sha256": "5afca100c41fffaffd01c1b10bcd8b643332dc59f679ccb209bcaf8f36df983b"
         },
         {
           "path": "tests/misc/test_rerank_openai.py",
@@ -22771,7 +22773,8 @@
         {
           "path": "tests/misc/test_rust_cli.py",
           "sha256": "2797d330c300a15173d4190e7ad5b928f0ecb1fa7db0005c9cb970b027e7d8a1",
-          "destination": "engine/tests/misc/test_rust_cli.py"
+          "destination": "engine/tests/misc/test_rust_cli.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_semantic_config.py",
@@ -23652,7 +23655,8 @@
         {
           "path": "tests/server/test_context_gateway_proxy.py",
           "sha256": "bb383b084e9e81f1a22bb3a6ad82028c77f8e4b4791a730528f60653c104cc29",
-          "destination": "engine/tests/server/test_context_gateway_proxy.py"
+          "destination": "engine/tests/server/test_context_gateway_proxy.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_error_envelope_status_codes.py",
@@ -32930,6 +32934,7 @@
       "engine/tests/cli/test_doctor.py",
       "engine/tests/cli/test_setup_wizard.py",
       "engine/tests/cli/test_user_identifier.py",
+      "engine/tests/client/test_sdk_import.py",
       "engine/tests/context_gateway/README.md",
       "engine/tests/context_gateway/conftest.py",
       "engine/tests/context_gateway/fixtures/README.md",
@@ -32951,6 +32956,8 @@
       "engine/tests/context_gateway/test_storage_ports.py",
       "engine/tests/context_gateway/test_tools.py",
       "engine/tests/context_gateway/test_windows.py",
+      "engine/tests/misc/test_rust_cli.py",
+      "engine/tests/server/test_context_gateway_proxy.py",
       "service/frontmatter.js"
     ]
   }
