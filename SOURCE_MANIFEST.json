@@ -17191,7 +17191,8 @@
         {
           "path": "openviking/parse/accessors/local_accessor.py",
           "sha256": "abdb4719b391e6007e41bf4045fada3c0b046180a99c10e171360d0e8bf82209",
-          "destination": "engine/openviking/parse/accessors/local_accessor.py"
+          "destination": "engine/openviking/parse/accessors/local_accessor.py",
+          "integration_sha256": "efb4b6e53bd7cad7b396ded097ef509fab284cd4f5544db184d81995582cbd85"
         },
         {
           "path": "openviking/parse/accessors/mime_types.py",
@@ -17202,7 +17203,7 @@
           "path": "openviking/parse/accessors/registry.py",
           "sha256": "80328ff6ac05325bd8f48fd86662670694543dbe03090e973c25d2362ed5cacd",
           "destination": "engine/openviking/parse/accessors/registry.py",
-          "integration_sha256": "eebfd2c87ad82ca63c7d6d5b087c74937deeb10dad83d07cedf9d69451c8db98"
+          "integration_sha256": "bb8701691a46f2d012b85afa4f0d81635e26f36a2b632fd7bdf5046bfb18b932"
         },
         {
           "path": "openviking/parse/accessors/web_crawler/__init__.py",
@@ -18160,13 +18161,13 @@
           "path": "openviking/server/app.py",
           "sha256": "84d17edc8fa7c488c722ddbd15d1c13749ecd39e29ce15d7d1cdb1a7a5186f8b",
           "destination": "engine/openviking/server/app.py",
-          "integration_sha256": "fe0974714277c5344ffd98d717308c2453346ed245dfa44d1bf001b9b8ff29d8"
+          "integration_sha256": "a42841a8685f1132f87ae05bc51dd1fe03d77d0f187e5145dd5dd8abfb465d33"
         },
         {
           "path": "openviking/server/auth/__init__.py",
           "sha256": "e588d5de0facc7ac71a97b5e65bf0c91ac288ad62d66d02f3686a12f99986ae6",
           "destination": "engine/openviking/server/auth/__init__.py",
-          "integration_sha256": "212fa944351c8ba121b788e87d2fc5aae1186033aca92909d32ea853bd58647f"
+          "integration_sha256": "bfbc2328cd26cc8bda2943028ffe19a64c8afded3ee1fe988d9037cc6d75c510"
         },
         {
           "path": "openviking/server/auth/health_check.py",
@@ -18212,7 +18213,8 @@
         {
           "path": "openviking/server/auth/plugins/dev.py",
           "sha256": "5272b8357d94e1853e7399cfed578765cffce0bc1ee48e70788d7ecc159dfcfa",
-          "destination": "engine/openviking/server/auth/plugins/dev.py"
+          "destination": "engine/openviking/server/auth/plugins/dev.py",
+          "integration_sha256": "b2b0f3b7606db1f58072df02a8d58e9e268084edf3d42bad851618c6d6ef15e3"
         },
         {
           "path": "openviking/server/auth/plugins/ldap.py",
@@ -18252,7 +18254,7 @@
           "path": "openviking/server/config.py",
           "sha256": "530432923247ce7a5cb2d9fff3f39b625b42a69ede09d225e43beb485c2e0c76",
           "destination": "engine/openviking/server/config.py",
-          "integration_sha256": "e34dc8762f7ebe90e531db0a76859cca8403258e9b6b91872567fecd1eaa7566"
+          "integration_sha256": "0aa6924e07b9c90e620bf4687c818ef99f570bb2d95eb4a7033034cf41d1518a"
         },
         {
           "path": "openviking/server/dependencies.py",
@@ -18480,7 +18482,7 @@
           "path": "openviking/server/routers/system.py",
           "sha256": "de37d846842cfaf92cacf32eec7cd8d61f590ec3b9067c6499c61726f611dbaa",
           "destination": "engine/openviking/server/routers/system.py",
-          "integration_sha256": "94d872ba1e4e43ac4e1e57a017bb3964a3b7e4d9b54eeb872ecccf19e87f982e"
+          "integration_sha256": "178fdf5993fa7b773c0575d76905b2728a856e77308159db3de0ac47a8d7d612"
         },
         {
           "path": "openviking/server/routers/tasks.py",
@@ -24980,7 +24982,7 @@
           "path": "tests/test_server_config_loader.py",
           "sha256": "e3121402bc7cbb1fa413d0866af78acce4f3e68207f3eba0c7e1f02263446678",
           "destination": "engine/tests/test_server_config_loader.py",
-          "integration_sha256": "7132c858919360c4e68d925f103c2a72b4c2b418feeb26208e006e3d1983752b"
+          "integration_sha256": "388453523f6464d050d6f320546e4b3b0e407a75163e65b42ea61a69703b1535"
         },
         {
           "path": "tests/test_session_async_commit.py",

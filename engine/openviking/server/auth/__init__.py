@@ -29,7 +29,7 @@ def _auth_mode(request: Request) -> str:
         mode = config.get_effective_auth_mode()
         # AuthMode enum values are strings; custom modes are already strings
         return mode.value if isinstance(mode, AuthMode) else str(mode)
-    return AuthMode.API_KEY.value
+    return AuthMode.DEV.value
 
 
 def _configured_root_api_key(request: Request) -> Optional[str]:

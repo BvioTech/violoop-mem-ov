@@ -3,7 +3,6 @@
 """FastAPI application for OpenViking HTTP Server."""
 
 import asyncio
-import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,7 +11,7 @@ from typing import Callable, Optional
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.exceptions import ExceptionMiddleware
 
@@ -542,55 +541,5 @@ def create_app(
 
     for _route, (_fname, _mime) in _favicon_files.items():
         app.add_api_route(_route, _make_favicon_handler(_fname, _mime), include_in_schema=False)
-
-    # Web Studio SPA: serve the static bundle when present so the same OV
-    # server origin can host the new frontend at /studio. The directory is
-    # populated by the docker `web-studio-builder` stage and shipped inside
-    # the openviking python package (see pyproject.toml package-data). Outside
-    # docker, set OPENVIKING_WEB_STUDIO_DIR to a local `web-studio/dist` to
-    # enable a dev build without rebuilding the wheel.
-    _studio_env = os.environ.get("OPENVIKING_WEB_STUDIO_DIR", "").strip()
-    if _studio_env:
-        _studio_dir = Path(_studio_env)
-    else:
-        _studio_dir = Path(__file__).resolve().parent.parent / "web_studio" / "dist"
-
-    if _studio_dir.is_dir() and (_studio_dir / "index.html").is_file():
-        _studio_root = _studio_dir.resolve()
-        _studio_index = _studio_root / "index.html"
-        _studio_no_store = {"Cache-Control": "no-store"}
-
-        def _studio_response(path: Path, *, no_store: bool = False) -> FileResponse:
-            return FileResponse(path, headers=_studio_no_store if no_store else None)
-
-        @app.get("/", include_in_schema=False)
-        async def _root_redirect_to_studio():
-            # When web-studio is bundled, treat / as a convenience entry to
-            # /studio/ so users hitting the bare origin land on the UI.
-            return RedirectResponse(url="/studio/", status_code=302)
-
-        @app.get("/studio", include_in_schema=False)
-        async def _studio_root_handler():
-            return _studio_response(_studio_index, no_store=True)
-
-        @app.get("/studio/{path:path}", include_in_schema=False)
-        async def _studio_assets(path: str):
-            # SPA fallback: serve real files when present, otherwise return
-            # index.html so TanStack Router can resolve the deep link.
-            try:
-                requested = (_studio_root / path).resolve()
-            except OSError:
-                return _studio_response(_studio_index, no_store=True)
-
-            if not requested.is_relative_to(_studio_root):
-                return _studio_response(_studio_index, no_store=True)
-
-            if requested.is_file():
-                return _studio_response(requested)
-            return _studio_response(_studio_index, no_store=True)
-
-        logger.info("Web Studio mounted at /studio from %s", _studio_root)
-    else:
-        logger.info("Web Studio bundle not found at %s; skipping /studio mount", _studio_dir)
 
     return app

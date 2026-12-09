@@ -347,7 +347,7 @@ class ServerConfig(BaseModel):
     def get_effective_auth_mode(self) -> str:
         """Get effective auth mode, auto-detecting if not explicitly set.
 
-        - If root_api_key is configured (non-empty) and auth_mode is None: api_key
+        - If root_api_key is configured (non-empty) and auth_mode is None: trusted
         - If root_api_key is not configured and auth_mode is None: dev
         """
         auth_mode_text = str(self.auth_mode).strip() if self.auth_mode is not None else ""
@@ -355,7 +355,7 @@ class ServerConfig(BaseModel):
             return auth_mode_text
 
         if self.root_api_key is not None and str(self.root_api_key).strip():
-            return AuthMode.API_KEY.value
+            return AuthMode.TRUSTED.value
         return AuthMode.DEV.value
 
 
@@ -473,11 +473,12 @@ def validate_server_config(config: ServerConfig) -> None:
     """Validate server config for safe startup.
 
     Validation is delegated to the auth plugin registered for the effective
-    auth_mode. Built-in plugins (dev, api_key, trusted) preserve the original
-    validation behaviour.
+    auth_mode. Built-in plugins (dev, trusted) preserve the validation
+    behaviour for retained modes (multi-tenant api_key mode is omitted).
 
     If auth_mode is not explicitly configured:
-    - If root_api_key is configured (non-empty): auto-select api_key mode
+    - If root_api_key is configured (non-empty): auto-select trusted mode
+      (which enforces root_api_key on every request)
     - If root_api_key is not configured: auto-select dev mode
 
     Raises:

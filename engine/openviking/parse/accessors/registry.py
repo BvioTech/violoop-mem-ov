@@ -51,7 +51,13 @@ class AccessorRegistry:
             self._register_defaults()
 
     def _register_defaults(self) -> None:
-        """Register default accessors."""
+        """Register default local-only accessors.
+
+        Remote URL/HTTP/Git/crawler accessors have been intentionally removed
+        from this slimmed memory engine; only local filesystem paths are handled
+        by default (``openviking.ingest`` reads local log files directly without
+        using ``AccessorRegistry``).
+        """
         from .local_accessor import LocalAccessor
 
         self.register(LocalAccessor())
@@ -140,10 +146,11 @@ class AccessorRegistry:
             )
             return await accessor.access(source, **kwargs)
 
-        # This should not happen if LocalAccessor is registered
+        # Remote URL sources are intentionally unsupported in the local-only build.
         raise RuntimeError(
             f"No accessor found for source: {source_str}. "
-            "LocalAccessor should be registered as a fallback."
+            "Only local filesystem paths are supported by default; remote URL/Git "
+            "resource accessors have been removed."
         )
 
     def clear(self) -> None:
