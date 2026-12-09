@@ -89,16 +89,6 @@ dependencies = [
 
 
 [project.optional-dependencies]
-context-gateway = [
-    "aiohttp>=3.13.3",
-    "async-timeout>=5.0.1",
-    "orjson>=3.11.7",
-    "packaging>=24.0",
-]
-context-gateway-fast = [
-    "uvloop>=0.21; sys_platform != 'win32'",
-    "httptools>=0.6",
-]
 test = [
   "pytest>=7.0.0",
   "pytest-asyncio>=0.21.0",
@@ -160,10 +150,7 @@ Repository = "https://github.com/volcengine/openviking"
 Issues = "https://github.com/volcengine/openviking/issues"
 
 [project.scripts]
-ov = "openviking_cli.rust_cli:main"  # Rust CLI 入口（极简包装器）
-openviking = "openviking_cli.rust_cli:main"  # Rust CLI 入口（放弃 python CLI）
 openviking-server = "openviking_cli.server_bootstrap:main"  # also: `openviking-server ingest ...`
-openviking-context-gateway = "context_gateway.cli:main"
 
 [tool.setuptools_scm]
 fallback_version = "0.4.24.dev70"
@@ -174,11 +161,10 @@ git_describe_command = "git describe --dirty --tags --long --match v[0-9]*"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["openviking*", "context_gateway*"]
+include = ["openviking*"]
 exclude = ["tests*", "docs*", "examples*"]
 
 [tool.setuptools.package-data]
-context_gateway = ["client-rules.json"]
 openviking = [
     "ov.conf.example",
     "prompts/templates/**/*.yaml",
@@ -186,8 +172,6 @@ openviking = [
     "web_studio/dist/**/*",
     "lib/ragfs_python*.so",
     "lib/ragfs_python*.pyd",
-    "bin/ov",
-    "bin/ov.exe",
     "storage/vectordb/engine/*.abi3.so",
     "storage/vectordb/engine/*.pyd",
 ]
@@ -213,7 +197,6 @@ asyncio_mode = "auto"
 norecursedirs = ["api_test", "oc2ov_test"]
 markers = [
     "integration: tests that require external services or real model configuration",
-    "cli_remote: tests that require a remote OpenViking CLI binary and server connection",
 ]
 addopts = "-v --cov=openviking --cov-report=term-missing"
 
