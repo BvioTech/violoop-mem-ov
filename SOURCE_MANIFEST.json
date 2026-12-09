@@ -71,7 +71,8 @@
         {
           "path": "frontmatter.js",
           "sha256": "2588ab2057ce8065ff928e016d22c24393e3724d2776c79c1560f9eb0e460289",
-          "destination": "service/frontmatter.js"
+          "destination": "service/frontmatter.js",
+          "disposition": "omitted"
         },
         {
           "path": "hybrid_search.js",
@@ -237,7 +238,7 @@
           "path": "scripts/nfpm.yaml",
           "sha256": "44e2dc5dcaeee141a8ab8ac4e32044ffb005c357da6d414d573654cabedb2789",
           "destination": "scripts/nfpm.yaml",
-          "integration_sha256": "b1d493b2effb40e476d53f656acf293570a4d0958fdcb4676b4066b83fce6b7f"
+          "integration_sha256": "937186673c21b4777b953d635543594b4396ae68cea7e4b3512f23b245df9fe1"
         },
         {
           "path": "scripts/openviking-live-smoke.js",
@@ -716,12 +717,13 @@
           "path": "Cargo.lock",
           "sha256": "a9a571f9567ceaee7afab2242dd8b2a7ee00a0283b1521189abe9d9449032792",
           "destination": "engine/Cargo.lock",
-          "integration_sha256": "7c76c7ba9e7f59b9854e30bb5d56ac8964b88a073452524aa188f83cb836ff2f"
+          "integration_sha256": "65579d4ed51030f447a6886ac7336afbe01696c8c49e3d7f47ad0c735b5981af"
         },
         {
           "path": "Cargo.toml",
           "sha256": "21069aa9083143fc58be3d40d982e193095652befcb298ebbf8a7a8aaaea5045",
-          "destination": "engine/Cargo.toml"
+          "destination": "engine/Cargo.toml",
+          "integration_sha256": "e5a522767cb90335139acd1a0a4643e389c1e3c89f69523752f2c59686318778"
         },
         {
           "path": "Dockerfile",
@@ -739,18 +741,19 @@
           "path": "MANIFEST.in",
           "sha256": "2b9418dd4bb25e8e9b8744e18ce121f996ca19b4d9bb18c6ffa9a533eef7d388",
           "destination": "engine/MANIFEST.in",
-          "integration_sha256": "5e71a2a6574a70beb96d3801e9f68b134420f35b6b4bec61d0d7865bbde7114c"
+          "integration_sha256": "9a7b9881fa391d8498f7e78bb852e4fd8ca91b067a7365b1bb08e0570ff30689"
         },
         {
           "path": "Makefile",
           "sha256": "d6f0c772600f7f46b9686f0f25b71d2ccf5389a6a4174af1214d4429d6e81ae1",
-          "destination": "engine/Makefile"
+          "destination": "engine/Makefile",
+          "integration_sha256": "c2eb24fee507aa033ff08ff58dd332efe8fb44d2f1789178c58eaccae6e7f0f7"
         },
         {
           "path": "README.md",
           "sha256": "cef2ba1d2edbf8ca5caa75f7087f4ec1e52c4edc0229835dbf29065b406d36a1",
           "destination": "engine/README.md",
-          "integration_sha256": "c309cda538f17f4fc21a5c1d187baf3f08cd25edb25323e682dc698fca253c9c"
+          "integration_sha256": "6e224ff01425e56b349435c01bf14aba0450ef4f844815d58f4a7e7cbd176e70"
         },
         {
           "path": "SECURITY.md",
@@ -3932,162 +3935,194 @@
         {
           "path": "context_gateway/__init__.py",
           "sha256": "01c1ae814f9c9f646744a9b919dc6cf95e34293b674491af73d8c457ddd28907",
-          "destination": "engine/context_gateway/__init__.py"
+          "destination": "engine/context_gateway/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/app.py",
           "sha256": "f3d225246b61626cd908e4d1b6cb51594bf904856656dfbfa09ec2f9e3cd51ed",
-          "destination": "engine/context_gateway/app.py"
+          "destination": "engine/context_gateway/app.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/archives.py",
           "sha256": "6403dae6185a3d9397ebdbcaf31d93c78e1ef81a58374df265be0dd4304489f8",
-          "destination": "engine/context_gateway/archives.py"
+          "destination": "engine/context_gateway/archives.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/blocks.py",
           "sha256": "caead03c07ecfda877bfdbc022a1911f3d6966522658ef6ea6d4c281779cdccc",
-          "destination": "engine/context_gateway/blocks.py"
+          "destination": "engine/context_gateway/blocks.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/cache.py",
           "sha256": "3001f7fc965b92141fdfcafb695ab0fbae665ac0ccd9c10f3281bdb9ac546113",
-          "destination": "engine/context_gateway/cache.py"
+          "destination": "engine/context_gateway/cache.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/capture.py",
           "sha256": "b7c7076e5c31042cae62ac3a122d1d3151a951e3f3024b664f80663e26e6bb11",
-          "destination": "engine/context_gateway/capture.py"
+          "destination": "engine/context_gateway/capture.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/capture_store.py",
           "sha256": "b98f02e9e81f38cee8bf5d0e3aab2191e00c087214bc6449aa52adf0eec185c6",
-          "destination": "engine/context_gateway/capture_store.py"
+          "destination": "engine/context_gateway/capture_store.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/cli.py",
           "sha256": "acfdefc881b424f373245bb4072946ba6fc078fd41b6c043379af96d9037ad82",
-          "destination": "engine/context_gateway/cli.py"
+          "destination": "engine/context_gateway/cli.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/client-rules.json",
           "sha256": "8e530a0c66783d2ff6c794ef7b459e7949b0c4dde637ab9244f166bbbafaedd9",
-          "destination": "engine/context_gateway/client-rules.json"
+          "destination": "engine/context_gateway/client-rules.json",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/client.py",
           "sha256": "9622967ac76e8342cfbef6d8705e7f1343285182e6e650b592177da8a81cd6ae",
-          "destination": "engine/context_gateway/client.py"
+          "destination": "engine/context_gateway/client.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/compaction.py",
           "sha256": "85e6ae4140d6b4431cc8dcb61c39890fd73b5deb493f06a13e56000579dcc486",
-          "destination": "engine/context_gateway/compaction.py"
+          "destination": "engine/context_gateway/compaction.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/config.py",
           "sha256": "7f672c97cfe1e00ce112ba4b1fcf0b3e4d604b00009659d05e0b679f913d3039",
-          "destination": "engine/context_gateway/config.py"
+          "destination": "engine/context_gateway/config.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/kernel.py",
           "sha256": "0e97c67c0afc7513b215e402559ae79188989adaef216fae71d6397846b3d656",
-          "destination": "engine/context_gateway/kernel.py"
+          "destination": "engine/context_gateway/kernel.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/models.py",
           "sha256": "ffd220f41023d0d241e7573f0fc0e3b4b555123652f2bd610a069667717a14d4",
-          "destination": "engine/context_gateway/models.py"
+          "destination": "engine/context_gateway/models.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/notices.py",
           "sha256": "02875ff63f07f814dcb6641533a7b6b7d4c8bd6c5980993ec78eb454934aa477",
-          "destination": "engine/context_gateway/notices.py"
+          "destination": "engine/context_gateway/notices.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/profile.py",
           "sha256": "819c2a40e268903f1436c3daacaf557df8e8dd681b248fe7407bed372aeaea55",
-          "destination": "engine/context_gateway/profile.py"
+          "destination": "engine/context_gateway/profile.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/protocols.py",
           "sha256": "ca9335bcf2f52f0f5943745e3f41980d6e0c843c04d4fbb71b323baf2a717d43",
-          "destination": "engine/context_gateway/protocols.py"
+          "destination": "engine/context_gateway/protocols.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/proxy.py",
           "sha256": "3075e7aab2dc675964ba3cda2439bd0141b8555f232e1c8b8803acf7b0064419",
-          "destination": "engine/context_gateway/proxy.py"
+          "destination": "engine/context_gateway/proxy.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/records.py",
           "sha256": "0c4bb73622664b2d87860c2a53aa2030085e0f91d7b033db70dd8d2d3965915f",
-          "destination": "engine/context_gateway/records.py"
+          "destination": "engine/context_gateway/records.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/replay_store.py",
           "sha256": "f4429acb8374657150b80a0bb942d873bbe735ce4154ea9259ace7a352d6cdb0",
-          "destination": "engine/context_gateway/replay_store.py"
+          "destination": "engine/context_gateway/replay_store.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/state_store.py",
           "sha256": "a7c12bf7806866f12acda09ed5f9b86b7ea5bbf71b135e3ccf62a05a3850062e",
-          "destination": "engine/context_gateway/state_store.py"
+          "destination": "engine/context_gateway/state_store.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/storage.py",
           "sha256": "11c35afc4388f5d94b831a408fcfbf4520eb4e5a67fda3266b25a1d43d6dfb23",
-          "destination": "engine/context_gateway/storage.py"
+          "destination": "engine/context_gateway/storage.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_catalog.py",
           "sha256": "cbfa94ebfdc59727c0e9770184b5e7a485e0eb87051156d2df5a3ad14f329490",
-          "destination": "engine/context_gateway/tool_catalog.py"
+          "destination": "engine/context_gateway/tool_catalog.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_executor.py",
           "sha256": "cd5163d9c9db096f97d1243670e98424f5973f40dd7e75e21861b6b4b4a8e640",
-          "destination": "engine/context_gateway/tool_executor.py"
+          "destination": "engine/context_gateway/tool_executor.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_loop.py",
           "sha256": "2a76f5e7389fa5d0c526f6c2d918f484f7368a5ae08ae7a058f59d271ee57477",
-          "destination": "engine/context_gateway/tool_loop.py"
+          "destination": "engine/context_gateway/tool_loop.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_protocols/__init__.py",
           "sha256": "ceb63ce30992b1da0eac510775ea2e66a14daa4ab629114760671d3631ea22a0",
-          "destination": "engine/context_gateway/tool_protocols/__init__.py"
+          "destination": "engine/context_gateway/tool_protocols/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_protocols/anthropic.py",
           "sha256": "5e384243359cbfa0c00eb403b0df005836fc7ad75b7ce48b2a1d9bc414933fbd",
-          "destination": "engine/context_gateway/tool_protocols/anthropic.py"
+          "destination": "engine/context_gateway/tool_protocols/anthropic.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_protocols/chat.py",
           "sha256": "9c5371996eb6afcf61e2c6ccb1221f4889b38653856f133e1163a72920fbfde7",
-          "destination": "engine/context_gateway/tool_protocols/chat.py"
+          "destination": "engine/context_gateway/tool_protocols/chat.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_protocols/common.py",
           "sha256": "0798e59327292a4e1d35b365598096bfc480dc722bd41ff12495d186e1a456b3",
-          "destination": "engine/context_gateway/tool_protocols/common.py"
+          "destination": "engine/context_gateway/tool_protocols/common.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/tool_protocols/responses.py",
           "sha256": "8a8412cd9587f3fcc4d0c1f2d337dd0230c78175e7f7f66eac0a9fc111b271b5",
-          "destination": "engine/context_gateway/tool_protocols/responses.py"
+          "destination": "engine/context_gateway/tool_protocols/responses.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/vendors.py",
           "sha256": "7bee378f3be2e931b88938bd60d4eb5fdb637afd35b1b5dcb56f41b552f743bb",
-          "destination": "engine/context_gateway/vendors.py"
+          "destination": "engine/context_gateway/vendors.py",
+          "disposition": "omitted"
         },
         {
           "path": "context_gateway/windows.py",
           "sha256": "dd95d3c2819bae6a4e0f85d3ebd2b20a3fb0ffd7f9a1b61682f05c4e7c1b607a",
-          "destination": "engine/context_gateway/windows.py"
+          "destination": "engine/context_gateway/windows.py",
+          "disposition": "omitted"
         },
         {
           "path": "crates/LICENSE",
@@ -4098,52 +4133,62 @@
           "path": "crates/ov_cli/Cargo.toml",
           "sha256": "dac172bd46a1ee16d0a9d34c43c4d9b5437b60ed4ac8ad5eb105e2b331688ff4",
           "destination": "engine/crates/ov_cli/Cargo.toml",
-          "integration_sha256": "007967a83a85549e41601726ce379b27df42bed2c913edf54bc195864102750e"
+          "integration_sha256": "007967a83a85549e41601726ce379b27df42bed2c913edf54bc195864102750e",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/README.md",
           "sha256": "c7eb2b520ccdf553c56840f49190103d75b86abff3c9423788615fa03bcae552",
-          "destination": "engine/crates/ov_cli/README.md"
+          "destination": "engine/crates/ov_cli/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/README_CN.md",
           "sha256": "a8ea53713eb198ef89c64e9993aac6c3d597aa4247b25583b7df2821f6f04f89",
-          "destination": "engine/crates/ov_cli/README_CN.md"
+          "destination": "engine/crates/ov_cli/README_CN.md",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/build.rs",
           "sha256": "9071d5eb25ee8f09fd321b879edf01a3bf724b0fe3d7205fe6615cf1a99d6d66",
-          "destination": "engine/crates/ov_cli/build.rs"
+          "destination": "engine/crates/ov_cli/build.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/install.sh",
           "sha256": "eeaa0b10ebf5e7357fd018e0f17c49bd08569a55ceead589e79dbcfc79f23190",
-          "destination": "engine/crates/ov_cli/install.sh"
+          "destination": "engine/crates/ov_cli/install.sh",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/base_client.rs",
           "sha256": "ab1948f5b0c207afe2241c1b388ddf75a3d959f99a4bdc83fec36b53250e8ab7",
-          "destination": "engine/crates/ov_cli/src/base_client.rs"
+          "destination": "engine/crates/ov_cli/src/base_client.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/cli_arg_scan.rs",
           "sha256": "957a8ca857e6026f98cf60c8cdedaeecb4de522a4f285b0a9ce4592217c1c093",
-          "destination": "engine/crates/ov_cli/src/cli_arg_scan.rs"
+          "destination": "engine/crates/ov_cli/src/cli_arg_scan.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/client.rs",
           "sha256": "81fa23daf42f596dd7ec1e7a957cf30b980181442d3659d0caa44292a73c07c0",
-          "destination": "engine/crates/ov_cli/src/client.rs"
+          "destination": "engine/crates/ov_cli/src/client.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/acl.rs",
           "sha256": "e0098f5eae6204c8873aa24c4fd2dbae732d2af1ac83c2bb7ec3c156a2bc81b2",
-          "destination": "engine/crates/ov_cli/src/commands/acl.rs"
+          "destination": "engine/crates/ov_cli/src/commands/acl.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/admin.rs",
           "sha256": "9f6fcb586fd855e40c01f8113372b7c0f399372ba1577abcd04e07f1a8d70c43",
-          "destination": "engine/crates/ov_cli/src/commands/admin.rs"
+          "destination": "engine/crates/ov_cli/src/commands/admin.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/chat.rs",
@@ -4155,226 +4200,270 @@
         {
           "path": "crates/ov_cli/src/commands/compile.rs",
           "sha256": "d347e6f7dfc2e84bda78a714242ae81475e9121872421ea1651b8fa049036c47",
-          "destination": "engine/crates/ov_cli/src/commands/compile.rs"
+          "destination": "engine/crates/ov_cli/src/commands/compile.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/content.rs",
           "sha256": "8f7545c0ca94a6c50877664d4740c3bb46461a257e4ef265bdc471c5a3e86822",
-          "destination": "engine/crates/ov_cli/src/commands/content.rs"
+          "destination": "engine/crates/ov_cli/src/commands/content.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/crypto.rs",
           "sha256": "5a5339a234f11568239555cffa5de64cd32096f7aefeb2c41dc1753f264e58a3",
-          "destination": "engine/crates/ov_cli/src/commands/crypto.rs"
+          "destination": "engine/crates/ov_cli/src/commands/crypto.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/filesystem.rs",
           "sha256": "6ec08be19e8a6d3d07104c8f0b164dc1e051f30501cdabbe88322ad4ad9a81d2",
-          "destination": "engine/crates/ov_cli/src/commands/filesystem.rs"
+          "destination": "engine/crates/ov_cli/src/commands/filesystem.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/mod.rs",
           "sha256": "3e1816e5e644a14532f3c3baedc54e7e6444272d25f2426f3f6a0bd88403f118",
           "destination": "engine/crates/ov_cli/src/commands/mod.rs",
-          "integration_sha256": "caba0c72700c4f529e875db699a5eadc2632342d4c7c732f99bffff2b5419495"
+          "integration_sha256": "caba0c72700c4f529e875db699a5eadc2632342d4c7c732f99bffff2b5419495",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/observer.rs",
           "sha256": "2170550c5ad2a7d602a8841206a16bf4dd6ad956a95a9abd2a6121cdb8a6a500",
-          "destination": "engine/crates/ov_cli/src/commands/observer.rs"
+          "destination": "engine/crates/ov_cli/src/commands/observer.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/pack.rs",
           "sha256": "2e0e3134f6961259b6ecacf9a38be354e80cb803afdb818cd7b1c05cf0f71857",
-          "destination": "engine/crates/ov_cli/src/commands/pack.rs"
+          "destination": "engine/crates/ov_cli/src/commands/pack.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/privacy.rs",
           "sha256": "66b2cd74f3a4e8149271dbd4d1388caac1f12c3b0d509de9ac74b9be60b7e7f9",
-          "destination": "engine/crates/ov_cli/src/commands/privacy.rs"
+          "destination": "engine/crates/ov_cli/src/commands/privacy.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/render_utils.rs",
           "sha256": "a03a0833233d9eed9d7562e45302f2ce86181de55e30be00cc0c0ed1a0d51381",
-          "destination": "engine/crates/ov_cli/src/commands/render_utils.rs"
+          "destination": "engine/crates/ov_cli/src/commands/render_utils.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/resources.rs",
           "sha256": "40dda0171764a5e21b6b80f9d5c9671b152bb85d8bad45029e9e08931e6f3cec",
-          "destination": "engine/crates/ov_cli/src/commands/resources.rs"
+          "destination": "engine/crates/ov_cli/src/commands/resources.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/search.rs",
           "sha256": "7bdaeee56b6cfae010fdde4aa0b9c50907239d1d190103716dbabcaa4bba0fd9",
-          "destination": "engine/crates/ov_cli/src/commands/search.rs"
+          "destination": "engine/crates/ov_cli/src/commands/search.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/session.rs",
           "sha256": "853dfd9e5c98c5c0d45f29dd194b911616591406f650fcfe9015cc61bc5f7bb6",
-          "destination": "engine/crates/ov_cli/src/commands/session.rs"
+          "destination": "engine/crates/ov_cli/src/commands/session.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/skills.rs",
           "sha256": "16120d5716547297d00bdca1ffe89079391bee322fa7f736a1606353b37eba3f",
-          "destination": "engine/crates/ov_cli/src/commands/skills.rs"
+          "destination": "engine/crates/ov_cli/src/commands/skills.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/snapshot.rs",
           "sha256": "d8e6ae29036a03f16879bda4b698b651a42819296bd3dd116ac641adbd8d736a",
-          "destination": "engine/crates/ov_cli/src/commands/snapshot.rs"
+          "destination": "engine/crates/ov_cli/src/commands/snapshot.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/system.rs",
           "sha256": "41f59fd26af81bac720edb708c97f297d4036bc213d6edab0b1f3d14bcb7d5cd",
-          "destination": "engine/crates/ov_cli/src/commands/system.rs"
+          "destination": "engine/crates/ov_cli/src/commands/system.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/task.rs",
           "sha256": "3e6124c536cf3cc4e0ecf9591796a99aaadd00ee2618628c7fc487e3647b268f",
-          "destination": "engine/crates/ov_cli/src/commands/task.rs"
+          "destination": "engine/crates/ov_cli/src/commands/task.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/commands/watch.rs",
           "sha256": "e181d27a508937305b40e60a2a279065fb27310d9e9a9926695e7270d730277f",
-          "destination": "engine/crates/ov_cli/src/commands/watch.rs"
+          "destination": "engine/crates/ov_cli/src/commands/watch.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/config.rs",
           "sha256": "95ecf0782106c43867e4a97b9c83ace866c3fa0fe5d2c8e53afc8064dbb87eb6",
           "destination": "engine/crates/ov_cli/src/config.rs",
-          "integration_sha256": "21290acdd7e1df4dcb92435a7ad20d03e29a629bafcc189ebc1a4b1fc0a6cf59"
+          "integration_sha256": "21290acdd7e1df4dcb92435a7ad20d03e29a629bafcc189ebc1a4b1fc0a6cf59",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/config_agent.rs",
           "sha256": "24c43667ba0e73d9c7f63b9dd499b68e86aded6f5c42a2137bd1f674cc2e8d80",
-          "destination": "engine/crates/ov_cli/src/config_agent.rs"
+          "destination": "engine/crates/ov_cli/src/config_agent.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/config_command_ui.rs",
           "sha256": "6d571c94a84981cbf42286aa387e2e933fdd2226d5e32afab833626f67d1531f",
-          "destination": "engine/crates/ov_cli/src/config_command_ui.rs"
+          "destination": "engine/crates/ov_cli/src/config_command_ui.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/config_wizard/mod.rs",
           "sha256": "3508f05b1be1bc573b51bef87bef4acf8ca1dcd31f8dbc0cf5741bad632cac82",
-          "destination": "engine/crates/ov_cli/src/config_wizard/mod.rs"
+          "destination": "engine/crates/ov_cli/src/config_wizard/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/config_wizard/store.rs",
           "sha256": "c00d711b805fae890051cda65e4b5a605b9533be662af23ca72fa2bc894077c1",
-          "destination": "engine/crates/ov_cli/src/config_wizard/store.rs"
+          "destination": "engine/crates/ov_cli/src/config_wizard/store.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/config_wizard/wizard.rs",
           "sha256": "bab4c62826caa373f8daa58eeb99254340d2eb5f659a899b66535d67dc9e6c3d",
-          "destination": "engine/crates/ov_cli/src/config_wizard/wizard.rs"
+          "destination": "engine/crates/ov_cli/src/config_wizard/wizard.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/error.rs",
           "sha256": "2b7b0e341e940aacb3d43c11026bfc04bab6934faa26d633b7a0e9b848a7ee24",
-          "destination": "engine/crates/ov_cli/src/error.rs"
+          "destination": "engine/crates/ov_cli/src/error.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/error_ui.rs",
           "sha256": "76c199b581b763bdffcf605b247dba6d7a36c88aa57816e3d477ca18addab2cd",
-          "destination": "engine/crates/ov_cli/src/error_ui.rs"
+          "destination": "engine/crates/ov_cli/src/error_ui.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/handlers.rs",
           "sha256": "a23052cf2bb6855d9c6f97957dc1bdb71897b984cb57bdc30a7f54fcb5b47a0d",
-          "destination": "engine/crates/ov_cli/src/handlers.rs"
+          "destination": "engine/crates/ov_cli/src/handlers.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/health_ui.rs",
           "sha256": "92db4d4721850567ec1a46c1ff7322482c167d401ad54724b9558713249dffca",
-          "destination": "engine/crates/ov_cli/src/health_ui.rs"
+          "destination": "engine/crates/ov_cli/src/health_ui.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/help_ui.rs",
           "sha256": "1007d96b003abdd342e5f0156753d4bf691ae013771a6769ab0c1b60ca9b1d52",
           "destination": "engine/crates/ov_cli/src/help_ui.rs",
-          "integration_sha256": "40f5dd6750a121d76c75471a490d84e3053a074ee805d83fbb6142491e345920"
+          "integration_sha256": "40f5dd6750a121d76c75471a490d84e3053a074ee805d83fbb6142491e345920",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/i18n.rs",
           "sha256": "9fd9fb3f5c76e971df5d3e5d0acab4d06d81ecf259b2c2c551651d2cbdbe2d92",
-          "destination": "engine/crates/ov_cli/src/i18n.rs"
+          "destination": "engine/crates/ov_cli/src/i18n.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/main.rs",
           "sha256": "b0eb445d47728b1e020b33ed7a6949505e2290154f01b1ac71e8085a273f036d",
           "destination": "engine/crates/ov_cli/src/main.rs",
-          "integration_sha256": "03f8d0a69d0f5d21bb8be7f9a831f4680e7b7d42c1eba96a630414c6d90e7a76"
+          "integration_sha256": "03f8d0a69d0f5d21bb8be7f9a831f4680e7b7d42c1eba96a630414c6d90e7a76",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/openviking_assets.rs",
           "sha256": "4a753f2729b085840fa00dcb05cc66e2552aad85d2024ae8d1115a5c511c80c1",
-          "destination": "engine/crates/ov_cli/src/openviking_assets.rs"
+          "destination": "engine/crates/ov_cli/src/openviking_assets.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/output.rs",
           "sha256": "c31b09897404ad39e594cf19dcab2b1dc375f3b5fc063e760029b299cad5b0b8",
-          "destination": "engine/crates/ov_cli/src/output.rs"
+          "destination": "engine/crates/ov_cli/src/output.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/status_ui.rs",
           "sha256": "732899c604db713aa5d5eb9b71d9c78954dc2fe4278254486fb6822d75883ac8",
-          "destination": "engine/crates/ov_cli/src/status_ui.rs"
+          "destination": "engine/crates/ov_cli/src/status_ui.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/terminal_ui.rs",
           "sha256": "d069b5f3a8bce6f3ef3f6deafa3b056a181f9223e26eb21576ab6a8469cc0572",
-          "destination": "engine/crates/ov_cli/src/terminal_ui.rs"
+          "destination": "engine/crates/ov_cli/src/terminal_ui.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/theme.rs",
           "sha256": "ea87d99ca0fb2dd4d490ba526d8ed20cb4fe9444e46a48933a87c199affa8e21",
-          "destination": "engine/crates/ov_cli/src/theme.rs"
+          "destination": "engine/crates/ov_cli/src/theme.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/tui/app.rs",
           "sha256": "e9fb82c4196eee26edbe744f0dfb0143429fb633950a0231624a4bb1aed5d0b0",
-          "destination": "engine/crates/ov_cli/src/tui/app.rs"
+          "destination": "engine/crates/ov_cli/src/tui/app.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/tui/event.rs",
           "sha256": "23efd93273d90b41d4b6769337b0ea27ae350914d824d4355ed7a78fe81fee3b",
-          "destination": "engine/crates/ov_cli/src/tui/event.rs"
+          "destination": "engine/crates/ov_cli/src/tui/event.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/tui/image_preview.rs",
           "sha256": "3924c7689f6b5697d0662b841ea0612849aa5c945e82d8acd02462e21de09eb5",
-          "destination": "engine/crates/ov_cli/src/tui/image_preview.rs"
+          "destination": "engine/crates/ov_cli/src/tui/image_preview.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/tui/mod.rs",
           "sha256": "3d0e8b76f5ad76f815419ce7da42cc47aeafe1a93b1bb403ac450dbe42970908",
-          "destination": "engine/crates/ov_cli/src/tui/mod.rs"
+          "destination": "engine/crates/ov_cli/src/tui/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/tui/tree.rs",
           "sha256": "6531385c23839438b8221e068e3f07875c83ba59e489275a612a9b297827d20b",
-          "destination": "engine/crates/ov_cli/src/tui/tree.rs"
+          "destination": "engine/crates/ov_cli/src/tui/tree.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/tui/ui.rs",
           "sha256": "6586f9f5dcc3cdad8e12e6c42ff9b29a2df25ba196b01e8a48858b63860b0e78",
-          "destination": "engine/crates/ov_cli/src/tui/ui.rs"
+          "destination": "engine/crates/ov_cli/src/tui/ui.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/src/utils.rs",
           "sha256": "7003d081eaa5b45ffc17e376313fb91e59c203d9f3ccd929bf09f0fd21173488",
-          "destination": "engine/crates/ov_cli/src/utils.rs"
+          "destination": "engine/crates/ov_cli/src/utils.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/test_ov.sh",
           "sha256": "dd3138f96f13a6c2f0242d570b8ef7c3ed4bbfadc112696ec1dc92cc1dae3754",
-          "destination": "engine/crates/ov_cli/test_ov.sh"
+          "destination": "engine/crates/ov_cli/test_ov.sh",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ov_cli/tests/config_override.rs",
           "sha256": "c153067ceeb7490ab1bcd1c67274fea01441e6ae74d248e7965ad1f8e7d79e8f",
-          "destination": "engine/crates/ov_cli/tests/config_override.rs"
+          "destination": "engine/crates/ov_cli/tests/config_override.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs-python/Cargo.toml",
@@ -15883,7 +15972,8 @@
         {
           "path": "openviking/_sdk_import.py",
           "sha256": "8c8ad4eb74fd4ecbaf8a1ec27cde44152c8090197e1164ec740e4ad800f69d6d",
-          "destination": "engine/openviking/_sdk_import.py"
+          "destination": "engine/openviking/_sdk_import.py",
+          "integration_sha256": "698feb136c3f078cdc57c39d33128d8a4d336f184973ba61ce096fdbaea08d95"
         },
         {
           "path": "openviking/client/__init__.py",
@@ -17908,7 +17998,7 @@
           "path": "openviking/server/app.py",
           "sha256": "84d17edc8fa7c488c722ddbd15d1c13749ecd39e29ce15d7d1cdb1a7a5186f8b",
           "destination": "engine/openviking/server/app.py",
-          "integration_sha256": "3c14522e9592d6e9378ba9f939513ba07d500dd905f17ba2df68e0a711bd3650"
+          "integration_sha256": "ec7c7654991fe2c433f9b231aa1844ca3f92fc9f3d67bddf7db2029515a194cc"
         },
         {
           "path": "openviking/server/auth/__init__.py",
@@ -18125,7 +18215,8 @@
         {
           "path": "openviking/server/routers/context_gateway.py",
           "sha256": "1e4b7f9c5fa22b157e2c998956943cfdba5c9e633d2c7908674386959bc20dd4",
-          "destination": "engine/openviking/server/routers/context_gateway.py"
+          "destination": "engine/openviking/server/routers/context_gateway.py",
+          "disposition": "omitted"
         },
         {
           "path": "openviking/server/routers/debug.py",
@@ -18295,7 +18386,8 @@
         {
           "path": "openviking/service/context_gateway_deletion.py",
           "sha256": "0325e3d3989953c51b4622fce695fbd085c0b88dc886197b757cce08316bf8c3",
-          "destination": "engine/openviking/service/context_gateway_deletion.py"
+          "destination": "engine/openviking/service/context_gateway_deletion.py",
+          "disposition": "omitted"
         },
         {
           "path": "openviking/service/core.py",
@@ -18311,7 +18403,8 @@
         {
           "path": "openviking/service/deletion.py",
           "sha256": "8ea284d5bf5d61743397c2a7803f10707b20c2957ddba51d3842a81f324f3ee9",
-          "destination": "engine/openviking/service/deletion.py"
+          "destination": "engine/openviking/service/deletion.py",
+          "integration_sha256": "8e59000589f457dacad09c446c85adb56877f1f0f4561055f8276bab40388fc9"
         },
         {
           "path": "openviking/service/external_task_service.py",
@@ -19951,7 +20044,8 @@
         {
           "path": "openviking_cli/_sdk_import.py",
           "sha256": "1f34021bda26654317460c4cff85a7f940b2acd1b817cb76ab3bd2d9436c43af",
-          "destination": "engine/openviking_cli/_sdk_import.py"
+          "destination": "engine/openviking_cli/_sdk_import.py",
+          "integration_sha256": "698feb136c3f078cdc57c39d33128d8a4d336f184973ba61ce096fdbaea08d95"
         },
         {
           "path": "openviking_cli/client/__init__.py",
@@ -19998,7 +20092,8 @@
         {
           "path": "openviking_cli/rust_cli.py",
           "sha256": "d6e92cd9c7027430e8b2287342334803bf0cf8355b2880ff0bb2477a1168df66",
-          "destination": "engine/openviking_cli/rust_cli.py"
+          "destination": "engine/openviking_cli/rust_cli.py",
+          "disposition": "omitted"
         },
         {
           "path": "openviking_cli/server_bootstrap.py",
@@ -20069,7 +20164,8 @@
         {
           "path": "openviking_cli/utils/config/context_gateway_config.py",
           "sha256": "23d1d77abcdec3efd3171e856b96b206f02301eede777adc2161cecbb6ab9704",
-          "destination": "engine/openviking_cli/utils/config/context_gateway_config.py"
+          "destination": "engine/openviking_cli/utils/config/context_gateway_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "openviking_cli/utils/config/embedding_config.py",
@@ -20127,12 +20223,13 @@
           "path": "openviking_cli/utils/config/open_viking_config.py",
           "sha256": "591419be608061286f90dea4a40dd8b3baa37510617108337a2de685088cc8eb",
           "destination": "engine/openviking_cli/utils/config/open_viking_config.py",
-          "integration_sha256": "5359a903ee199a3fa402064a10e27cac81bdfba6cb0a8c7ae9d7e03167d001e3"
+          "integration_sha256": "c788a98b920898cb8432b2bf30bd8d119249d2e6f886df5280623edf47501ad6"
         },
         {
           "path": "openviking_cli/utils/config/ovcli_config.py",
           "sha256": "f7237d566efd152d432c4401f44b2084887381bb0f8c937c7393007ef7b57507",
-          "destination": "engine/openviking_cli/utils/config/ovcli_config.py"
+          "destination": "engine/openviking_cli/utils/config/ovcli_config.py",
+          "integration_sha256": "c86f96d692a50e8731b6bf05ce3e80063d9fff79d3229bd82941f345862a0bd2"
         },
         {
           "path": "openviking_cli/utils/config/parse_output_config.py",
@@ -20238,7 +20335,7 @@
           "path": "pyproject.toml",
           "sha256": "2c77d80d1c420a6fc5994c5ba60e23ad57931cd1b5cce42e3999ca3dda738bb9",
           "destination": "engine/pyproject.toml",
-          "integration_sha256": "9979a5d421c09e080ce69b8701dd4cc3a4067560f46b4363b8c83bc18dfd0679"
+          "integration_sha256": "f850cc8f5bb6efaf2f708fc68624a17b4377098299faaa50f02b063ff57de082"
         },
         {
           "path": "scripts/build_support/__init__.py",
@@ -20274,17 +20371,20 @@
         {
           "path": "scripts/context_gateway_acceptance.py",
           "sha256": "79d354525c8b3cf85113371bf794b1b8f1e8699431a2b17b73efb3f2e86d3953",
-          "destination": "engine/scripts/context_gateway_acceptance.py"
+          "destination": "engine/scripts/context_gateway_acceptance.py",
+          "disposition": "omitted"
         },
         {
           "path": "scripts/context_gateway_benchmark.py",
           "sha256": "85cb7a7a46a8d43a846fce8abddb3486cfdc3fc460f12384f3d9cad2125490a0",
-          "destination": "engine/scripts/context_gateway_benchmark.py"
+          "destination": "engine/scripts/context_gateway_benchmark.py",
+          "disposition": "omitted"
         },
         {
           "path": "scripts/context_gateway_profile.py",
           "sha256": "f28e06557b800ec14eb70ba219b4e594cd6f1edfcd4ca2d2e8d05522af3705c1",
-          "destination": "engine/scripts/context_gateway_profile.py"
+          "destination": "engine/scripts/context_gateway_profile.py",
+          "disposition": "omitted"
         },
         {
           "path": "scripts/maintenance/vikingdb_content_backfill/README.md",
@@ -20299,318 +20399,380 @@
         {
           "path": "sdk/go/README.md",
           "sha256": "47d39f388c19c98b4ace2b87930d27c7e7ef5a851965cdfd8449db81e47e0c63",
-          "destination": "engine/sdk/go/README.md"
+          "destination": "engine/sdk/go/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/README_CN.md",
           "sha256": "be47aa1d195b52e3c6cae7a365738831bc8c41eb2136d01fd77e94af19f2e966",
-          "destination": "engine/sdk/go/README_CN.md"
+          "destination": "engine/sdk/go/README_CN.md",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/acl.go",
           "sha256": "66dd8bb50382354c52bfa3c977a4a4c7afcd564467ee3bd18505c9139a356a66",
-          "destination": "engine/sdk/go/acl.go"
+          "destination": "engine/sdk/go/acl.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/admin.go",
           "sha256": "1c36bb03bd485997bb907dbe843f1ba5bf35bf378ef3398af889d0fd9ae8ca45",
-          "destination": "engine/sdk/go/admin.go"
+          "destination": "engine/sdk/go/admin.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/agent_evolution.go",
           "sha256": "4d95ad8b2c46466305c541ce41067166504b4c4046512feedb0dc26bb3e83ee5",
-          "destination": "engine/sdk/go/agent_evolution.go"
+          "destination": "engine/sdk/go/agent_evolution.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/client.go",
           "sha256": "d4f9d9678f2c38f504426bccfb9e1738da57fb61eb99ff4b4263671334bdb1c6",
-          "destination": "engine/sdk/go/client.go"
+          "destination": "engine/sdk/go/client.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/client_test.go",
           "sha256": "fdbc20ea8d1fbab7bb93d77123189eae1291988eeb1f0becd5d8b1988b38772f",
-          "destination": "engine/sdk/go/client_test.go"
+          "destination": "engine/sdk/go/client_test.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/compile.go",
           "sha256": "f42cbd0ef4141941bb7908f8687b941abe1bdf8496186582843e194625006053",
-          "destination": "engine/sdk/go/compile.go"
+          "destination": "engine/sdk/go/compile.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/errors.go",
           "sha256": "06489de1a28023e6de46b95bf8a5a791daa0c6d7cefa0e5a6288c763bbcbfa27",
-          "destination": "engine/sdk/go/errors.go"
+          "destination": "engine/sdk/go/errors.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/examples/basic_usage/main.go",
           "sha256": "dbfa76be6dd58fb56541460b0b9f048c52fb7f3b7c0ff31ce5f6b06aca652ebc",
-          "destination": "engine/sdk/go/examples/basic_usage/main.go"
+          "destination": "engine/sdk/go/examples/basic_usage/main.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/filesystem.go",
           "sha256": "aeaa1713274793083bcf5054c6c8500c9b6710a12c4d0fcdea0bd012385c93a7",
-          "destination": "engine/sdk/go/filesystem.go"
+          "destination": "engine/sdk/go/filesystem.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/go.mod",
           "sha256": "966c23ae1dc6922c2d1ca5c58ebb9a9639996647f6903f31025635d066ad4851",
-          "destination": "engine/sdk/go/go.mod"
+          "destination": "engine/sdk/go/go.mod",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/helpers.go",
           "sha256": "896c70ae578fc9217b8f294e2b6edaf836ba55288d502948576f9cf9b9a00ca6",
-          "destination": "engine/sdk/go/helpers.go"
+          "destination": "engine/sdk/go/helpers.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/openviking_assets.go",
           "sha256": "9447978a3edbc10fddbb5a2f9accc08b6ea20fb26f364d847ee496a1bcaf7d25",
-          "destination": "engine/sdk/go/openviking_assets.go"
+          "destination": "engine/sdk/go/openviking_assets.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/pack.go",
           "sha256": "8e01cf9b7dffa89919aa1de23a550c6746874c9497f6576b31f0fe150a1d25e2",
-          "destination": "engine/sdk/go/pack.go"
+          "destination": "engine/sdk/go/pack.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/resources.go",
           "sha256": "8975c0addbe8c35ad722525709abe37a195beee21c30198afc62c57e2c181324",
-          "destination": "engine/sdk/go/resources.go"
+          "destination": "engine/sdk/go/resources.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/retrieval.go",
           "sha256": "9c5a8229ba63fa415ad6ef0a9979af8983f2eaa448cc34bacf6bdc94efc0cdfb",
-          "destination": "engine/sdk/go/retrieval.go"
+          "destination": "engine/sdk/go/retrieval.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/sessions.go",
           "sha256": "c9160ccc57f4e481509c8ce03bf55f489b8ef0f2c7831cc0deb210f6adedd16d",
-          "destination": "engine/sdk/go/sessions.go"
+          "destination": "engine/sdk/go/sessions.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/skills.go",
           "sha256": "1ddbf8cfeccf024651194538be61756e0d0177f3f068366277fdc96a36807e4d",
-          "destination": "engine/sdk/go/skills.go"
+          "destination": "engine/sdk/go/skills.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/system.go",
           "sha256": "9c2a769f58c619306e1948fedb6375cb069cca518ce61720684c8f8b19f77730",
-          "destination": "engine/sdk/go/system.go"
+          "destination": "engine/sdk/go/system.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/transport.go",
           "sha256": "ef9623c846d4d54a2c3889c214f1733adee6c29b5b243f07ff610d901e33db6a",
-          "destination": "engine/sdk/go/transport.go"
+          "destination": "engine/sdk/go/transport.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/types.go",
           "sha256": "3de74011a8ac1f6a38a1d6bd51c3cd7f5a5d8fcb8f01549d5ab180b87b5c0aaa",
-          "destination": "engine/sdk/go/types.go"
+          "destination": "engine/sdk/go/types.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/upload.go",
           "sha256": "e4145abccc77afb93259d0f7d9a4d3b5434a271fa3bfb6cbe64d2502147d8c1d",
-          "destination": "engine/sdk/go/upload.go"
+          "destination": "engine/sdk/go/upload.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/go/watches.go",
           "sha256": "bd7608d26c9753a15e4e707ba7f05a95f764f29caae5a53db943b1cfc9fe4a9f",
-          "destination": "engine/sdk/go/watches.go"
+          "destination": "engine/sdk/go/watches.go",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/README.md",
           "sha256": "6d1392e0858a148b5548c8d76448e66790fdd6f9a175236ac3fa8342fda5e0ee",
-          "destination": "engine/sdk/python/README.md"
+          "destination": "engine/sdk/python/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/README_CN.md",
           "sha256": "88ba41aba682b50548d1f63fb855004d935ddc485bb1d1c0899ebba40557663c",
-          "destination": "engine/sdk/python/README_CN.md"
+          "destination": "engine/sdk/python/README_CN.md",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/__init__.py",
           "sha256": "79ed19949a8cff35cf083a3ca9491b5d59e6c800f65731f379d662b59525dc61",
-          "destination": "engine/sdk/python/openviking_sdk/__init__.py"
+          "destination": "engine/sdk/python/openviking_sdk/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/_utils.py",
           "sha256": "a6aecfc7c7bc6e855a945a85c4690ac6e95f36dd5a006663b728a23a03ffd701",
-          "destination": "engine/sdk/python/openviking_sdk/_utils.py"
+          "destination": "engine/sdk/python/openviking_sdk/_utils.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/actor_peer.py",
           "sha256": "9669e23981610ca4c9f51bd07abb97b4e000445a2ac35af6fbe1a9ebf2a37f18",
-          "destination": "engine/sdk/python/openviking_sdk/actor_peer.py"
+          "destination": "engine/sdk/python/openviking_sdk/actor_peer.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/client.py",
           "sha256": "720283a8601e6bb6ce0621fca8c23d3151a89b1a2622473eec383ca191b5df87",
-          "destination": "engine/sdk/python/openviking_sdk/client.py"
+          "destination": "engine/sdk/python/openviking_sdk/client.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/config.py",
           "sha256": "d1919013302346b0e690753187d639b716a44056ccb26842a0602cfc05f5c661",
-          "destination": "engine/sdk/python/openviking_sdk/config.py"
+          "destination": "engine/sdk/python/openviking_sdk/config.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/errors.py",
           "sha256": "0c724b1db445f7d4f2293964aa4f269ebbb784db9490cc2bff5233ee2ebaff2e",
-          "destination": "engine/sdk/python/openviking_sdk/errors.py"
+          "destination": "engine/sdk/python/openviking_sdk/errors.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/message.py",
           "sha256": "f3e93c9f2705dacaec7fb0c5f1a8bcce53cb26d9df75f6779c1b3d48519a0895",
-          "destination": "engine/sdk/python/openviking_sdk/message.py"
+          "destination": "engine/sdk/python/openviking_sdk/message.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/options.py",
           "sha256": "fb012283cdd580613bb520d339ead61f166e1ef11c1f9898ea67aaf2824a8fca",
-          "destination": "engine/sdk/python/openviking_sdk/options.py"
+          "destination": "engine/sdk/python/openviking_sdk/options.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/openviking_sdk/uploads.py",
           "sha256": "263dd1587a60172fd826c529f127f53ae4a32d2a8fda8a20aacf0151ddd491ea",
-          "destination": "engine/sdk/python/openviking_sdk/uploads.py"
+          "destination": "engine/sdk/python/openviking_sdk/uploads.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/pyproject.toml",
           "sha256": "084035a1a3f83c8e736f83fe588907ae3c15eac75983b776a8ffe3fc4cd30b5e",
-          "destination": "engine/sdk/python/pyproject.toml"
+          "destination": "engine/sdk/python/pyproject.toml",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/conftest.py",
           "sha256": "70a8553417ffa56fef0ec3227289bb198a7c2901585113ccf1449c34696afb0d",
-          "destination": "engine/sdk/python/tests/conftest.py"
+          "destination": "engine/sdk/python/tests/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_actor_peer.py",
           "sha256": "28159dbb49c32858325daf174f7bd6e3fe32884936090726ad5cd8b5ddb66e68",
-          "destination": "engine/sdk/python/tests/test_actor_peer.py"
+          "destination": "engine/sdk/python/tests/test_actor_peer.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_async_client_behaviors.py",
           "sha256": "fa044ea107f9519a24f0d1c83603fd4f14a681167c224290fcdfb169fe52031c",
-          "destination": "engine/sdk/python/tests/test_async_client_behaviors.py"
+          "destination": "engine/sdk/python/tests/test_async_client_behaviors.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_client_config.py",
           "sha256": "b2782367d8477a5acf191dc1bfcc49d3a19cd52e186ecf690069652a22f83b37",
-          "destination": "engine/sdk/python/tests/test_client_config.py"
+          "destination": "engine/sdk/python/tests/test_client_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_error_mapping.py",
           "sha256": "9fdd5a8e16c6c77717ba4149e9b8ba4e04ccd381d567faec02833dc075d22297",
-          "destination": "engine/sdk/python/tests/test_error_mapping.py"
+          "destination": "engine/sdk/python/tests/test_error_mapping.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_ldap_auth.py",
           "sha256": "ec3494ca3cdd8fa0ed3d324c1755c1943ead51406e6e9d931d66aed3a9205ce2",
-          "destination": "engine/sdk/python/tests/test_ldap_auth.py"
+          "destination": "engine/sdk/python/tests/test_ldap_auth.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_legacy_shims.py",
           "sha256": "f8bfb3d7ff1901a91952d6f3c986a0a8ec3636819944e6513d6a1010052eaaf2",
-          "destination": "engine/sdk/python/tests/test_legacy_shims.py"
+          "destination": "engine/sdk/python/tests/test_legacy_shims.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_main_package_exports.py",
           "sha256": "96ac0fec1efc9544bb42004b84d55e686d77bc0cf04cc87ad158e27358e18c6a",
-          "destination": "engine/sdk/python/tests/test_main_package_exports.py"
+          "destination": "engine/sdk/python/tests/test_main_package_exports.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_ovcli_config_compat.py",
           "sha256": "da25d4b833e5b6d0d56d1d8f922ff819e05021ccae80f49c650b204b3f35e2da",
-          "destination": "engine/sdk/python/tests/test_ovcli_config_compat.py"
+          "destination": "engine/sdk/python/tests/test_ovcli_config_compat.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_packaging_imports.py",
           "sha256": "e6c5658662b11b8741a31fa8723309707efcf5b506c2cd8ef4b4afc177f5056e",
-          "destination": "engine/sdk/python/tests/test_packaging_imports.py"
+          "destination": "engine/sdk/python/tests/test_packaging_imports.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_uploads.py",
           "sha256": "38b941c9cc3e8f5ab9832474212d1bec5eaecdca96010d4c9508be505740cf6a",
-          "destination": "engine/sdk/python/tests/test_uploads.py"
+          "destination": "engine/sdk/python/tests/test_uploads.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/python/tests/test_utils.py",
           "sha256": "abf12d0bf1ccbbe5af08f53883b1fd3e241314962175b1fef7528528ccc4cda1",
-          "destination": "engine/sdk/python/tests/test_utils.py"
+          "destination": "engine/sdk/python/tests/test_utils.py",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/README.md",
           "sha256": "169c78f0e58e2bfb240e52dc81eb5251d86110e277062b65c65c340dc68d249e",
-          "destination": "engine/sdk/typescript/README.md"
+          "destination": "engine/sdk/typescript/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/README_CN.md",
           "sha256": "fe6612f8acaee5cf2be3722acd6708f53acdf7f25c1158a69339296102990cb9",
-          "destination": "engine/sdk/typescript/README_CN.md"
+          "destination": "engine/sdk/typescript/README_CN.md",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/package-lock.json",
           "sha256": "3bb2e2720d8a327bb033c08e8fceab4b49bfd9bf69758ce67f6b42285c586fd7",
-          "destination": "engine/sdk/typescript/package-lock.json"
+          "destination": "engine/sdk/typescript/package-lock.json",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/package.json",
           "sha256": "273796af3339cea62bacd311dfd52612a58a72377a6fa6f8e20fb5340871a8aa",
-          "destination": "engine/sdk/typescript/package.json"
+          "destination": "engine/sdk/typescript/package.json",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/src/client.ts",
           "sha256": "09c6a8d2948e5bdc33b43e5c71d5eef6c76a04d8fd66c4c85f40d213e04a6ec2",
-          "destination": "engine/sdk/typescript/src/client.ts"
+          "destination": "engine/sdk/typescript/src/client.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/src/errors.ts",
           "sha256": "394d6b76ea71e27fb32577293cd5d35bf85a231b7564b1cf9d650cf485bb62b7",
-          "destination": "engine/sdk/typescript/src/errors.ts"
+          "destination": "engine/sdk/typescript/src/errors.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/src/index.ts",
           "sha256": "b00cccfbb7418401bb33bb16599f04ac71367947497221dc43f9d1e9b13d8dac",
-          "destination": "engine/sdk/typescript/src/index.ts"
+          "destination": "engine/sdk/typescript/src/index.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/src/node-files.ts",
           "sha256": "de22aa2126a68112b91b725f7da578592b0ba97ec1f1923259ef8059a4e3f3d9",
-          "destination": "engine/sdk/typescript/src/node-files.ts"
+          "destination": "engine/sdk/typescript/src/node-files.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/src/transport.ts",
           "sha256": "d7e1b83cee5a622e2f771efe9d549a0985380e6cb26d5d1c96b141a32cb1566b",
-          "destination": "engine/sdk/typescript/src/transport.ts"
+          "destination": "engine/sdk/typescript/src/transport.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/src/types.ts",
           "sha256": "74feb068b058d4774ed679219e58110ac0b447a56f8173beb5b4796197357ac8",
-          "destination": "engine/sdk/typescript/src/types.ts"
+          "destination": "engine/sdk/typescript/src/types.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/tests/client.test.ts",
           "sha256": "d8aa22ae4d22ba5688eebd0455585e869735164861df5a3c6fd177d1dcedb64e",
-          "destination": "engine/sdk/typescript/tests/client.test.ts"
+          "destination": "engine/sdk/typescript/tests/client.test.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/tests/node-consumer/index.ts",
           "sha256": "0df4e66938c4fc5b9cbbfd8c7b6b844a3d5bff325a98305c2a53a09b5a8668eb",
-          "destination": "engine/sdk/typescript/tests/node-consumer/index.ts"
+          "destination": "engine/sdk/typescript/tests/node-consumer/index.ts",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/tests/node-consumer/tsconfig.json",
           "sha256": "41c8407ba8690dc368ec0a4b4c20528b373bf27b154cbca8ef04cef2fa4102eb",
-          "destination": "engine/sdk/typescript/tests/node-consumer/tsconfig.json"
+          "destination": "engine/sdk/typescript/tests/node-consumer/tsconfig.json",
+          "disposition": "omitted"
         },
         {
           "path": "sdk/typescript/tsconfig.json",
           "sha256": "74bf4e4decdd219e1f0a8c9264e46302420ed11a42b2ef13d8268ceca8ca0237",
-          "destination": "engine/sdk/typescript/tsconfig.json"
+          "destination": "engine/sdk/typescript/tsconfig.json",
+          "disposition": "omitted"
         },
         {
           "path": "setup.py",
           "sha256": "11557832a46e17005f21913870471b308f3624147a952a1eb954c61f1aba3c05",
           "destination": "engine/setup.py",
-          "integration_sha256": "f84644c03b943a07842b6c8b7464beee92e5319cf860693c59f758e3fdf774dc"
+          "integration_sha256": "07c17922ad2ea69aa7492cf0ebdf864947d9d6df71b91ce09699a162b6196c45"
         },
         {
           "path": "src/CMakeLists.txt",
@@ -21859,80 +22021,95 @@
           "path": "tests/cli/conftest.py",
           "sha256": "359b417dd91354a7293c23db5d4b6e774a56b9cc30df1e049307aff0bfddfcd2",
           "destination": "engine/tests/cli/conftest.py",
-          "integration_sha256": "b1a3e243fd332a25d37e90af014b86e776fee9b0b672c60f161c071a253bc6f7"
+          "integration_sha256": "b1a3e243fd332a25d37e90af014b86e776fee9b0b672c60f161c071a253bc6f7",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/pytest.ini",
           "sha256": "55701c80b27f0862a7d3ecb3bb15affdc7d825d0be7a380ad5f4409b6a92b8a8",
-          "destination": "engine/tests/cli/pytest.ini"
+          "destination": "engine/tests/cli/pytest.ini",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_compatibility.py",
           "sha256": "92f8c69b9aec1ad513e7444ad2bdc154e626d95c6fb172ca3d338ce4f6ae2eef",
-          "destination": "engine/tests/cli/test_cli_compatibility.py"
+          "destination": "engine/tests/cli/test_cli_compatibility.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_content.py",
           "sha256": "699e5e22005cbb864ded3fe7e843c904904b12c8dd817d54d38e8cd1664e5fc9",
-          "destination": "engine/tests/cli/test_cli_content.py"
+          "destination": "engine/tests/cli/test_cli_content.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_filesystem.py",
           "sha256": "cda5059eba62aea605d3abf7e18be02281a05a2c82b948d317521b1a0f5288ad",
-          "destination": "engine/tests/cli/test_cli_filesystem.py"
+          "destination": "engine/tests/cli/test_cli_filesystem.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_observer.py",
           "sha256": "41396a56689ffc2955c8d19307c428970b5c69fee150917eeee621d2f0c6007b",
-          "destination": "engine/tests/cli/test_cli_observer.py"
+          "destination": "engine/tests/cli/test_cli_observer.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_resources.py",
           "sha256": "29cc6f7cfd94e33218c6432ba95a863d46f14a4cdf4fbda1f993802ceba8965b",
-          "destination": "engine/tests/cli/test_cli_resources.py"
+          "destination": "engine/tests/cli/test_cli_resources.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_search.py",
           "sha256": "848f0691a772b3e0d0987376f20faba53b12bb13c173e89f0950350cc384dbf0",
-          "destination": "engine/tests/cli/test_cli_search.py"
+          "destination": "engine/tests/cli/test_cli_search.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_sessions.py",
           "sha256": "b66effbdd7702795b90efecee8a4fd9c0d4883efa2e238436f0251e22b653d00",
-          "destination": "engine/tests/cli/test_cli_sessions.py"
+          "destination": "engine/tests/cli/test_cli_sessions.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_skills.py",
           "sha256": "474731eb7a4779fd6195a978b81197ef6e3a89d081ce87da14fb411fbe8544fa",
-          "destination": "engine/tests/cli/test_cli_skills.py"
+          "destination": "engine/tests/cli/test_cli_skills.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_snapshot.py",
           "sha256": "fc05e0513888217b64d4be61db288e1269fe1146909ad9b6d64c8d1ee48b0a05",
-          "destination": "engine/tests/cli/test_cli_snapshot.py"
+          "destination": "engine/tests/cli/test_cli_snapshot.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_cli_system.py",
           "sha256": "50995267546d67fa32ad0dbaeacb50a31f94c56eca93ee0e9000527a00322895",
           "destination": "engine/tests/cli/test_cli_system.py",
-          "integration_sha256": "831116c6c724bcae8f8b0a8c16258d8b789af51b6510f9fd6945b13958d638b7"
+          "integration_sha256": "831116c6c724bcae8f8b0a8c16258d8b789af51b6510f9fd6945b13958d638b7",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_doctor.py",
           "sha256": "70ffd3d196545102d36a1c0cc299297c2c97c399f5ef36ef35f0cae6aef30c60",
           "destination": "engine/tests/cli/test_doctor.py",
-          "integration_sha256": "f1e613a23a5e8326cbf02369334db95e7762bfa280653ade3b070737c79fefcd"
+          "integration_sha256": "f1e613a23a5e8326cbf02369334db95e7762bfa280653ade3b070737c79fefcd",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_setup_wizard.py",
           "sha256": "e11e60b4b04b1feb723599a90c2ba41c7a462ad7d202ec936c459cca02b692f9",
           "destination": "engine/tests/cli/test_setup_wizard.py",
-          "integration_sha256": "8e734d46ad6c0a3b547d3937efdc34e3ecce13c5c6e8018ff64fddb6a1c618e0"
+          "integration_sha256": "8e734d46ad6c0a3b547d3937efdc34e3ecce13c5c6e8018ff64fddb6a1c618e0",
+          "disposition": "omitted"
         },
         {
           "path": "tests/cli/test_user_identifier.py",
           "sha256": "60f84ed0f98926aba4326fd9dd491d39e3311d2dca92f08fc63142ae414d333a",
-          "destination": "engine/tests/cli/test_user_identifier.py"
+          "destination": "engine/tests/cli/test_user_identifier.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/__init__.py",
@@ -22034,108 +22211,129 @@
         {
           "path": "tests/context_gateway/README.md",
           "sha256": "348ec01effe474ae8d28e2ef3e554dd4d8d351533a2b98b896f235a559192a08",
-          "destination": "engine/tests/context_gateway/README.md"
+          "destination": "engine/tests/context_gateway/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/conftest.py",
           "sha256": "561c395677751e604818654aa6a9ab4a54222ea43958ea22afdbee238440de07",
           "destination": "engine/tests/context_gateway/conftest.py",
-          "integration_sha256": "a79b4035c0bfef9b19d627d0759e39c47c7c38e35cb7b2af3ae3fceb795178d4"
+          "integration_sha256": "a79b4035c0bfef9b19d627d0759e39c47c7c38e35cb7b2af3ae3fceb795178d4",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/fixtures/README.md",
           "sha256": "6e302e68d65c569859f02969b202b83539b606fbbca7aa11e6660b636d14c1f4",
-          "destination": "engine/tests/context_gateway/fixtures/README.md"
+          "destination": "engine/tests/context_gateway/fixtures/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/fixtures/claude-code.json",
           "sha256": "7dcb92e4e2bd079014e7c48570e9ae6c6b707b2fd10467a6a64dd6d0d6602213",
-          "destination": "engine/tests/context_gateway/fixtures/claude-code.json"
+          "destination": "engine/tests/context_gateway/fixtures/claude-code.json",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/fixtures/codex-cli.json",
           "sha256": "6a5f3f2d4f020a54bb8b5d6a50869fb304febee47ff73542e6fe206f9b0a6c65",
-          "destination": "engine/tests/context_gateway/fixtures/codex-cli.json"
+          "destination": "engine/tests/context_gateway/fixtures/codex-cli.json",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/fixtures/openai-python.json",
           "sha256": "8fa8bdc521956e0ea2699eb3812ff374b087f7b4efe82dd5d52fe6854355970c",
-          "destination": "engine/tests/context_gateway/fixtures/openai-python.json"
+          "destination": "engine/tests/context_gateway/fixtures/openai-python.json",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_acceptance.py",
           "sha256": "67b24dfb940797dc257485812741768c09b65180779e1306bbecb342364c0691",
-          "destination": "engine/tests/context_gateway/test_acceptance.py"
+          "destination": "engine/tests/context_gateway/test_acceptance.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_app.py",
           "sha256": "ad896cfbc778e6b889cd38d7ffde2e0551def1d46d54384cc389e15c3e270352",
-          "destination": "engine/tests/context_gateway/test_app.py"
+          "destination": "engine/tests/context_gateway/test_app.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_capture_delivery.py",
           "sha256": "dc0b4f858f9f4195824e3768b416aada83f09f3e156abb3e48c2693de679c18f",
-          "destination": "engine/tests/context_gateway/test_capture_delivery.py"
+          "destination": "engine/tests/context_gateway/test_capture_delivery.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_capture_lifecycle.py",
           "sha256": "741174be461f322291bf22dd1eb359e079a9926692e85e3880b7bb93551093b9",
-          "destination": "engine/tests/context_gateway/test_capture_lifecycle.py"
+          "destination": "engine/tests/context_gateway/test_capture_lifecycle.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_compaction.py",
           "sha256": "4ec58a084d7526dc31ff2ca3c0069ad7e9205e687a6744a4f1dd663ab9caa1c5",
-          "destination": "engine/tests/context_gateway/test_compaction.py"
+          "destination": "engine/tests/context_gateway/test_compaction.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_kernel.py",
           "sha256": "33c94a0aef25d355f7e8a2f52a0593d6f94a0cba287391457e6a2c947d84ac0f",
-          "destination": "engine/tests/context_gateway/test_kernel.py"
+          "destination": "engine/tests/context_gateway/test_kernel.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_native_tools.py",
           "sha256": "b36dbb47a71f88eecee96127624cab84cc6dde6b526f73ee99252f6309b197f1",
-          "destination": "engine/tests/context_gateway/test_native_tools.py"
+          "destination": "engine/tests/context_gateway/test_native_tools.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_profile.py",
           "sha256": "c388a0450db8587d053863fb775cc5108132b94d3892dc5d4f31a3529ea5a73d",
-          "destination": "engine/tests/context_gateway/test_profile.py"
+          "destination": "engine/tests/context_gateway/test_profile.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_reasoning_replay.py",
           "sha256": "38e49ba1b252b09159cd9aeb1824dff6895f68d4db8e1532585de8fa484e8af5",
-          "destination": "engine/tests/context_gateway/test_reasoning_replay.py"
+          "destination": "engine/tests/context_gateway/test_reasoning_replay.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_recall_notice.py",
           "sha256": "4da333579ee207ad44b81ce0a517f9e393e1a8cf7a4fef0fcd5b4bbd2ddc2a50",
-          "destination": "engine/tests/context_gateway/test_recall_notice.py"
+          "destination": "engine/tests/context_gateway/test_recall_notice.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_reply_inheritance.py",
           "sha256": "bbcf5dda4ca508c3663b0a7bc495ac855e00b42f53070a8612736350649033eb",
-          "destination": "engine/tests/context_gateway/test_reply_inheritance.py"
+          "destination": "engine/tests/context_gateway/test_reply_inheritance.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_review_regressions.py",
           "sha256": "cea64376c30fc1a9354e276165dcc1dd9125988e9db0462169ed463b8b4f94b5",
-          "destination": "engine/tests/context_gateway/test_review_regressions.py"
+          "destination": "engine/tests/context_gateway/test_review_regressions.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_storage_ports.py",
           "sha256": "87ad26474d088433b705e2f6a681e44a8a152c3e0409dd70fe9c6d53f3aa12f6",
-          "destination": "engine/tests/context_gateway/test_storage_ports.py"
+          "destination": "engine/tests/context_gateway/test_storage_ports.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_tools.py",
           "sha256": "ce16e5a4571af6b2ff5d37e6c1480f3eaf0110e6d4202a0b3e1a8fb7fc11a3e5",
-          "destination": "engine/tests/context_gateway/test_tools.py"
+          "destination": "engine/tests/context_gateway/test_tools.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/context_gateway/test_windows.py",
           "sha256": "801e8d16ed19fa7f589bfde3a0f34efd1ec18433a789c4ee5eba7d13ec080400",
-          "destination": "engine/tests/context_gateway/test_windows.py"
+          "destination": "engine/tests/context_gateway/test_windows.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/debug_trace.py",
@@ -27320,7 +27518,7 @@
           "path": "uv.lock",
           "sha256": "e9a11247250cbd291bb55345ebffd24d3049155cfc4c43041ebab73243da03ea",
           "destination": "engine/uv.lock",
-          "integration_sha256": "397968e289f1777f58612d989e9cf43c395ac5c4220e078fc63a262f69b08470"
+          "integration_sha256": "eb95b2a805fbb796e0af23c3ee3b42a6474cdeb5b5148279eb2be28e2617363e"
         },
         {
           "path": "web-studio/.cta.json",
@@ -32559,5 +32757,201 @@
       ],
       "description": "Adapt standby drain/BGE lifecycle and extracted Debian package validation to managed OpenViking; do not import legacy GraphStore, container publishing or release versions."
     }
-  ]
+  ],
+  "peripheral_pr1_removal": {
+    "deleted_files": [
+      "engine/context_gateway/__init__.py",
+      "engine/context_gateway/app.py",
+      "engine/context_gateway/archives.py",
+      "engine/context_gateway/blocks.py",
+      "engine/context_gateway/cache.py",
+      "engine/context_gateway/capture.py",
+      "engine/context_gateway/capture_store.py",
+      "engine/context_gateway/cli.py",
+      "engine/context_gateway/client-rules.json",
+      "engine/context_gateway/client.py",
+      "engine/context_gateway/compaction.py",
+      "engine/context_gateway/config.py",
+      "engine/context_gateway/kernel.py",
+      "engine/context_gateway/models.py",
+      "engine/context_gateway/notices.py",
+      "engine/context_gateway/profile.py",
+      "engine/context_gateway/protocols.py",
+      "engine/context_gateway/proxy.py",
+      "engine/context_gateway/records.py",
+      "engine/context_gateway/replay_store.py",
+      "engine/context_gateway/state_store.py",
+      "engine/context_gateway/storage.py",
+      "engine/context_gateway/tool_catalog.py",
+      "engine/context_gateway/tool_executor.py",
+      "engine/context_gateway/tool_loop.py",
+      "engine/context_gateway/tool_protocols/__init__.py",
+      "engine/context_gateway/tool_protocols/anthropic.py",
+      "engine/context_gateway/tool_protocols/chat.py",
+      "engine/context_gateway/tool_protocols/common.py",
+      "engine/context_gateway/tool_protocols/responses.py",
+      "engine/context_gateway/vendors.py",
+      "engine/context_gateway/windows.py",
+      "engine/crates/ov_cli/Cargo.toml",
+      "engine/crates/ov_cli/README.md",
+      "engine/crates/ov_cli/README_CN.md",
+      "engine/crates/ov_cli/build.rs",
+      "engine/crates/ov_cli/install.sh",
+      "engine/crates/ov_cli/src/base_client.rs",
+      "engine/crates/ov_cli/src/cli_arg_scan.rs",
+      "engine/crates/ov_cli/src/client.rs",
+      "engine/crates/ov_cli/src/commands/acl.rs",
+      "engine/crates/ov_cli/src/commands/admin.rs",
+      "engine/crates/ov_cli/src/commands/compile.rs",
+      "engine/crates/ov_cli/src/commands/content.rs",
+      "engine/crates/ov_cli/src/commands/crypto.rs",
+      "engine/crates/ov_cli/src/commands/filesystem.rs",
+      "engine/crates/ov_cli/src/commands/mod.rs",
+      "engine/crates/ov_cli/src/commands/observer.rs",
+      "engine/crates/ov_cli/src/commands/pack.rs",
+      "engine/crates/ov_cli/src/commands/privacy.rs",
+      "engine/crates/ov_cli/src/commands/render_utils.rs",
+      "engine/crates/ov_cli/src/commands/resources.rs",
+      "engine/crates/ov_cli/src/commands/search.rs",
+      "engine/crates/ov_cli/src/commands/session.rs",
+      "engine/crates/ov_cli/src/commands/skills.rs",
+      "engine/crates/ov_cli/src/commands/snapshot.rs",
+      "engine/crates/ov_cli/src/commands/system.rs",
+      "engine/crates/ov_cli/src/commands/task.rs",
+      "engine/crates/ov_cli/src/commands/watch.rs",
+      "engine/crates/ov_cli/src/config.rs",
+      "engine/crates/ov_cli/src/config_agent.rs",
+      "engine/crates/ov_cli/src/config_command_ui.rs",
+      "engine/crates/ov_cli/src/config_wizard/mod.rs",
+      "engine/crates/ov_cli/src/config_wizard/store.rs",
+      "engine/crates/ov_cli/src/config_wizard/wizard.rs",
+      "engine/crates/ov_cli/src/error.rs",
+      "engine/crates/ov_cli/src/error_ui.rs",
+      "engine/crates/ov_cli/src/handlers.rs",
+      "engine/crates/ov_cli/src/health_ui.rs",
+      "engine/crates/ov_cli/src/help_ui.rs",
+      "engine/crates/ov_cli/src/i18n.rs",
+      "engine/crates/ov_cli/src/main.rs",
+      "engine/crates/ov_cli/src/openviking_assets.rs",
+      "engine/crates/ov_cli/src/output.rs",
+      "engine/crates/ov_cli/src/status_ui.rs",
+      "engine/crates/ov_cli/src/terminal_ui.rs",
+      "engine/crates/ov_cli/src/theme.rs",
+      "engine/crates/ov_cli/src/tui/app.rs",
+      "engine/crates/ov_cli/src/tui/event.rs",
+      "engine/crates/ov_cli/src/tui/image_preview.rs",
+      "engine/crates/ov_cli/src/tui/mod.rs",
+      "engine/crates/ov_cli/src/tui/tree.rs",
+      "engine/crates/ov_cli/src/tui/ui.rs",
+      "engine/crates/ov_cli/src/utils.rs",
+      "engine/crates/ov_cli/test_ov.sh",
+      "engine/crates/ov_cli/tests/config_override.rs",
+      "engine/openviking/server/routers/context_gateway.py",
+      "engine/openviking/service/context_gateway_deletion.py",
+      "engine/openviking_cli/rust_cli.py",
+      "engine/openviking_cli/utils/config/context_gateway_config.py",
+      "engine/scripts/context_gateway_acceptance.py",
+      "engine/scripts/context_gateway_benchmark.py",
+      "engine/scripts/context_gateway_profile.py",
+      "engine/sdk/go/README.md",
+      "engine/sdk/go/README_CN.md",
+      "engine/sdk/go/acl.go",
+      "engine/sdk/go/admin.go",
+      "engine/sdk/go/agent_evolution.go",
+      "engine/sdk/go/client.go",
+      "engine/sdk/go/client_test.go",
+      "engine/sdk/go/compile.go",
+      "engine/sdk/go/errors.go",
+      "engine/sdk/go/examples/basic_usage/main.go",
+      "engine/sdk/go/filesystem.go",
+      "engine/sdk/go/go.mod",
+      "engine/sdk/go/helpers.go",
+      "engine/sdk/go/openviking_assets.go",
+      "engine/sdk/go/pack.go",
+      "engine/sdk/go/resources.go",
+      "engine/sdk/go/retrieval.go",
+      "engine/sdk/go/sessions.go",
+      "engine/sdk/go/skills.go",
+      "engine/sdk/go/system.go",
+      "engine/sdk/go/transport.go",
+      "engine/sdk/go/types.go",
+      "engine/sdk/go/upload.go",
+      "engine/sdk/go/watches.go",
+      "engine/sdk/python/README.md",
+      "engine/sdk/python/README_CN.md",
+      "engine/sdk/python/openviking_sdk/__init__.py",
+      "engine/sdk/python/openviking_sdk/_utils.py",
+      "engine/sdk/python/openviking_sdk/actor_peer.py",
+      "engine/sdk/python/openviking_sdk/client.py",
+      "engine/sdk/python/openviking_sdk/config.py",
+      "engine/sdk/python/openviking_sdk/errors.py",
+      "engine/sdk/python/openviking_sdk/message.py",
+      "engine/sdk/python/openviking_sdk/options.py",
+      "engine/sdk/python/openviking_sdk/uploads.py",
+      "engine/sdk/python/pyproject.toml",
+      "engine/sdk/python/tests/conftest.py",
+      "engine/sdk/python/tests/test_actor_peer.py",
+      "engine/sdk/python/tests/test_async_client_behaviors.py",
+      "engine/sdk/python/tests/test_client_config.py",
+      "engine/sdk/python/tests/test_error_mapping.py",
+      "engine/sdk/python/tests/test_ldap_auth.py",
+      "engine/sdk/python/tests/test_legacy_shims.py",
+      "engine/sdk/python/tests/test_main_package_exports.py",
+      "engine/sdk/python/tests/test_ovcli_config_compat.py",
+      "engine/sdk/python/tests/test_packaging_imports.py",
+      "engine/sdk/python/tests/test_uploads.py",
+      "engine/sdk/python/tests/test_utils.py",
+      "engine/sdk/typescript/README.md",
+      "engine/sdk/typescript/README_CN.md",
+      "engine/sdk/typescript/package-lock.json",
+      "engine/sdk/typescript/package.json",
+      "engine/sdk/typescript/src/client.ts",
+      "engine/sdk/typescript/src/errors.ts",
+      "engine/sdk/typescript/src/index.ts",
+      "engine/sdk/typescript/src/node-files.ts",
+      "engine/sdk/typescript/src/transport.ts",
+      "engine/sdk/typescript/src/types.ts",
+      "engine/sdk/typescript/tests/client.test.ts",
+      "engine/sdk/typescript/tests/node-consumer/index.ts",
+      "engine/sdk/typescript/tests/node-consumer/tsconfig.json",
+      "engine/sdk/typescript/tsconfig.json",
+      "engine/tests/cli/conftest.py",
+      "engine/tests/cli/pytest.ini",
+      "engine/tests/cli/test_cli_compatibility.py",
+      "engine/tests/cli/test_cli_content.py",
+      "engine/tests/cli/test_cli_filesystem.py",
+      "engine/tests/cli/test_cli_observer.py",
+      "engine/tests/cli/test_cli_resources.py",
+      "engine/tests/cli/test_cli_search.py",
+      "engine/tests/cli/test_cli_sessions.py",
+      "engine/tests/cli/test_cli_skills.py",
+      "engine/tests/cli/test_cli_snapshot.py",
+      "engine/tests/cli/test_cli_system.py",
+      "engine/tests/cli/test_doctor.py",
+      "engine/tests/cli/test_setup_wizard.py",
+      "engine/tests/cli/test_user_identifier.py",
+      "engine/tests/context_gateway/README.md",
+      "engine/tests/context_gateway/conftest.py",
+      "engine/tests/context_gateway/fixtures/README.md",
+      "engine/tests/context_gateway/fixtures/claude-code.json",
+      "engine/tests/context_gateway/fixtures/codex-cli.json",
+      "engine/tests/context_gateway/fixtures/openai-python.json",
+      "engine/tests/context_gateway/test_acceptance.py",
+      "engine/tests/context_gateway/test_app.py",
+      "engine/tests/context_gateway/test_capture_delivery.py",
+      "engine/tests/context_gateway/test_capture_lifecycle.py",
+      "engine/tests/context_gateway/test_compaction.py",
+      "engine/tests/context_gateway/test_kernel.py",
+      "engine/tests/context_gateway/test_native_tools.py",
+      "engine/tests/context_gateway/test_profile.py",
+      "engine/tests/context_gateway/test_reasoning_replay.py",
+      "engine/tests/context_gateway/test_recall_notice.py",
+      "engine/tests/context_gateway/test_reply_inheritance.py",
+      "engine/tests/context_gateway/test_review_regressions.py",
+      "engine/tests/context_gateway/test_storage_ports.py",
+      "engine/tests/context_gateway/test_tools.py",
+      "engine/tests/context_gateway/test_windows.py",
+      "service/frontmatter.js"
+    ]
+  }
 }

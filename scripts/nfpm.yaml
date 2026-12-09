@@ -120,8 +120,6 @@ contents:
     dst: /opt/violoop-mem-ov/embedder.js
   - src: ./service/config.js
     dst: /opt/violoop-mem-ov/config.js
-  - src: ./service/frontmatter.js
-    dst: /opt/violoop-mem-ov/frontmatter.js
   - src: ./build/package.json
     dst: /opt/violoop-mem-ov/package.json
   - src: ./build/package-lock.json

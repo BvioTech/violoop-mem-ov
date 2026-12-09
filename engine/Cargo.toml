@@ -1,6 +1,5 @@
 [workspace]
 members = [
-    "crates/ov_cli",
     "crates/ragfs",
     "crates/ragfs-python",
 ]

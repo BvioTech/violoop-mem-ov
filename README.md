@@ -1,6 +1,6 @@
 # VioLoop Memory + OpenViking
 
-一个仓库、一个 Memory 服务：Node.js 提供 Device/PC 兼容接口、模型网关、迁移及图谱索引，自动管理本仓库的 Python OpenViking 子进程。OpenViking 保留原有 C++ 向量引擎、Rust RAGFS 和 CLI 源码。
+一个仓库、一个 Memory 服务：Node.js 提供 Device/PC 兼容接口、模型网关、迁移及图谱索引，自动管理本仓库的 Python OpenViking 子进程。OpenViking 保留原有 C++ 向量引擎和 Rust RAGFS 源码。
 
 ## 目录
 
