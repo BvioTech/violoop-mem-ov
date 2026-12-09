@@ -3,7 +3,6 @@
 
 """Global test fixtures"""
 
-import asyncio
 import gc
 import os
 from pathlib import Path
@@ -27,77 +26,6 @@ from tests.utils.mock_agfs import MockLocalAGFS
 os.environ.setdefault("TOKIO_WORKER_THREADS", "2")
 
 
-# ── Workaround: local .so may lack AGFS_Grep symbol (new in latest source) ──
-def _patch_agfs_grep_if_missing():
-    """Wrap _setup_functions to catch missing AGFS_Grep and skip its binding."""
-    try:
-        from openviking.pyagfs.binding_client import BindingLib
-
-        _orig_setup = BindingLib._setup_functions
-
-        def _safe_setup(self):
-            try:
-                _orig_setup(self)
-            except AttributeError as e:
-                if "AGFS_Grep" not in str(e):
-                    raise
-                # Re-implement _setup_functions but skip AGFS_Grep lines.
-                # We do this by temporarily removing the Grep lines from the
-                # source, but since we can't edit .so, we monkey-patch the lib
-                # object's __getattr__ to not fail on AGFS_Grep.
-                import ctypes
-
-                class _GrepStub:
-                    """Fake ctypes function descriptor for AGFS_Grep."""
-
-                    argtypes = [
-                        ctypes.c_int64,
-                        ctypes.c_char_p,
-                        ctypes.c_char_p,
-                        ctypes.c_int,
-                        ctypes.c_int,
-                        ctypes.c_int,
-                        ctypes.c_int,
-                    ]
-                    restype = ctypes.c_char_p
-
-                    def __call__(self, *args):
-                        return b'{"error":"AGFS_Grep not available in this .so version"}'
-
-                # Patch at the CDLL instance level by overriding __getattr__
-                orig_class = type(self.lib)
-                orig_getattr = orig_class.__getattr__
-
-                def patched_getattr(cdll_self, name):
-                    if name == "AGFS_Grep":
-                        return _GrepStub()
-                    return orig_getattr(cdll_self, name)
-
-                orig_class.__getattr__ = patched_getattr
-                try:
-                    _orig_setup(self)
-                finally:
-                    orig_class.__getattr__ = orig_getattr
-
-        BindingLib._setup_functions = _safe_setup
-    except Exception:
-        pass
-
-
-_patch_agfs_grep_if_missing()
-
-# Test data root directory
-PROJECT_ROOT = Path(__file__).parent.parent
-
-
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create session-level event loop"""
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
-
-
 @pytest.fixture(scope="function")
 def temp_dir(tmp_path: Path) -> Generator[Path, None, None]:
     """Keep concurrent test runs from deleting each other's vector stores."""
@@ -112,25 +40,6 @@ def test_data_dir(temp_dir: Path) -> Path:
     return data_dir
 
 
-@pytest.fixture
-def vector_backend_factory():
-    """Construct local storage with an explicit account configuration boundary."""
-    from types import SimpleNamespace
-    from unittest.mock import AsyncMock
-
-    from openviking.storage.viking_vector_index_backend import VikingVectorIndexBackend
-
-    def create(config):
-        backend = VikingVectorIndexBackend(config)
-        settings = SimpleNamespace(vectordb=config, dedicated_vectordb=False)
-        backend.set_vector_config_resolver(
-            SimpleNamespace(resolve=AsyncMock(return_value=settings))
-        )
-        return backend
-
-    return create
-
-
 # ============ Service Fixtures ============
 
 
@@ -138,6 +47,7 @@ def vector_backend_factory():
 async def service(
     test_data_dir: Path,
     monkeypatch,
+    collect_closed_native_test_resources,
 ) -> AsyncGenerator[OpenVikingService, None]:
     """Create an initialized service for domain-level tests."""
 
@@ -166,6 +76,11 @@ async def service(
                 "workspace": str(test_data_dir),
                 "agfs": {"backend": "local"},
                 "vectordb": {"backend": "local"},
+            },
+            # Single consumers can wake immediately on shutdown of the mock queues.
+            "queue_workers": {
+                "session_commit": {"max_concurrent": 1},
+                "external_task": {"max_concurrent": 1},
             },
             "embedding": {
                 "dense": {
@@ -206,27 +121,7 @@ def working_memory_policy():
 
 
 @pytest.fixture
-def agfs_client(tmp_path):
-    """Real, isolated binding for tests of native filesystem semantics."""
-    from openviking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
-    from openviking_cli.utils.config import AGFSConfig
-
-    client = create_agfs_client(
-        RagfsBindingConfig(agfs=AGFSConfig(path=str(tmp_path / "agfs"), backend="local"))
-    )
-    try:
-        yield client
-    finally:
-        client.close()
-
-
-@pytest.fixture(autouse=True)
 def collect_closed_native_test_resources():
-    """Release cycles owning closed Rust runtimes between isolated test cases.
-
-    Closing RAGFS stops mounted services; its Tokio runtime lives until the
-    Python wrapper is collected. Thousands of short-lived test services must
-    not retain those runtimes until Python's allocation threshold is reached.
-    """
+    """Release cycles holding closed native runtimes after their fixtures finish."""
     yield
     gc.collect()

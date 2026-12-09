@@ -7,10 +7,10 @@ import asyncio
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from test_fakes import fake_request_context
 
 from openviking.message import Message, TextPart
 from openviking.session.memory.dataclass import StoredLink
@@ -110,7 +110,9 @@ def _policy_set(*, version: int = 1, viking_fs: DummyVikingFS | None = None) -> 
             )
         ],
         viking_fs=viking_fs or DummyVikingFS(),
-        request_context=fake_request_context(),
+        request_context=SimpleNamespace(
+            account_id="default", user=SimpleNamespace(account_id="default", user_id="u")
+        ),
     )
 
 

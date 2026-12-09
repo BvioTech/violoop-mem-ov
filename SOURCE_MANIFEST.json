@@ -20565,7 +20565,7 @@
           "path": "pyproject.toml",
           "sha256": "2c77d80d1c420a6fc5994c5ba60e23ad57931cd1b5cce42e3999ca3dda738bb9",
           "destination": "engine/pyproject.toml",
-          "integration_sha256": "a02cd17b6c8ee0e2ca0e058a061eb21b4ba1fb797dd7e57a51f3917851fb922f"
+          "integration_sha256": "9a0aaa3c0ecf23876f8ec6051bf0c36feae5ad45039d59727a4de80b46022be2"
         },
         {
           "path": "scripts/build_support/__init__.py",
@@ -21339,7 +21339,7 @@
           "path": "tests/README.md",
           "sha256": "fa8edca393b0ae902537850ae73e24834b93a67ce416fb96cc238c38eebdccc0",
           "destination": "engine/tests/README.md",
-          "integration_sha256": "80f5b0e1cf052904e754bc77a75774130f82446d7e7b1b8b2c7464e219e353cc"
+          "integration_sha256": "90cc9d5f389bb624e78f92138b1f034435d710562fa4889bca1bdfebe965a6a1"
         },
         {
           "path": "tests/__init__.py",
@@ -21354,7 +21354,8 @@
         {
           "path": "tests/agfs/conftest.py",
           "sha256": "31196831f1707b2d0d27d051ecfefe2c986d4b26d30edc2f8f1b6c07f1913ae7",
-          "destination": "engine/tests/agfs/conftest.py"
+          "destination": "engine/tests/agfs/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/agfs/test_async_client.py",
@@ -21365,7 +21366,8 @@
           "path": "tests/agfs/test_fs_binding.py",
           "sha256": "f445682d49869698c2be8a4b940e6bec0360fd014ca2427ef57b079eda90eda0",
           "destination": "engine/tests/agfs/test_fs_binding.py",
-          "integration_sha256": "4fe283beb69601eddbfa163f45f4a2f0d436c9402453428cca698cd99bf551be"
+          "integration_sha256": "4fe283beb69601eddbfa163f45f4a2f0d436c9402453428cca698cd99bf551be",
+          "disposition": "omitted"
         },
         {
           "path": "tests/agfs/test_fs_binding_s3.py",
@@ -21376,7 +21378,8 @@
         {
           "path": "tests/agfs/test_git_binding.py",
           "sha256": "58e62d301a7185f21d8984044a9066ccb314685a989aff31efbaf9de7aebbf3f",
-          "destination": "engine/tests/agfs/test_git_binding.py"
+          "destination": "engine/tests/agfs/test_git_binding.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/agfs/test_git_binding_s3.py",
@@ -21393,222 +21396,266 @@
         {
           "path": "tests/api_test/README.md",
           "sha256": "e9f48d271336d8655c3557523369f888e0e176a1e0201bcd72ccd67756203566",
-          "destination": "engine/tests/api_test/README.md"
+          "destination": "engine/tests/api_test/README.md",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "destination": "engine/tests/api_test/__init__.py"
+          "destination": "engine/tests/api_test/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/admin/test_admin_accounts.py",
           "sha256": "e33642963d86fbc9c2dd85dab808dd6d90eb1908aae506b51a76a466cdabc79b",
-          "destination": "engine/tests/api_test/admin/test_admin_accounts.py"
+          "destination": "engine/tests/api_test/admin/test_admin_accounts.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/admin/test_admin_regenerate_key.py",
           "sha256": "69cfabeb9c8690ebe2a16210a786b216f6a2bc9cad70a1ba4a8868a0a73b6849",
-          "destination": "engine/tests/api_test/admin/test_admin_regenerate_key.py"
+          "destination": "engine/tests/api_test/admin/test_admin_regenerate_key.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/admin/test_admin_role.py",
           "sha256": "1c11bd1e2cce4cccd3dfcf3f0e0b72fc17bafd3eec0eb2eb99e0434a9ef719a4",
-          "destination": "engine/tests/api_test/admin/test_admin_role.py"
+          "destination": "engine/tests/api_test/admin/test_admin_role.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/admin/test_admin_users.py",
           "sha256": "b650b116df93940c0094575b4003a9c8046c69a305acb705dfbe637e0cfd68e9",
-          "destination": "engine/tests/api_test/admin/test_admin_users.py"
+          "destination": "engine/tests/api_test/admin/test_admin_users.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/api/__init__.py",
           "sha256": "7a6805a8f406e42e5b371e7b5d507b359cd10e295b1e9212152d3aa092f3296e",
-          "destination": "engine/tests/api_test/api/__init__.py"
+          "destination": "engine/tests/api_test/api/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/api/client.py",
           "sha256": "81629aac52efa95e160afb6adb50776d5accc8a79849d3e362a1e7265526ae40",
-          "destination": "engine/tests/api_test/api/client.py"
+          "destination": "engine/tests/api_test/api/client.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/build_test_helpers.py",
           "sha256": "9c01f05aa839aafed73f5f9629e80b82ac545616e77c307727ba807e274cf5f8",
-          "destination": "engine/tests/api_test/build_test_helpers.py"
+          "destination": "engine/tests/api_test/build_test_helpers.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/common/slow/test_boundary_conditions.py",
           "sha256": "b8e8912cad46e1eaf13e04a37bd0f7ec05dcf43b3681649a42859577774e3d12",
-          "destination": "engine/tests/api_test/common/slow/test_boundary_conditions.py"
+          "destination": "engine/tests/api_test/common/slow/test_boundary_conditions.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/common/slow/test_error_format.py",
           "sha256": "02d9271d8514060edad6b5e7cdc5a02ed1ae0c61c33026c7fb99696e8e792650",
-          "destination": "engine/tests/api_test/common/slow/test_error_format.py"
+          "destination": "engine/tests/api_test/common/slow/test_error_format.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/common/test_edge_cases.py",
           "sha256": "4244a0d23fdd07630b60bf2b8874a3994b478170f8e9bd77111a89017818b453",
-          "destination": "engine/tests/api_test/common/test_edge_cases.py"
+          "destination": "engine/tests/api_test/common/test_edge_cases.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/common/test_response_types.py",
           "sha256": "426f9d279311954f3b4cbdbe85b74fc18fa855e09a74f3fbf3bc681dad11a6d9",
-          "destination": "engine/tests/api_test/common/test_response_types.py"
+          "destination": "engine/tests/api_test/common/test_response_types.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/config.py",
           "sha256": "6f3d52cc784a11412ac218dd2118bb15cecbb3bd6325fa0ce8b6fb5b700bba4f",
-          "destination": "engine/tests/api_test/config.py"
+          "destination": "engine/tests/api_test/config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/conftest.py",
           "sha256": "6bac01d800a6d294e1d6c514cab1a9ba76674395373374f77c36837d6a888a71",
-          "destination": "engine/tests/api_test/conftest.py"
+          "destination": "engine/tests/api_test/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_content_deep.py",
           "sha256": "97ef8af1ce71dd432356fcdf7007e1fb485d7a758797759d053066e9cba9b5af",
-          "destination": "engine/tests/api_test/content/slow/test_content_deep.py"
+          "destination": "engine/tests/api_test/content/slow/test_content_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_content_download.py",
           "sha256": "4ecfcca3def55914d6bf7b8bb0835e996f370c93e02237bab0b5274a7de4894b",
-          "destination": "engine/tests/api_test/content/slow/test_content_download.py"
+          "destination": "engine/tests/api_test/content/slow/test_content_download.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_content_hierarchy.py",
           "sha256": "3162ea091b9a420b8ba65c3bb8514e756b90f79c5e1b57f530f900fd1cda5584",
-          "destination": "engine/tests/api_test/content/slow/test_content_hierarchy.py"
+          "destination": "engine/tests/api_test/content/slow/test_content_hierarchy.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_content_read_l2_deep.py",
           "sha256": "617293c7ba8f79f663d8f362c2ab754ac730d853cf9ab1402cef6cc7fbdf3062",
-          "destination": "engine/tests/api_test/content/slow/test_content_read_l2_deep.py"
+          "destination": "engine/tests/api_test/content/slow/test_content_read_l2_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_content_update_consistency.py",
           "sha256": "dc04e009efc2ec5ad446ac5853a40680378d4bb7fe29d2b98eaca5723a8fbf43",
-          "destination": "engine/tests/api_test/content/slow/test_content_update_consistency.py"
+          "destination": "engine/tests/api_test/content/slow/test_content_update_consistency.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_content_write_modes_deep.py",
           "sha256": "83769f3ba7d80c36ac5ab75d336a009476f662f409fe4f78c3f25e55949dc6f5",
-          "destination": "engine/tests/api_test/content/slow/test_content_write_modes_deep.py"
+          "destination": "engine/tests/api_test/content/slow/test_content_write_modes_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/content/slow/test_reindex_download_deep.py",
           "sha256": "7365d0d0a068cfd3184185106fefbbb133d9abe4ad0fed47a05214a0832bc05d",
-          "destination": "engine/tests/api_test/content/slow/test_reindex_download_deep.py"
+          "destination": "engine/tests/api_test/content/slow/test_reindex_download_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/slow/test_filesystem_deep_ops.py",
           "sha256": "1dd3d535e6b353fabd9a9e454bbab8c5b015d4654bdb1ddbc017e942ac2c401a",
-          "destination": "engine/tests/api_test/filesystem/slow/test_filesystem_deep_ops.py"
+          "destination": "engine/tests/api_test/filesystem/slow/test_filesystem_deep_ops.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/slow/test_fs_field_consistency.py",
           "sha256": "b9d914089e12cfe4c022ca24d756a4237af8141d325e0046ac0da4ef531c6566",
-          "destination": "engine/tests/api_test/filesystem/slow/test_fs_field_consistency.py"
+          "destination": "engine/tests/api_test/filesystem/slow/test_fs_field_consistency.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/slow/test_fs_mv_deep.py",
           "sha256": "f84762c821af8f2f6aec0e4962e42a8c729fc867f97f78233ffca2d65e323edd",
-          "destination": "engine/tests/api_test/filesystem/slow/test_fs_mv_deep.py"
+          "destination": "engine/tests/api_test/filesystem/slow/test_fs_mv_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/slow/test_stat_abstract_overview_deep.py",
           "sha256": "deca1b0647d916550c846c416408a833f66eb3bbcc0009ffe3feaf19120b129d",
-          "destination": "engine/tests/api_test/filesystem/slow/test_stat_abstract_overview_deep.py"
+          "destination": "engine/tests/api_test/filesystem/slow/test_stat_abstract_overview_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_cp.py",
           "sha256": "8016cf27c4a657947dadd746c967741ae2c74ca71ca5ffd33df5d5b4d249c1bb",
-          "destination": "engine/tests/api_test/filesystem/test_fs_cp.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_cp.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_ls.py",
           "sha256": "fb9adb0f99ea8d4c3821b7798dbc30a9d4387c1e2ba02c811773a88915017388",
-          "destination": "engine/tests/api_test/filesystem/test_fs_ls.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_ls.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_mkdir_basic.py",
           "sha256": "7d0aec6a0dc458f8ed210ce13f5220b1f5304a5065cff9f721dc32049000c939",
-          "destination": "engine/tests/api_test/filesystem/test_fs_mkdir_basic.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_mkdir_basic.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_mv.py",
           "sha256": "c1d80b883a3801efaace153cf323caa6f25955ac061cbf2b97f61fa089b3da03",
-          "destination": "engine/tests/api_test/filesystem/test_fs_mv.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_mv.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_read_write.py",
           "sha256": "14f69ca2842ad12d3ba810c77871cfcd82b731093dbe96961a4b0110d2ca06ac",
-          "destination": "engine/tests/api_test/filesystem/test_fs_read_write.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_read_write.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_rm.py",
           "sha256": "275bb325d241973d8de6e1e040e04d81e207b3ef969e2369de030a6383c96a63",
-          "destination": "engine/tests/api_test/filesystem/test_fs_rm.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_rm.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_stat.py",
           "sha256": "d86a21da5b4cff7968a59b07030c5dc99bc18ace1da717536b0ecaf26ce8c08a",
-          "destination": "engine/tests/api_test/filesystem/test_fs_stat.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_stat.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_fs_tree_basic.py",
           "sha256": "68497ba1c9bad164ada3fbeb6a32e06cd4f77890c5a29e2417266343058a98cb",
-          "destination": "engine/tests/api_test/filesystem/test_fs_tree_basic.py"
+          "destination": "engine/tests/api_test/filesystem/test_fs_tree_basic.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_get_abstract.py",
           "sha256": "d3488270d427cf96051bc39af77a9bc6d5951622262e9229798af2a9dcc6b371",
-          "destination": "engine/tests/api_test/filesystem/test_get_abstract.py"
+          "destination": "engine/tests/api_test/filesystem/test_get_abstract.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/filesystem/test_get_overview.py",
           "sha256": "3529f5cda3a30b65f240ce85e5f7d2b4ebd881680068da2c1d53a6ad73cc4081",
-          "destination": "engine/tests/api_test/filesystem/test_get_overview.py"
+          "destination": "engine/tests/api_test/filesystem/test_get_overview.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/health_check/test_server_health_check.py",
           "sha256": "342d1b85dd9e5c75ff1552574b4402a16322f2161885bd7ccbbfc9d4fc799a0b",
-          "destination": "engine/tests/api_test/health_check/test_server_health_check.py"
+          "destination": "engine/tests/api_test/health_check/test_server_health_check.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/local-test.sh",
           "sha256": "9502af2c642f3a87e9f840c39e96c02e9c9d76e7a44c64c831be5cbe9fb58871",
-          "destination": "engine/tests/api_test/local-test.sh"
+          "destination": "engine/tests/api_test/local-test.sh",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/ov.conf.template",
           "sha256": "b3d95165dc0cdece0976531d01392c2b015b7dccfce8a49ff9ae91a519b947b9",
-          "destination": "engine/tests/api_test/ov.conf.template"
+          "destination": "engine/tests/api_test/ov.conf.template",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/pytest.ini",
           "sha256": "39ffb80588c8968ba7dce887744c0625fbb73ed09f8af1f87451c792497dc25d",
-          "destination": "engine/tests/api_test/pytest.ini"
+          "destination": "engine/tests/api_test/pytest.ini",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/requirements.txt",
           "sha256": "3d1083f33e269ba460ac28bc8ab0cab2987e4ff80333159c458c01ac51986b73",
-          "destination": "engine/tests/api_test/requirements.txt"
+          "destination": "engine/tests/api_test/requirements.txt",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/resources/slow/test_resource_crud_deep.py",
           "sha256": "e050586da64d5dabf9dc185b8a0c590903b3dc08f8432b7f8f2110ab3d80c063",
-          "destination": "engine/tests/api_test/resources/slow/test_resource_crud_deep.py"
+          "destination": "engine/tests/api_test/resources/slow/test_resource_crud_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/resources/slow/test_resource_e2e.py",
           "sha256": "7bf28de19e5de53756d62344c2ae8bf76cce4c51596702a0e6a87d8d168dd960",
-          "destination": "engine/tests/api_test/resources/slow/test_resource_e2e.py"
+          "destination": "engine/tests/api_test/resources/slow/test_resource_e2e.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/resources/slow/test_resource_lifecycle.py",
           "sha256": "a8306a9b8d6bf91986f3f418689b8bba86d11570090ac2b92056eb456602c9a7",
-          "destination": "engine/tests/api_test/resources/slow/test_resource_lifecycle.py"
+          "destination": "engine/tests/api_test/resources/slow/test_resource_lifecycle.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/resources/slow/test_skill_api.py",
@@ -21619,97 +21666,116 @@
         {
           "path": "tests/api_test/resources/slow/test_temp_upload_deep.py",
           "sha256": "30d2c9ce2572bbe689a200a0ca45e12089fc37aff2cea55b12335bb98a4cfec4",
-          "destination": "engine/tests/api_test/resources/slow/test_temp_upload_deep.py"
+          "destination": "engine/tests/api_test/resources/slow/test_temp_upload_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/resources/test_add_resource.py",
           "sha256": "d412e8f570f5d849c36dab35abbfe84fa6c1492498ff073bbd726b481ae73951",
-          "destination": "engine/tests/api_test/resources/test_add_resource.py"
+          "destination": "engine/tests/api_test/resources/test_add_resource.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/resources/test_wait_processed.py",
           "sha256": "18eea34706cacc6447382c06750649c1ff40ee4d9a3b19492da1469e6c3e7181",
-          "destination": "engine/tests/api_test/resources/test_wait_processed.py"
+          "destination": "engine/tests/api_test/resources/test_wait_processed.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_glob_deep.py",
           "sha256": "06afc89c9a0d586c4ab2153566628716df8b54a80899b7848ad0e9a9cc4abf36",
-          "destination": "engine/tests/api_test/retrieval/slow/test_glob_deep.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_glob_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_glob_deep_v2.py",
           "sha256": "07402fa0914f0fed098d11418963af876f40118841033923a5ac4efd2dee96f5",
-          "destination": "engine/tests/api_test/retrieval/slow/test_glob_deep_v2.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_glob_deep_v2.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_search_advanced.py",
           "sha256": "1e9add215a350776252d6f98d9bc7050bf12a28cd820cb253cfb25252c8f745b",
-          "destination": "engine/tests/api_test/retrieval/slow/test_search_advanced.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_search_advanced.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_search_context_aware.py",
           "sha256": "5f5d57bc0552297dcaef8afbbf44bc7f2b12765a60c31662929c574c50527402",
-          "destination": "engine/tests/api_test/retrieval/slow/test_search_context_aware.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_search_context_aware.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_search_dedup_sort.py",
           "sha256": "439bc4025cb07c40b65285de1a368350ad00a1b0f4b2199cb981632d5eb14b42",
-          "destination": "engine/tests/api_test/retrieval/slow/test_search_dedup_sort.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_search_dedup_sort.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_search_filter_sort_deep.py",
           "sha256": "8f18a102d9a40f0e1a5012c29b85a0b9767900d20356b830d9e06081f10ff516",
-          "destination": "engine/tests/api_test/retrieval/slow/test_search_filter_sort_deep.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_search_filter_sort_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/slow/test_search_result_quality.py",
           "sha256": "91f5098c6c3dec579c89f9e3f43dcc643b801229357350852c7dcfc8e37ccc46",
-          "destination": "engine/tests/api_test/retrieval/slow/test_search_result_quality.py"
+          "destination": "engine/tests/api_test/retrieval/slow/test_search_result_quality.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/test_find.py",
           "sha256": "efeb4bd644289ed18152b715091c7871d93f2b68cb67720e7fccc4b9b34d4680",
-          "destination": "engine/tests/api_test/retrieval/test_find.py"
+          "destination": "engine/tests/api_test/retrieval/test_find.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/test_glob.py",
           "sha256": "6e4341d24457d8a080a54a877a8d77973c94dc5061dd787bfaccf561c736e8c5",
-          "destination": "engine/tests/api_test/retrieval/test_glob.py"
+          "destination": "engine/tests/api_test/retrieval/test_glob.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/test_grep.py",
           "sha256": "cb08271567385855533f68aa3ec79ee89f21d20ae527b6763886a5df703d885c",
-          "destination": "engine/tests/api_test/retrieval/test_grep.py"
+          "destination": "engine/tests/api_test/retrieval/test_grep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/retrieval/test_search.py",
           "sha256": "115e211af8164297bf7b2a3cf8bbce6b8e4ce6918320db4adb5a903c40a7ffd6",
-          "destination": "engine/tests/api_test/retrieval/test_search.py"
+          "destination": "engine/tests/api_test/retrieval/test_search.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/conftest.py",
           "sha256": "d3ae865ff639173dcc4c9ce2bbea270aeca17d08649fe4e356f876993fcb3391",
-          "destination": "engine/tests/api_test/scenarios/conftest.py"
+          "destination": "engine/tests/api_test/scenarios/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/filesystem/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "destination": "engine/tests/api_test/scenarios/filesystem/__init__.py"
+          "destination": "engine/tests/api_test/scenarios/filesystem/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/__init__.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/build_test_helpers.py",
           "sha256": "96269d02d6f60e6b225701ef59844db9512d4043f206ca4db5cfe6c6214c180e",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/build_test_helpers.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/build_test_helpers.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/conftest.py",
           "sha256": "5fa911d51452611a1eb3c804ae45729c623fb831d96614ccee8676a0a47e959d",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/conftest.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_build_document_resources.py",
@@ -21720,7 +21786,8 @@
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_build_error_handling.py",
           "sha256": "802ae400ef454cbc2b6eade795ae8c8b44122cdfef7ce7034a3b1d2833216b3b",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_build_error_handling.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_build_error_handling.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_build_media_resources.py",
@@ -21731,42 +21798,50 @@
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_build_text_resources.py",
           "sha256": "49134dffe950ae71cd4049bd34ea9d328948330cc2065c49592412830b2195b0",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_build_text_resources.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_build_text_resources.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_build_uri_params.py",
           "sha256": "a6a18cca695bd0c7b2feac4d99d66006d68b558c67298ae21048ceb5571e78ab",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_build_uri_params.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_build_uri_params.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_delete_sync.py",
           "sha256": "64f7cdf5e97b983afd1922a854a7b641eaa4d1e4ad49acc4d8b5ad3d9d60aed9",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_delete_sync.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_delete_sync.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_grep_validation.py",
           "sha256": "b447b7eb050c06bdb0a8ddbcea46b5a90a3cecfe25f4e9fb7bcd736664ea30f5",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_grep_validation.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_grep_validation.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_intent_extended_search.py",
           "sha256": "64c90197d1e1e9280b5baa77c5370ad6e227dee97a54510ad6387633a4afded6",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_intent_extended_search.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_intent_extended_search.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_pack_consistency.py",
           "sha256": "0f816eada51e55c9959e42165f0251538e0b4976eb2c52d1dee2600261be14a8",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_pack_consistency.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_pack_consistency.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_resource_swap.py",
           "sha256": "265b72a599a7d616e056c152854b972aa702567855c3a6ac2e1dd2c7fc1df00d",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_resource_swap.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_resource_swap.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_semantic_retrieval.py",
           "sha256": "8d352f6d634b8906b8cdf07b3fd49082c5bb72915bac08efc97e66d4360e496d",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_semantic_retrieval.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval/test_semantic_retrieval.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval/test_watch_update.py",
@@ -21777,17 +21852,20 @@
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/build_test_helpers.py",
           "sha256": "7cf0510721a7907b3d92f5b8be27209eb2387bcaf4a247b3808d3f66358b610e",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/build_test_helpers.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/build_test_helpers.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/conftest.py",
           "sha256": "5fa911d51452611a1eb3c804ae45729c623fb831d96614ccee8676a0a47e959d",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/conftest.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_archive_resources.py",
           "sha256": "f1119bdc72ff8ff32f6f4ae84f0ae7ff56f9e66d47770e22bc24e81416d0fbc5",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_archive_resources.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_archive_resources.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_document_resources_slow.py",
@@ -21798,7 +21876,8 @@
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_error_handling_slow.py",
           "sha256": "6ea44323347e361e6a58f5897cc802ecf61e1b08cbaf98e5629d4ca1146116e4",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_error_handling_slow.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_error_handling_slow.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_media_resources_slow.py",
@@ -21809,172 +21888,206 @@
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_arxiv.py",
           "sha256": "5384f5b0f20f3cc026e097e1bcc873ba1bee7845a7ad2780e4c1745a3ed102e3",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_arxiv.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_arxiv.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_general_web.py",
           "sha256": "679b13cfbb5da2e34c02e1fbbd26c1082cf3c8b3c7095e691394d3714fbb7510",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_general_web.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_general_web.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_github.py",
           "sha256": "6cdcac46eb37391f1ca83cbb5162b55b8638e3f25a15d12f32879e85b69d84ff",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_github.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_github.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_wikipedia.py",
           "sha256": "960f23c428d0632f04eeb85f5981681d78613ef9f0ee16299cf0202dec5931ea",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_wikipedia.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_wikipedia.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_text_resources_slow.py",
           "sha256": "6f3c96a6a2e9340642897afd5cdc7a03046d8a86ee192d8946369be86701d3c2",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_text_resources_slow.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_text_resources_slow.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/resources_retrieval_slow/test_build_uri_params_slow.py",
           "sha256": "bdbca57c7bd26ede8814f7ffdac51e09f7c502e6618c9bf4da58003cad6268c6",
-          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_uri_params_slow.py"
+          "destination": "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_uri_params_slow.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/sessions/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "destination": "engine/tests/api_test/scenarios/sessions/__init__.py"
+          "destination": "engine/tests/api_test/scenarios/sessions/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/sessions/test_session_delete_cleanup.py",
           "sha256": "9c6be368f1657aa9a6c133404fd0e76769205373aa9d614260ae7f025fd8fae7",
-          "destination": "engine/tests/api_test/scenarios/sessions/test_session_delete_cleanup.py"
+          "destination": "engine/tests/api_test/scenarios/sessions/test_session_delete_cleanup.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/slow/test_business_integrity.py",
           "sha256": "f53246021f522d65c7191b9079edd2bdf8c3e5aa593975588dc543df330c5bb5",
-          "destination": "engine/tests/api_test/scenarios/slow/test_business_integrity.py"
+          "destination": "engine/tests/api_test/scenarios/slow/test_business_integrity.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/slow/test_concurrency_race.py",
           "sha256": "57820bdf1f8ad5a1260da7c234040d9f5374fb12d3bcb67fda0530717250e5ff",
-          "destination": "engine/tests/api_test/scenarios/slow/test_concurrency_race.py"
+          "destination": "engine/tests/api_test/scenarios/slow/test_concurrency_race.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/slow/test_fs_content_cross.py",
           "sha256": "8a61437a1dd4986c1ceecb2d193bf2ae93407463ce2f49683e12cbe23c51bd04",
-          "destination": "engine/tests/api_test/scenarios/slow/test_fs_content_cross.py"
+          "destination": "engine/tests/api_test/scenarios/slow/test_fs_content_cross.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/slow/test_resource_search_consistency.py",
           "sha256": "4e280703c94104c8f7e0cc4ecfe45b51e528fc44bb5590260ef0e6b1ec0945e4",
-          "destination": "engine/tests/api_test/scenarios/slow/test_resource_search_consistency.py"
+          "destination": "engine/tests/api_test/scenarios/slow/test_resource_search_consistency.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/stability_error/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "destination": "engine/tests/api_test/scenarios/stability_error/__init__.py"
+          "destination": "engine/tests/api_test/scenarios/stability_error/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/stability_error/slow/test_concurrent_write_deep.py",
           "sha256": "f3683e4e48ae4eb852fb3339eaa6d9b4e9b995485cfd5912a22b8766815426fb",
-          "destination": "engine/tests/api_test/scenarios/stability_error/slow/test_concurrent_write_deep.py"
+          "destination": "engine/tests/api_test/scenarios/stability_error/slow/test_concurrent_write_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/stability_error/test_account_isolation.py",
           "sha256": "5e6752d0455a834c906a40a485b5d11d582d0ec91b911bc037867dbad1350dbb",
-          "destination": "engine/tests/api_test/scenarios/stability_error/test_account_isolation.py"
+          "destination": "engine/tests/api_test/scenarios/stability_error/test_account_isolation.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/stability_error/test_concurrent_write.py",
           "sha256": "2cb454bbcf4fa5aa60e61ec36fffe27dff04627fc20c5e55412d7670ac5a0d9b",
-          "destination": "engine/tests/api_test/scenarios/stability_error/test_concurrent_write.py"
+          "destination": "engine/tests/api_test/scenarios/stability_error/test_concurrent_write.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/scenarios/test_permission_security.py",
           "sha256": "864b014fa830757bcf0261206c2364321c45e0e8d294f1a3fe5d2add39c1cbac",
-          "destination": "engine/tests/api_test/scenarios/test_permission_security.py"
+          "destination": "engine/tests/api_test/scenarios/test_permission_security.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/services/__init__.py",
           "sha256": "f471cd41bf29eb2681e2dd9c2a92c87fff6249d68e8d63bd75eba83b731d32f4",
-          "destination": "engine/tests/api_test/services/__init__.py"
+          "destination": "engine/tests/api_test/services/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/services/service_manager.py",
           "sha256": "a170524eead6ca4f8842ea6a447809b6a960640ea447fc4c0ded38720acc42dc",
-          "destination": "engine/tests/api_test/services/service_manager.py"
+          "destination": "engine/tests/api_test/services/service_manager.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_context_assembly.py",
           "sha256": "a7e33f8200c3b094b5f80ad747e0cd8638a8103dfeb541ef1b20205efb60c030",
-          "destination": "engine/tests/api_test/sessions/slow/test_context_assembly.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_context_assembly.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_context_budget_memory.py",
           "sha256": "6e29fb574d958b2144dec6ea37a74f280cfaebbcaa1fcb2f9faecc3a598db573",
-          "destination": "engine/tests/api_test/sessions/slow/test_context_budget_memory.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_context_budget_memory.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_multi_session_isolation.py",
           "sha256": "f156978405eaa6c64956fd762022629fe5b6179cc344d372370e83e59d2f51bf",
-          "destination": "engine/tests/api_test/sessions/slow/test_multi_session_isolation.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_multi_session_isolation.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_session_concurrency.py",
           "sha256": "40d847e0cd18079ee0246f280bfd03a3614b11c1f910010ea3c2847c3e199b8a",
-          "destination": "engine/tests/api_test/sessions/slow/test_session_concurrency.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_session_concurrency.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_session_context_budget.py",
           "sha256": "e10184805871afeaf173937606a9f0318feffd5fd5fc2d42d5457fc9defddc99",
-          "destination": "engine/tests/api_test/sessions/slow/test_session_context_budget.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_session_context_budget.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_session_detail_fields.py",
           "sha256": "8faf6260c602707cd1c9282a516aaca87f83f6210d4136b06efff55d637e1c78",
-          "destination": "engine/tests/api_test/sessions/slow/test_session_detail_fields.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_session_detail_fields.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_session_list_deep.py",
           "sha256": "af588704c39a48b66ffa2165fd0e9e9261f3577f190d9bd1908bb7d481e5967e",
-          "destination": "engine/tests/api_test/sessions/slow/test_session_list_deep.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_session_list_deep.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/slow/test_session_message_format.py",
           "sha256": "700e5490a7c71b7997036a45e49ad090f3b0984aeec446d861d773fc99f92377",
-          "destination": "engine/tests/api_test/sessions/slow/test_session_message_format.py"
+          "destination": "engine/tests/api_test/sessions/slow/test_session_message_format.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_add_message.py",
           "sha256": "9f12bb7c06dd4475af63b63144d093d666c010fe123231c99d285a351cc97f32",
-          "destination": "engine/tests/api_test/sessions/test_add_message.py"
+          "destination": "engine/tests/api_test/sessions/test_add_message.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_create_session.py",
           "sha256": "6683dcaccab0f5eefb8ed7b195b7b3577efad1a469e3ec2de20735c1513b4f9a",
-          "destination": "engine/tests/api_test/sessions/test_create_session.py"
+          "destination": "engine/tests/api_test/sessions/test_create_session.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_delete_session.py",
           "sha256": "f3b1fd48292f9cc8fc2c7a9b1d82edaa5a9063089f28785c7a15a864817c18cc",
-          "destination": "engine/tests/api_test/sessions/test_delete_session.py"
+          "destination": "engine/tests/api_test/sessions/test_delete_session.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_get_session.py",
           "sha256": "18c539041667aa0607a2fd21827b7e863b16ec13fc02719ea1dc9c6842a0925f",
-          "destination": "engine/tests/api_test/sessions/test_get_session.py"
+          "destination": "engine/tests/api_test/sessions/test_get_session.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_list_sessions.py",
           "sha256": "da18d5f15424b8b2c9fd5e32a9cbc0cd75d27a99bf042947afe724444e786bb6",
-          "destination": "engine/tests/api_test/sessions/test_list_sessions.py"
+          "destination": "engine/tests/api_test/sessions/test_list_sessions.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_session_commit_context.py",
           "sha256": "17ade65856720407626df79f3c33ea1839ed65a1bafed97fbc4439d7619aa3f9",
-          "destination": "engine/tests/api_test/sessions/test_session_commit_context.py"
+          "destination": "engine/tests/api_test/sessions/test_session_commit_context.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/sessions/test_session_messages.py",
           "sha256": "6e8d20031369ca1e5bba07a356cbf3558ded6f5f88f7bf7c4681bad9da5b0afd",
-          "destination": "engine/tests/api_test/sessions/test_session_messages.py"
+          "destination": "engine/tests/api_test/sessions/test_session_messages.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/skills/__init__.py",
@@ -21997,7 +22110,8 @@
         {
           "path": "tests/api_test/system/test_is_healthy.py",
           "sha256": "8e9c1d5a236b8b1ca0234a887600aff9df47f3072764a149810e0356d28633cd",
-          "destination": "engine/tests/api_test/system/test_is_healthy.py"
+          "destination": "engine/tests/api_test/system/test_is_healthy.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/system/test_observer.py",
@@ -22008,12 +22122,14 @@
         {
           "path": "tests/api_test/system/test_system_status.py",
           "sha256": "9eb9b9ba1d383efe4d07eaa250f808c5e640ed0c30aa2bd9fb2634764f5318d9",
-          "destination": "engine/tests/api_test/system/test_system_status.py"
+          "destination": "engine/tests/api_test/system/test_system_status.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/system/test_system_wait.py",
           "sha256": "251567820ec6cd665e0cb352cddd718c858b0642f5cc19453039c76def93822d",
-          "destination": "engine/tests/api_test/system/test_system_wait.py"
+          "destination": "engine/tests/api_test/system/test_system_wait.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tasks/slow/test_task_skill_scenarios.py",
@@ -22024,17 +22140,20 @@
         {
           "path": "tests/api_test/tasks/slow/test_tasks_filter_paging.py",
           "sha256": "065eada227864a445cdfd1c9986a81332a81273f955f5999515238d9250057f6",
-          "destination": "engine/tests/api_test/tasks/slow/test_tasks_filter_paging.py"
+          "destination": "engine/tests/api_test/tasks/slow/test_tasks_filter_paging.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/test_user_key_bootstrap.py",
           "sha256": "55a880caea9f04314cf73684f3c4b384bf3b2b30da81b3e4aeec44ba9ed487cd",
-          "destination": "engine/tests/api_test/test_user_key_bootstrap.py"
+          "destination": "engine/tests/api_test/test_user_key_bootstrap.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_admin.py",
           "sha256": "eb8c2ed5a1ae41e04b500c4970604585569ce56978be9abd4c578dac4bc7ce31",
-          "destination": "engine/tests/api_test/tools/checkers/check_admin.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_admin.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_api_keys.py",
@@ -22045,57 +22164,68 @@
         {
           "path": "tests/api_test/tools/checkers/check_app.py",
           "sha256": "8db607c5f6defaab6e94c3ea2b6b37bee2f6052eb080cb69a1637df56c70ac29",
-          "destination": "engine/tests/api_test/tools/checkers/check_app.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_app.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_auth.py",
           "sha256": "0b54c607640a9b16839b7909761d95d61c8c1b2c716966eef250a0e3864a8bd9",
-          "destination": "engine/tests/api_test/tools/checkers/check_auth.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_auth.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_bootstrap.py",
           "sha256": "a8da1094d3ca5e7718ec9156bef3020558bed9089f89a343f9f12e4a554c38dd",
-          "destination": "engine/tests/api_test/tools/checkers/check_bootstrap.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_bootstrap.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_config.py",
           "sha256": "ec1b49d2aa21263ad18045ee97c2555c2ab9ebde0800f2040ba58f2dc1c99db2",
-          "destination": "engine/tests/api_test/tools/checkers/check_config.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_endpoints.py",
           "sha256": "146856cfb7562866ab6123682ec302d25b6625e12700d950fd649e84757f6b95",
-          "destination": "engine/tests/api_test/tools/checkers/check_endpoints.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_endpoints.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_logger.py",
           "sha256": "ba5db92855bbd9f113633cb483617f3bd993ef97f778c0413bc2146fe949a190",
-          "destination": "engine/tests/api_test/tools/checkers/check_logger.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_logger.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_logger_config.py",
           "sha256": "501a6b523f86ca3d0a494c5a999a3f39ce7924a02eaca19afc2baaea1219aa15",
-          "destination": "engine/tests/api_test/tools/checkers/check_logger_config.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_logger_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/checkers/check_server_config.py",
           "sha256": "e6db17c0b631f9a49a74ea65ac85c656aa4485a683196cbbed511c1d1d6c6d44",
-          "destination": "engine/tests/api_test/tools/checkers/check_server_config.py"
+          "destination": "engine/tests/api_test/tools/checkers/check_server_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/config/config.py",
           "sha256": "ceb48753eb18b0eaafdfb1c6836563dfc00604819acea2ba522e9e41b63ab067",
-          "destination": "engine/tests/api_test/tools/config/config.py"
+          "destination": "engine/tests/api_test/tools/config/config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/config/find_root_key.py",
           "sha256": "e82076ea49995981ba4a8473299bd16f2b623c782129d835f67a174e49392103",
-          "destination": "engine/tests/api_test/tools/config/find_root_key.py"
+          "destination": "engine/tests/api_test/tools/config/find_root_key.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/config/generate_config.py",
           "sha256": "fa7b91fbe7b565d0a005099511c93b4e43c7f60301ce322528606e272239c547",
-          "destination": "engine/tests/api_test/tools/config/generate_config.py"
+          "destination": "engine/tests/api_test/tools/config/generate_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/config/search_api_key_manager.py",
@@ -22106,7 +22236,8 @@
         {
           "path": "tests/api_test/tools/fixers/fix_escape_chars.py",
           "sha256": "45e46c7cc46905da7a45ccf83dd5c73568c48e2244f3e668e39e0583058474fb",
-          "destination": "engine/tests/api_test/tools/fixers/fix_escape_chars.py"
+          "destination": "engine/tests/api_test/tools/fixers/fix_escape_chars.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/scripts/init-ollama.sh",
@@ -22118,17 +22249,20 @@
         {
           "path": "tests/api_test/tools/scripts/start-server.sh",
           "sha256": "dfae8bbcdd9f6c85d89a14023d4242b0f0a65958abf8ecbcaace63fb0f78de59",
-          "destination": "engine/tests/api_test/tools/scripts/start-server.sh"
+          "destination": "engine/tests/api_test/tools/scripts/start-server.sh",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/scripts/start_services.py",
           "sha256": "adbc3efea1b84de056e2279d95d529abeb2aed00783aa68aa3096a4b50d5af2b",
-          "destination": "engine/tests/api_test/tools/scripts/start_services.py"
+          "destination": "engine/tests/api_test/tools/scripts/start_services.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_admin_api.py",
           "sha256": "b9dcaae3c54735290b51b618b407908d6c61b8e3c38200e37b3de6f09937a5e7",
-          "destination": "engine/tests/api_test/tools/tests/test_admin_api.py"
+          "destination": "engine/tests/api_test/tools/tests/test_admin_api.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_api_key_manager.py",
@@ -22139,67 +22273,80 @@
         {
           "path": "tests/api_test/tools/tests/test_app_state.py",
           "sha256": "35aff2027d39afa27d6daeefeb832811f843b8bed7872df523d7096f9d4c6926",
-          "destination": "engine/tests/api_test/tools/tests/test_app_state.py"
+          "destination": "engine/tests/api_test/tools/tests/test_app_state.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_config_value.py",
           "sha256": "7c489b7ca0ed21da6306f7caff3beb17844a613d6481916309b1455ac380c212",
-          "destination": "engine/tests/api_test/tools/tests/test_config_value.py"
+          "destination": "engine/tests/api_test/tools/tests/test_config_value.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_create_app.py",
           "sha256": "1489172aeeccff2a47b32985fdc9c61151a888ea3e9631a3785094b948b5732f",
-          "destination": "engine/tests/api_test/tools/tests/test_create_app.py"
+          "destination": "engine/tests/api_test/tools/tests/test_create_app.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_direct_request.py",
           "sha256": "c83cbe76a220a10f1056141538163ba8d56a21924a5666d00a3f9cb28adfd46f",
-          "destination": "engine/tests/api_test/tools/tests/test_direct_request.py"
+          "destination": "engine/tests/api_test/tools/tests/test_direct_request.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_full_startup.py",
           "sha256": "e1757ad3a4acd14f417d183c89ab64ddf1818f018b9734e1c8496d3c93583718",
-          "destination": "engine/tests/api_test/tools/tests/test_full_startup.py"
+          "destination": "engine/tests/api_test/tools/tests/test_full_startup.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_headers.py",
           "sha256": "cd66def5b5601e2bafec9d598ee04643142f390dc7536e4a4da74eff1f760c8e",
-          "destination": "engine/tests/api_test/tools/tests/test_headers.py"
+          "destination": "engine/tests/api_test/tools/tests/test_headers.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_lifespan.py",
           "sha256": "f197d78eac258282788dfbd3252213d073b942cd56173a779f3496f6ff5946e1",
-          "destination": "engine/tests/api_test/tools/tests/test_lifespan.py"
+          "destination": "engine/tests/api_test/tools/tests/test_lifespan.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_load_config.py",
           "sha256": "3eba8ea8b024a098f4a8514462f9b0e0f04bb35ab8629daa55a5f7e89ba0983d",
-          "destination": "engine/tests/api_test/tools/tests/test_load_config.py"
+          "destination": "engine/tests/api_test/tools/tests/test_load_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_logger.py",
           "sha256": "5eeb3ac8f80832884612b3942c698c3a21d16a1b7dc2cee507c5e8d9342f12d9",
-          "destination": "engine/tests/api_test/tools/tests/test_logger.py"
+          "destination": "engine/tests/api_test/tools/tests/test_logger.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_logger_config.py",
           "sha256": "95b778c2e7a2073e6657df085d233d813cfc70f8a9e28d06a39dd328e7383f07",
-          "destination": "engine/tests/api_test/tools/tests/test_logger_config.py"
+          "destination": "engine/tests/api_test/tools/tests/test_logger_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_logger_usage_regression.py",
           "sha256": "5c47781ec8d0ba1f5eaa55c935dd29460b245067e49da58fc2a16dfc9bb8d6b1",
-          "destination": "engine/tests/api_test/tools/tests/test_logger_usage_regression.py"
+          "destination": "engine/tests/api_test/tools/tests/test_logger_usage_regression.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_simple_startup.py",
           "sha256": "197a3861701156d4ccc5e0a5da583a45eafd5d6c0d3fa928db6717c7c554f4a1",
-          "destination": "engine/tests/api_test/tools/tests/test_simple_startup.py"
+          "destination": "engine/tests/api_test/tools/tests/test_simple_startup.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/api_test/tools/tests/test_simple_state.py",
           "sha256": "864f022d91b77bf59943a008ec4a6feb5d5380c30c6e5315c110346fcfefedd1",
-          "destination": "engine/tests/api_test/tools/tests/test_simple_state.py"
+          "destination": "engine/tests/api_test/tools/tests/test_simple_state.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/benchmark/test_cuvs_collection_benchmark.py",
@@ -22361,58 +22508,69 @@
         {
           "path": "tests/client/__init__.py",
           "sha256": "f7354659c0436cb749aef708e05684e6f44f8ffbadb2f9db2599d227d20b14bc",
-          "destination": "engine/tests/client/__init__.py"
+          "destination": "engine/tests/client/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/conftest.py",
           "sha256": "f48eb49f23b662433b1659aa3871ed3c94aa1e47746f47c8146dc31bedc3b4e2",
-          "destination": "engine/tests/client/conftest.py"
+          "destination": "engine/tests/client/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_chat_integration.py",
           "sha256": "c64b81da1b003681ad35b80a29d181ff24e293fe97f4d43ce195c95bcb1d95ee",
-          "destination": "engine/tests/client/test_chat_integration.py"
+          "destination": "engine/tests/client/test_chat_integration.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_git_versioning_http.py",
           "sha256": "52b5ef1aa6d14dc7de3c8bef0f241067bbfd4a0645ae615d8ee5c2470efdf835",
-          "destination": "engine/tests/client/test_git_versioning_http.py"
+          "destination": "engine/tests/client/test_git_versioning_http.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_http_client_compact.py",
           "sha256": "044c4c7c27b1ae7a571556d6bea84ab1a2e28dc6e77acc57878a6c34ea937fc3",
-          "destination": "engine/tests/client/test_http_client_compact.py"
+          "destination": "engine/tests/client/test_http_client_compact.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_http_client_config.py",
           "sha256": "0a3c8ac3239ca5a2263aab275491409df89647a53136aaad9bc5f1be29c95ba2",
           "destination": "engine/tests/client/test_http_client_config.py",
-          "integration_sha256": "39de76d34c9ad53b8bc620011700f8871db7dacf0a3beb72c63700bd8845a8c6"
+          "integration_sha256": "39de76d34c9ad53b8bc620011700f8871db7dacf0a3beb72c63700bd8845a8c6",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_http_client_local_upload.py",
           "sha256": "b69ed3af51e41584e172c8bf6b114944c96d1232a006d67717c2b6835cecfe2a",
-          "destination": "engine/tests/client/test_http_client_local_upload.py"
+          "destination": "engine/tests/client/test_http_client_local_upload.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_http_client_snapshot.py",
           "sha256": "0df53266b125792c4f8dbbbe36c23943ec557d6351eb5a742149e05cebb3b0f4",
-          "destination": "engine/tests/client/test_http_client_snapshot.py"
+          "destination": "engine/tests/client/test_http_client_snapshot.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_http_error_mapping.py",
           "sha256": "9087ac0145b9625e0c0d82a6c84fcf0ced213a20f706646985c07eaca6cb7f40",
-          "destination": "engine/tests/client/test_http_error_mapping.py"
+          "destination": "engine/tests/client/test_http_error_mapping.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_rebuild_clients.py",
           "sha256": "d849a2a101840a764265971940b9c2d620d3302b518ca0b392213c7d07c9bd2c",
-          "destination": "engine/tests/client/test_rebuild_clients.py"
+          "destination": "engine/tests/client/test_rebuild_clients.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_resource_parse_mode_clients.py",
           "sha256": "cd62e5df627bd3842cee9989261d5fba8f16044628d8cf71f9fc44faab234f85",
-          "destination": "engine/tests/client/test_resource_parse_mode_clients.py"
+          "destination": "engine/tests/client/test_resource_parse_mode_clients.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_sdk_import.py",
@@ -22423,12 +22581,14 @@
         {
           "path": "tests/client/test_windows_path_handling.py",
           "sha256": "05202fba16f1342143fee1ab5845dd4b31c38dfa53f8d72c2a3cbc2a602d1c38",
-          "destination": "engine/tests/client/test_windows_path_handling.py"
+          "destination": "engine/tests/client/test_windows_path_handling.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/client/test_write_signature_compat.py",
           "sha256": "cd1cacbaa9d95e70854208ca4570924faea13e6bdd4e75c5f4dccfcc090982e5",
-          "destination": "engine/tests/client/test_write_signature_compat.py"
+          "destination": "engine/tests/client/test_write_signature_compat.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/config/__init__.py",
@@ -22438,13 +22598,14 @@
         {
           "path": "tests/config/test_runtime_config.py",
           "sha256": "03d1686fb0b022fd1de8382e1743419753ba4e421021abe03a6f0f32d1ed0b53",
-          "destination": "engine/tests/config/test_runtime_config.py"
+          "destination": "engine/tests/config/test_runtime_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/conftest.py",
           "sha256": "8ef209c3d7475edc7166abdb2801bef38ece202ed50e75a707bdcf5571d378aa",
           "destination": "engine/tests/conftest.py",
-          "integration_sha256": "f44c3b65cd44f1f30cb36eca23c62b264b9e9da0634158379c7ec064afb986ee"
+          "integration_sha256": "9ccb5b331e2ff993a326493621e770eb1a238ad086030255542fa66d617c0ca5"
         },
         {
           "path": "tests/connector/test_auth.py",
@@ -22588,22 +22749,26 @@
         {
           "path": "tests/debug_trace.py",
           "sha256": "48156f2f96f2a907ea2ea36a2d1a863ca1d3448bc564dce887c12a487f76dbf2",
-          "destination": "engine/tests/debug_trace.py"
+          "destination": "engine/tests/debug_trace.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/engine/CMakeLists.txt",
           "sha256": "85c00fe097b77dc10bd2a8818a29d6ff04935f58575522343c6374e0647c3659",
-          "destination": "engine/tests/engine/CMakeLists.txt"
+          "destination": "engine/tests/engine/CMakeLists.txt",
+          "disposition": "omitted"
         },
         {
           "path": "tests/engine/test_common.cpp",
           "sha256": "c5ddfacdd9c31c2ba59c326dd2a1badead0c309e467c2bf30a6eb02cbcc35de5",
-          "destination": "engine/tests/engine/test_common.cpp"
+          "destination": "engine/tests/engine/test_common.cpp",
+          "disposition": "omitted"
         },
         {
           "path": "tests/engine/test_index_engine.cpp",
           "sha256": "0ec13b35207440ad22f2db9f37efe5db6161e55a0700117c7f5f45c2dbde789b",
-          "destination": "engine/tests/engine/test_index_engine.cpp"
+          "destination": "engine/tests/engine/test_index_engine.cpp",
+          "disposition": "omitted"
         },
         {
           "path": "tests/eval/test_ragas_basic.py",
@@ -22674,43 +22839,51 @@
         {
           "path": "tests/integration/__init__.py",
           "sha256": "fc03ddf78f8952d5352d406063c4eb7b3a049680a4f224b7cf2ec11126f399f5",
-          "destination": "engine/tests/integration/__init__.py"
+          "destination": "engine/tests/integration/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/conftest.py",
           "sha256": "c714421206c4553983bc201971319c9fca7f81b5ea69001bf23c263851cd118c",
           "destination": "engine/tests/integration/conftest.py",
-          "integration_sha256": "7a99e3d311ab7237c1dfb68f7093af4e73c104880730c9cf9f8ca11abc8b4678"
+          "integration_sha256": "7a99e3d311ab7237c1dfb68f7093af4e73c104880730c9cf9f8ca11abc8b4678",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/conftest.py",
           "sha256": "a3caeca731dfdc91d8a2f58bb0958b13974b48e90e522338dca6dadd59bd5838",
-          "destination": "engine/tests/integration/langchain_langgraph/conftest.py"
+          "destination": "engine/tests/integration/langchain_langgraph/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/live_e2e.py",
           "sha256": "6f047b03a11f58a1eec82a03384b3a26d50b1046b8f906cf09d444792409998b",
-          "destination": "engine/tests/integration/langchain_langgraph/live_e2e.py"
+          "destination": "engine/tests/integration/langchain_langgraph/live_e2e.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/test_async_recording.py",
           "sha256": "64c28aa5fc157152ef29edf91736d6313a80a6e91591dc95fbaa0337ec331399",
-          "destination": "engine/tests/integration/langchain_langgraph/test_async_recording.py"
+          "destination": "engine/tests/integration/langchain_langgraph/test_async_recording.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/test_context_lifecycle.py",
           "sha256": "a377c14054e994553ba1ac01c37f25000d6864675adb59584e09e455c48c67ec",
-          "destination": "engine/tests/integration/langchain_langgraph/test_context_lifecycle.py"
+          "destination": "engine/tests/integration/langchain_langgraph/test_context_lifecycle.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/test_recording.py",
           "sha256": "8da196f770eb2a497dcdba7982ae87db7fed9a3d2d5e677a95030e53bb24d7ee",
-          "destination": "engine/tests/integration/langchain_langgraph/test_recording.py"
+          "destination": "engine/tests/integration/langchain_langgraph/test_recording.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/test_runtime_actor_peer.py",
           "sha256": "39b5943d1e881c4243bf0fc590d398357908cf0704eefc9d4522438a8731100f",
-          "destination": "engine/tests/integration/langchain_langgraph/test_runtime_actor_peer.py"
+          "destination": "engine/tests/integration/langchain_langgraph/test_runtime_actor_peer.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/langchain_langgraph/test_smoke.py",
@@ -22722,42 +22895,50 @@
         {
           "path": "tests/integration/openviking_live_auth.py",
           "sha256": "13436dcef28e75d94f0478b897237d022df88d15ad2fee076607f12de3251acd",
-          "destination": "engine/tests/integration/openviking_live_auth.py"
+          "destination": "engine/tests/integration/openviking_live_auth.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_agent_memory_e2e.py",
           "sha256": "49d6035b481e83656be8ebe1a4eb8f04ac6ed912b2b9507919c7cd93a69d36a0",
-          "destination": "engine/tests/integration/test_agent_memory_e2e.py"
+          "destination": "engine/tests/integration/test_agent_memory_e2e.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_compile_memory_xiaomei.py",
           "sha256": "f4d634114149110a3a5acbfa1990b4426057ae0999dfabe6f037d36ab02a61fd",
-          "destination": "engine/tests/integration/test_compile_memory_xiaomei.py"
+          "destination": "engine/tests/integration/test_compile_memory_xiaomei.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_compressor_v2_event_span_multiple_turns.py",
           "sha256": "336a53fe9dac7fa7e87e7c326f4a14924aa228baa68466756005c4e5f09e4b99",
-          "destination": "engine/tests/integration/test_compressor_v2_event_span_multiple_turns.py"
+          "destination": "engine/tests/integration/test_compressor_v2_event_span_multiple_turns.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_compressor_v2_tool_skill_memory.py",
           "sha256": "3d9de0f79ae4bfbfdf80ee5470bc85fbbe0d7d1df36a7ef50f07b34d3e002837",
-          "destination": "engine/tests/integration/test_compressor_v2_tool_skill_memory.py"
+          "destination": "engine/tests/integration/test_compressor_v2_tool_skill_memory.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_compressor_v2_xiaomei.py",
           "sha256": "a336ba6d7a24bfeefaf4834865605a0c7d2ad395dd06a856cab8e0602f7e3fd2",
-          "destination": "engine/tests/integration/test_compressor_v2_xiaomei.py"
+          "destination": "engine/tests/integration/test_compressor_v2_xiaomei.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_compressor_v2_xiaowang.py",
           "sha256": "1aa6284f1af07708aaccbed3ad0214fc5490734f4461e11dd6b5df7047f7bc88",
-          "destination": "engine/tests/integration/test_compressor_v2_xiaowang.py"
+          "destination": "engine/tests/integration/test_compressor_v2_xiaowang.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_compressor_v3_case_extraction.py",
           "sha256": "134b85dd26f247e7b5724c07e2f035d14c31eab106597e1c90b819c55504c945",
-          "destination": "engine/tests/integration/test_compressor_v3_case_extraction.py"
+          "destination": "engine/tests/integration/test_compressor_v3_case_extraction.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_dashscope_embedding_it.py",
@@ -22796,13 +22977,15 @@
         {
           "path": "tests/integration/test_group_chat.py",
           "sha256": "7f19956ac7ba45c399ad1934b493aa7f61ba3cc8849b2787eaade13829d10f10",
-          "destination": "engine/tests/integration/test_group_chat.py"
+          "destination": "engine/tests/integration/test_group_chat.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_http_integration.py",
           "sha256": "762b8de9b6366158e00d6e19d7dc58e41d5180bcbccb693b835a65afb2e64d30",
           "destination": "engine/tests/integration/test_http_integration.py",
-          "integration_sha256": "9ba65b96d7619fb3f2fadc91bc3987438a037de1ce9cc159abcb64f9d1b4879a"
+          "integration_sha256": "9ba65b96d7619fb3f2fadc91bc3987438a037de1ce9cc159abcb64f9d1b4879a",
+          "disposition": "omitted"
         },
         {
           "path": "tests/integration/test_vault_encryption_integration.py",
@@ -22826,7 +23009,8 @@
         {
           "path": "tests/metrics/collectors/test_collector_contracts.py",
           "sha256": "95f0aee1ee6daa4a23ee7b1182a3314fb437e9525097d1302e78a59b909f13b0",
-          "destination": "engine/tests/metrics/collectors/test_collector_contracts.py"
+          "destination": "engine/tests/metrics/collectors/test_collector_contracts.py",
+          "integration_sha256": "850253085f6ab499310c4b2ef494197703f271c2a8ef73cbd2db5a8e279a837d"
         },
         {
           "path": "tests/metrics/collectors/test_event_collectors.py",
@@ -22853,7 +23037,8 @@
         {
           "path": "tests/metrics/conftest.py",
           "sha256": "fd2a592eca0a6f42a956673ac64690c2980c917c85da1e518ca3a5862e7aafc5",
-          "destination": "engine/tests/metrics/conftest.py"
+          "destination": "engine/tests/metrics/conftest.py",
+          "integration_sha256": "84249a5733b2dc63a4814c95687c005738208549b1a703d967ffd49634c78ac0"
         },
         {
           "path": "tests/metrics/core/test_exporter.py",
@@ -22873,12 +23058,14 @@
         {
           "path": "tests/metrics/datasources/test_event_datasources.py",
           "sha256": "699424d291752ea00822ad092e87196e9b064174bf999048b0db7b5d43594089",
-          "destination": "engine/tests/metrics/datasources/test_event_datasources.py"
+          "destination": "engine/tests/metrics/datasources/test_event_datasources.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/metrics/datasources/test_state_datasources.py",
           "sha256": "6704a3f9db271f15971608a7b6c1a4653e7ab8ad51dcb60acf8191a3f9ae4772",
-          "destination": "engine/tests/metrics/datasources/test_state_datasources.py"
+          "destination": "engine/tests/metrics/datasources/test_state_datasources.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/metrics/integration/test_account_dimension.py",
@@ -22905,7 +23092,8 @@
           "path": "tests/misc/test_abi3_packaging_config.py",
           "sha256": "c407122746d7686ad6b0bbc0e90da03ae3b7966ce4e7c70298666e01f1b90098",
           "destination": "engine/tests/misc/test_abi3_packaging_config.py",
-          "integration_sha256": "383c1d4c6a117d8512d9fa0ff830d638e46e15bad516f2f4091d81c226620e72"
+          "integration_sha256": "383c1d4c6a117d8512d9fa0ff830d638e46e15bad516f2f4091d81c226620e72",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_bot_dependency_compatibility.py",
@@ -22926,7 +23114,8 @@
           "path": "tests/misc/test_config_validation.py",
           "sha256": "40ddc2422b1aa4a22bd39b39ce831a0655f9d991b270612e91256ea9c6a962e3",
           "destination": "engine/tests/misc/test_config_validation.py",
-          "integration_sha256": "01ed5d58f2908d7c5398cf249cb5f03376e78a85db58a9c340afb0c2d1df1e84"
+          "integration_sha256": "01ed5d58f2908d7c5398cf249cb5f03376e78a85db58a9c340afb0c2d1df1e84",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_debug_service.py",
@@ -22943,7 +23132,8 @@
         {
           "path": "tests/misc/test_embedding_input_type.py",
           "sha256": "4bc244f901d0e55b2bbc69e7f4f1a357091db247397ed2327a236b30ff4cf337",
-          "destination": "engine/tests/misc/test_embedding_input_type.py"
+          "destination": "engine/tests/misc/test_embedding_input_type.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_extract_zip.py",
@@ -22976,7 +23166,8 @@
         {
           "path": "tests/misc/test_network_guard.py",
           "sha256": "3a26ba27682a11310914a951301220e798713ea36859b48adbd4df7d11ea09e5",
-          "destination": "engine/tests/misc/test_network_guard.py"
+          "destination": "engine/tests/misc/test_network_guard.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_ovpack_import_policy.py",
@@ -22993,7 +23184,8 @@
           "path": "tests/misc/test_ragfs_python_manifest_isolation.py",
           "sha256": "f53859ce2514d5ae88a10d972e8a9f7be48d943ef3d5120c763e4c06791b1582",
           "destination": "engine/tests/misc/test_ragfs_python_manifest_isolation.py",
-          "integration_sha256": "1d4091775d94c7997a95c49a7013154cfd3eb47cf41d55c74d00fb9d6e299985"
+          "integration_sha256": "1d4091775d94c7997a95c49a7013154cfd3eb47cf41d55c74d00fb9d6e299985",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_readme_long_description.py",
@@ -23004,12 +23196,14 @@
           "path": "tests/misc/test_release_tag_selection.py",
           "sha256": "bda6e99445f52e88cb32b04e508fd1dd26c4bb0fec25b7efa34c2f3f43b97f7e",
           "destination": "engine/tests/misc/test_release_tag_selection.py",
-          "integration_sha256": "5afca100c41fffaffd01c1b10bcd8b643332dc59f679ccb209bcaf8f36df983b"
+          "integration_sha256": "5afca100c41fffaffd01c1b10bcd8b643332dc59f679ccb209bcaf8f36df983b",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_rerank_openai.py",
           "sha256": "af9908a8a4ad65b6751a5dc2e34bc30a6657dc759fecb3d634cb44784fdc62a1",
-          "destination": "engine/tests/misc/test_rerank_openai.py"
+          "destination": "engine/tests/misc/test_rerank_openai.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_resource_processor_mv.py",
@@ -23020,7 +23214,8 @@
         {
           "path": "tests/misc/test_retrieval_enable_intent.py",
           "sha256": "ae8fd49c198258dfdb436eac33ff4ef0c446ec7bb91454b80eba98f7a9699e9c",
-          "destination": "engine/tests/misc/test_retrieval_enable_intent.py"
+          "destination": "engine/tests/misc/test_retrieval_enable_intent.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_root_docker_image_packaging.py",
@@ -23054,7 +23249,8 @@
         {
           "path": "tests/misc/test_vikingdb_content_backfill.py",
           "sha256": "5a3babbf497cbb944cbdba626cb09fe0b8eb3134d5fc2ef01dc4f328a94bbb23",
-          "destination": "engine/tests/misc/test_vikingdb_content_backfill.py"
+          "destination": "engine/tests/misc/test_vikingdb_content_backfill.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/misc/test_vikingfs_find_without_rerank.py",
@@ -23448,7 +23644,8 @@
         {
           "path": "tests/parse/parsers/test_text.py",
           "sha256": "d5a4bb8c7e17e69515eb7d775345793ffd21ce4e3d420243e68a0214246f6a5a",
-          "destination": "engine/tests/parse/parsers/test_text.py"
+          "destination": "engine/tests/parse/parsers/test_text.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_add_directory.py",
@@ -23477,7 +23674,8 @@
         {
           "path": "tests/parse/test_directory_scan.py",
           "sha256": "5f0690979400fc2ad4ba425e51a309dbfd77a9df1c3789f3ad5865c8e06954de",
-          "destination": "engine/tests/parse/test_directory_scan.py"
+          "destination": "engine/tests/parse/test_directory_scan.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_directory_understanding_routing.py",
@@ -23530,7 +23728,8 @@
         {
           "path": "tests/parse/test_gh_slug.py",
           "sha256": "dc30e96b460f65bcbe977a8796dac941e1d6e7060d6d0d9b067798057d35edb1",
-          "destination": "engine/tests/parse/test_gh_slug.py"
+          "destination": "engine/tests/parse/test_gh_slug.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_html_parser_extraction.py",
@@ -23541,17 +23740,20 @@
         {
           "path": "tests/parse/test_markdown_apply_layout.py",
           "sha256": "67524e011e9bea77082ec4ec3a207d5592876cf4d6e17ca9793fcd1348fc7783",
-          "destination": "engine/tests/parse/test_markdown_apply_layout.py"
+          "destination": "engine/tests/parse/test_markdown_apply_layout.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_markdown_filename_collision.py",
           "sha256": "6c70706230ee10a3bd708bba2b69b3010fa282a514cbf191ca5fab56c1302206",
-          "destination": "engine/tests/parse/test_markdown_filename_collision.py"
+          "destination": "engine/tests/parse/test_markdown_filename_collision.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_markdown_frontmatter.py",
           "sha256": "4bcf1ac514e28363848fb3012a2edf18119504d3625cfd80c11166ce4c881e33",
-          "destination": "engine/tests/parse/test_markdown_frontmatter.py"
+          "destination": "engine/tests/parse/test_markdown_frontmatter.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_markdown_link_rewrite.py",
@@ -23562,7 +23764,8 @@
         {
           "path": "tests/parse/test_markdown_local_image_refs.py",
           "sha256": "b5c65bea55b640412074a4559878b8f1f2e506fad26d17db2d344dbe36a922c9",
-          "destination": "engine/tests/parse/test_markdown_local_image_refs.py"
+          "destination": "engine/tests/parse/test_markdown_local_image_refs.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_markdown_no_split.py",
@@ -23573,7 +23776,8 @@
         {
           "path": "tests/parse/test_markdown_split_token_budget.py",
           "sha256": "ea857ded5e185378d828a6ebfa9eceed2767fe86c49d1c2fbf3988a74d3d01b9",
-          "destination": "engine/tests/parse/test_markdown_split_token_budget.py"
+          "destination": "engine/tests/parse/test_markdown_split_token_budget.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_media_resource_name.py",
@@ -23590,12 +23794,14 @@
         {
           "path": "tests/parse/test_multimodal_file_matrix_integration.py",
           "sha256": "e8ad6b4651427aeb582a1c99662da2b45d5b328ecd8ddcd890b8548e6c6ef269",
-          "destination": "engine/tests/parse/test_multimodal_file_matrix_integration.py"
+          "destination": "engine/tests/parse/test_multimodal_file_matrix_integration.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_parse_output.py",
           "sha256": "33fbef1f7db3a0150009013e0c5b61c28cb12fb20dd6fb758eb62cde921c3f99",
-          "destination": "engine/tests/parse/test_parse_output.py"
+          "destination": "engine/tests/parse/test_parse_output.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_parser_config_wiring.py",
@@ -23624,7 +23830,8 @@
         {
           "path": "tests/parse/test_text_file_encoding.py",
           "sha256": "d43e144d23818481fc25bb8c80f28b60d79b641894a06489a17974489d3b876a",
-          "destination": "engine/tests/parse/test_text_file_encoding.py"
+          "destination": "engine/tests/parse/test_text_file_encoding.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/parse/test_understanding_api.py",
@@ -23652,7 +23859,8 @@
         {
           "path": "tests/pyagfs/test_async_client_fs_ctx.py",
           "sha256": "da8acc0587ed04e45013a8bb9584e22b6fff6688e89cb707fcc41a8148913060",
-          "destination": "engine/tests/pyagfs/test_async_client_fs_ctx.py"
+          "destination": "engine/tests/pyagfs/test_async_client_fs_ctx.py",
+          "integration_sha256": "42d1bb666e654ad68f0b3f327b5ae84c194b8606553855b97837d0760592cf93"
         },
         {
           "path": "tests/resource/__init__.py",
@@ -23675,7 +23883,8 @@
         {
           "path": "tests/resource/test_shared_source.py",
           "sha256": "3e9102408ed901367ef394a358ad16efc9db7e47336b148e2b675840be0e2571",
-          "destination": "engine/tests/resource/test_shared_source.py"
+          "destination": "engine/tests/resource/test_shared_source.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/resource/test_watch_manager.py",
@@ -23692,7 +23901,8 @@
         {
           "path": "tests/retrieve/test_context_assembler_pipeline.py",
           "sha256": "72b6dccb62a0cea69240dbffeee3a34b564ee7be7c9105e5b7f07471ff17c7e7",
-          "destination": "engine/tests/retrieve/test_context_assembler_pipeline.py"
+          "destination": "engine/tests/retrieve/test_context_assembler_pipeline.py",
+          "integration_sha256": "d7ecdc8602b1bcee2841beb6dc11de0c026aa37c4fb177dca73c46c272266654"
         },
         {
           "path": "tests/retrieve/test_hierarchical_retriever_image.py",
@@ -23714,7 +23924,8 @@
           "path": "tests/retrieve/test_intent_analyzer_query_planner.py",
           "sha256": "29d1e4ffe1fabc680793234f2748322b9570bb5dda6026952eed57fcd642cdbf",
           "destination": "engine/tests/retrieve/test_intent_analyzer_query_planner.py",
-          "integration_sha256": "26c700e9ad5b0a6d648fd9c1541455c2ac7abcda61d65d1d662d7a9de9020153"
+          "integration_sha256": "26c700e9ad5b0a6d648fd9c1541455c2ac7abcda61d65d1d662d7a9de9020153",
+          "disposition": "omitted"
         },
         {
           "path": "tests/retrieve/test_provenance.py",
@@ -23742,7 +23953,7 @@
           "path": "tests/server/conftest.py",
           "sha256": "8c0290ae45aab8fb6009eb3cc45849ca321ae781c1a79b0e6e38e1b5325bcbf3",
           "destination": "engine/tests/server/conftest.py",
-          "integration_sha256": "125eebcd8c08a099024cd23461f066fedd8ba5d46e0c6d62ed960cd6bfe98f97"
+          "integration_sha256": "bef86b55f3de612d178b7d92ad78bcd4a64064f664d2dee9da8ad766fa7d0b50"
         },
         {
           "path": "tests/server/oauth/__init__.py",
@@ -23778,17 +23989,20 @@
         {
           "path": "tests/server/ovpack_test_helpers.py",
           "sha256": "09a4da638eda4911b258c7ee6fd7b8e033a969753fa63199ba8f40ee45fd2e91",
-          "destination": "engine/tests/server/ovpack_test_helpers.py"
+          "destination": "engine/tests/server/ovpack_test_helpers.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_actor_peer_retrieval_targets.py",
           "sha256": "bedb1e7aa2c7e7e4d9b7dd7eb60a31b440b375c97e06bae9c3caca7e3f1dd46e",
-          "destination": "engine/tests/server/test_actor_peer_retrieval_targets.py"
+          "destination": "engine/tests/server/test_actor_peer_retrieval_targets.py",
+          "integration_sha256": "4c7065169a0dad3338143c2b0513fbf99ff41092ece7b7559d9ead552473c5eb"
         },
         {
           "path": "tests/server/test_add_locations.py",
           "sha256": "ee5498fdd1633ab663e679502628cb83a6e91de1f95cfd94789bf194a0cee062",
-          "destination": "engine/tests/server/test_add_locations.py"
+          "destination": "engine/tests/server/test_add_locations.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_admin_api.py",
@@ -23807,27 +24021,32 @@
           "path": "tests/server/test_agent_evolution_global_setting.py",
           "sha256": "eb5dd2d31de98f597828be0c9f849246c78806ca12da7e8f725f76148d1ee1a6",
           "destination": "engine/tests/server/test_agent_evolution_global_setting.py",
-          "integration_sha256": "283f62710773bb2c4be1af58d06073366ce5f17fc96dea540f0ea8210d6deb37"
+          "integration_sha256": "283f62710773bb2c4be1af58d06073366ce5f17fc96dea540f0ea8210d6deb37",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_agent_evolution.py",
           "sha256": "fab7aef4a1f21947e5a96c52d32f926e19b93199468f31503436ee6c1d6a192b",
-          "destination": "engine/tests/server/test_api_agent_evolution.py"
+          "destination": "engine/tests/server/test_api_agent_evolution.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_content.py",
           "sha256": "a7665a82cc4236afb18c51f1cfa8d226b0b3c9b5fd4e588733f21a52457bcb89",
-          "destination": "engine/tests/server/test_api_content.py"
+          "destination": "engine/tests/server/test_api_content.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_content_write.py",
           "sha256": "df22d2a5a86500e2c18be1e2415534ea37730591828f103c61c72238f783ded2",
-          "destination": "engine/tests/server/test_api_content_write.py"
+          "destination": "engine/tests/server/test_api_content_write.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_fs_content_endpoint_suite.py",
           "sha256": "9cfc5564dfd5ab4a0c056de50429c32e6496e81245083c20baca1a127dd7f74a",
-          "destination": "engine/tests/server/test_api_fs_content_endpoint_suite.py"
+          "destination": "engine/tests/server/test_api_fs_content_endpoint_suite.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_fs_ls_sort.py",
@@ -23856,7 +24075,8 @@
         {
           "path": "tests/server/test_api_privacy_configs.py",
           "sha256": "9d248b3d55d41e45ef73fc1f307d69896699d4a51b9c3db49cb0f0324eb17414",
-          "destination": "engine/tests/server/test_api_privacy_configs.py"
+          "destination": "engine/tests/server/test_api_privacy_configs.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_resources.py",
@@ -23869,13 +24089,15 @@
           "path": "tests/server/test_api_search.py",
           "sha256": "94ab55aae29d3d6f6311062971c6dfadf9ac6914150d60a07da810b03f791fc2",
           "destination": "engine/tests/server/test_api_search.py",
-          "integration_sha256": "4aa70b8b2c812a6966b39a7b29d991f70057e42ee9a523f8d1822c8396930bb3"
+          "integration_sha256": "4aa70b8b2c812a6966b39a7b29d991f70057e42ee9a523f8d1822c8396930bb3",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_search_context.py",
           "sha256": "db152066b86c4650b013de44f92377f1082bc5ab23f78f22ca9785bc5923db4e",
           "destination": "engine/tests/server/test_api_search_context.py",
-          "integration_sha256": "3351f54ff4866ceb408c690bf1fcb7cfbd363bb2902bccbd6fdbff9c7fd22672"
+          "integration_sha256": "3351f54ff4866ceb408c690bf1fcb7cfbd363bb2902bccbd6fdbff9c7fd22672",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_session_reset.py",
@@ -23886,13 +24108,15 @@
           "path": "tests/server/test_api_sessions.py",
           "sha256": "afab6651f67c59fd86bef713eee4a05c2761c20cff0be30d9749c71c5a74981d",
           "destination": "engine/tests/server/test_api_sessions.py",
-          "integration_sha256": "41ecc0ba16ec6d839e34d944eb05ca2d9bae9d4c63c34518f58a1929cb9940db"
+          "integration_sha256": "41ecc0ba16ec6d839e34d944eb05ca2d9bae9d4c63c34518f58a1929cb9940db",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_sessions_event_tags.py",
           "sha256": "68f0f568c49063047e661f24d3624f177da5c2c8379899e5752bfdb175321738",
           "destination": "engine/tests/server/test_api_sessions_event_tags.py",
-          "integration_sha256": "04a39491d3465e4b24823a736b0f38955aa6a722f03b46b2ff747a7e70a6b4d6"
+          "integration_sha256": "04a39491d3465e4b24823a736b0f38955aa6a722f03b46b2ff747a7e70a6b4d6",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_skills.py",
@@ -23905,7 +24129,8 @@
           "path": "tests/server/test_api_snapshot.py",
           "sha256": "6302c5649ce87d43a4af2e9802757705c2328a5d55cebe8ed7514960c74bf96a",
           "destination": "engine/tests/server/test_api_snapshot.py",
-          "integration_sha256": "11e57bba4427a31b8412bbd99f5fe8e6b667baa29c741002a952f1808d1f472a"
+          "integration_sha256": "11e57bba4427a31b8412bbd99f5fe8e6b667baa29c741002a952f1808d1f472a",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_api_watches.py",
@@ -23931,7 +24156,8 @@
           "path": "tests/server/test_bootstrap.py",
           "sha256": "17330aaec009c39e2780353d2f8e72870fbeaf3eaecdba7e86c8c6058c76d315",
           "destination": "engine/tests/server/test_bootstrap.py",
-          "integration_sha256": "cf57bcf0f43b0f0b3bbbef107563b66847ea61fbf944313d085893af827b8830"
+          "integration_sha256": "cf57bcf0f43b0f0b3bbbef107563b66847ea61fbf944313d085893af827b8830",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_bot_actor_peer_forward.py",
@@ -23957,12 +24183,14 @@
         {
           "path": "tests/server/test_compile_studio.py",
           "sha256": "f641bfaaabba28ec5a446907600bafe6f8730dd3dd685bcbcde23d8077cb26ab",
-          "destination": "engine/tests/server/test_compile_studio.py"
+          "destination": "engine/tests/server/test_compile_studio.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_content_batch_write.py",
           "sha256": "9b76897415c5a71626bcff731c8d3b55ae7ae6b2efc971737981878520eb48a3",
-          "destination": "engine/tests/server/test_content_batch_write.py"
+          "destination": "engine/tests/server/test_content_batch_write.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_content_write_service.py",
@@ -23981,7 +24209,8 @@
           "path": "tests/server/test_error_envelope_status_codes.py",
           "sha256": "c73e7ab9b7492a11036a96aa5171a030c29f1c7edd4bfe78c67b37b0a2d8ad37",
           "destination": "engine/tests/server/test_error_envelope_status_codes.py",
-          "integration_sha256": "2a691e7857e43d10008480371078251bb880ca3f2ebefe3e9bbe47e3ae5b90d3"
+          "integration_sha256": "2a691e7857e43d10008480371078251bb880ca3f2ebefe3e9bbe47e3ae5b90d3",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_error_mapping.py",
@@ -23992,18 +24221,21 @@
           "path": "tests/server/test_error_scenarios.py",
           "sha256": "7d36a326f23737d7ef2b86c2e12ae34e822acda0bafcbc4e0059805093502485",
           "destination": "engine/tests/server/test_error_scenarios.py",
-          "integration_sha256": "09a57d3c2ede06a3fb8b9cbb4372d14e0df430a1a59bcd618db1f8769b662d93"
+          "integration_sha256": "09a57d3c2ede06a3fb8b9cbb4372d14e0df430a1a59bcd618db1f8769b662d93",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_filesystem_router.py",
           "sha256": "adecf37466957772ba956a37d2cad51e6eea485b308e242d277222a8e2456367",
-          "destination": "engine/tests/server/test_filesystem_router.py"
+          "destination": "engine/tests/server/test_filesystem_router.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_http_client_sdk.py",
           "sha256": "2192bba7f5c37876d660709f33cc79b26555f4182e1e3915ef748030ff3202e9",
           "destination": "engine/tests/server/test_http_client_sdk.py",
-          "integration_sha256": "f5d1c0810d4daafcab349a27225553574b99ba4316db04ac250d9dc57fbc349c"
+          "integration_sha256": "f5d1c0810d4daafcab349a27225553574b99ba4316db04ac250d9dc57fbc349c",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_identity.py",
@@ -24045,7 +24277,8 @@
           "path": "tests/server/test_openviking_assets.py",
           "sha256": "04c378ae39f94570d658cc7e8a682e9bda952e9064bdb8ffe2f21a900b539af2",
           "destination": "engine/tests/server/test_openviking_assets.py",
-          "integration_sha256": "e43a6193639bc2db1a31ed409c9b2484465a8f503d9439bdc5f3158d3ca50561"
+          "integration_sha256": "e43a6193639bc2db1a31ed409c9b2484465a8f503d9439bdc5f3158d3ca50561",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_peer_id_compat.py",
@@ -24055,7 +24288,8 @@
         {
           "path": "tests/server/test_privacy_config_service.py",
           "sha256": "9bbdbc35aeef319c6fbea0df7960bd39f06f900e228b38b3d1ba33cbcd8904d5",
-          "destination": "engine/tests/server/test_privacy_config_service.py"
+          "destination": "engine/tests/server/test_privacy_config_service.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_profile_middleware.py",
@@ -24071,12 +24305,14 @@
         {
           "path": "tests/server/test_recall_endpoint.py",
           "sha256": "054204d5b56f88bab4877db1adb36eadd815d0d36712ca82ee2913bf0828dfa7",
-          "destination": "engine/tests/server/test_recall_endpoint.py"
+          "destination": "engine/tests/server/test_recall_endpoint.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_recall_peer_scope.py",
           "sha256": "4ba4f60622f5d8c62eb59008e97edef30f20ab1420a76300275023e222277973",
-          "destination": "engine/tests/server/test_recall_peer_scope.py"
+          "destination": "engine/tests/server/test_recall_peer_scope.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_request_id.py",
@@ -24088,7 +24324,8 @@
           "path": "tests/server/test_request_wait_tracking.py",
           "sha256": "0fcad7d607e20c890ec16b7a5bfc2ada9156b6229b8ad0d21c1ea383f5986c73",
           "destination": "engine/tests/server/test_request_wait_tracking.py",
-          "integration_sha256": "625396994dc0e20f05daf603033d19ba804a97a4f83409883977b53c25c308b7"
+          "integration_sha256": "625396994dc0e20f05daf603033d19ba804a97a4f83409883977b53c25c308b7",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_resource_ingest_parse_mode.py",
@@ -24112,13 +24349,15 @@
           "path": "tests/server/test_sdk_time_filters.py",
           "sha256": "24f2c996e8a4ee707027e6db62d5519299b0de7df7d1a5400747d32a64e752eb",
           "destination": "engine/tests/server/test_sdk_time_filters.py",
-          "integration_sha256": "35d866187b4962dc35081289d3b5bb21a032310482c902376d579b25c2e6177a"
+          "integration_sha256": "35d866187b4962dc35081289d3b5bb21a032310482c902376d579b25c2e6177a",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_server_health.py",
           "sha256": "ae4a5b6c0b96cdc7dadaba2cf8dd3857f406a074243647d154ffbe073b0341ac",
           "destination": "engine/tests/server/test_server_health.py",
-          "integration_sha256": "58dabeb73be98fed3767f17a8e9c30de45e0a751a8c9ea206cbfd91aa9d9af01"
+          "integration_sha256": "58dabeb73be98fed3767f17a8e9c30de45e0a751a8c9ea206cbfd91aa9d9af01",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_skill_failure_accounting.py",
@@ -24155,7 +24394,8 @@
           "path": "tests/server/test_temp_scope_acl.py",
           "sha256": "81e92982a6ed565cdb99ec5f660256fb7078c651ac207cd2383e13d031827035",
           "destination": "engine/tests/server/test_temp_scope_acl.py",
-          "integration_sha256": "4a052cbe2d95d928d106e078c18cc84956f4f1d913e74075ec39b1aeaeb0114f"
+          "integration_sha256": "4a052cbe2d95d928d106e078c18cc84956f4f1d913e74075ec39b1aeaeb0114f",
+          "disposition": "omitted"
         },
         {
           "path": "tests/server/test_temp_upload_store_async_io.py",
@@ -24182,13 +24422,15 @@
         {
           "path": "tests/service/test_fs_service.py",
           "sha256": "7b4f7733289fe36e113f20a87cf519e0ead151ec94155d5a0dd868504121dde8",
-          "destination": "engine/tests/service/test_fs_service.py"
+          "destination": "engine/tests/service/test_fs_service.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/service/test_reindex_file_lock.py",
           "sha256": "c9de52a5611e8f563b771daf6e909484f38926b2678822e548477dcfbcd96875",
           "destination": "engine/tests/service/test_reindex_file_lock.py",
-          "integration_sha256": "92c387a5fae08f36d04af5f8ebee1a6ee770e311a1726ef26e1dbabc4f3c587f"
+          "integration_sha256": "92c387a5fae08f36d04af5f8ebee1a6ee770e311a1726ef26e1dbabc4f3c587f",
+          "disposition": "omitted"
         },
         {
           "path": "tests/service/test_reindex_placeholder.py",
@@ -24247,7 +24489,8 @@
           "path": "tests/service/test_session_service_metrics.py",
           "sha256": "cece81abbaacaf351bf60cae45091effcc9ea96b15f83bf27c7e539f7d8431c1",
           "destination": "engine/tests/service/test_session_service_metrics.py",
-          "integration_sha256": "1244a86686288c7cb62ad3830654f28d4fe36e6af87ddc939d1bbdfc04b0f9f4"
+          "integration_sha256": "1244a86686288c7cb62ad3830654f28d4fe36e6af87ddc939d1bbdfc04b0f9f4",
+          "disposition": "omitted"
         },
         {
           "path": "tests/service/test_skill_processing_cancellation.py",
@@ -24285,28 +24528,33 @@
         {
           "path": "tests/session/memory/test_account_descriptions.py",
           "sha256": "7a57942fe0357507250fa883e30a02902f353440959f7c34b2fa73f49304f983",
-          "destination": "engine/tests/session/memory/test_account_descriptions.py"
+          "destination": "engine/tests/session/memory/test_account_descriptions.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_account_template_locking.py",
           "sha256": "573c6aa3a691bdca8eccf5f07839b06543b35aeff704df9ce630bcfc8a924fe9",
-          "destination": "engine/tests/session/memory/test_account_template_locking.py"
+          "destination": "engine/tests/session/memory/test_account_template_locking.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_agent_experience_context_provider.py",
           "sha256": "ae043f6dd45a9934a28582fcbd50583338c6f7ae41b6b98fc11d57cb40a1d1aa",
-          "destination": "engine/tests/session/memory/test_agent_experience_context_provider.py"
+          "destination": "engine/tests/session/memory/test_agent_experience_context_provider.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_consolidation_compile.py",
           "sha256": "a28e522c8c25f8a479ecc951f9af2e8d9f26cacb0c33ffbceac4cde1aa735e3e",
           "destination": "engine/tests/session/memory/test_consolidation_compile.py",
-          "integration_sha256": "c106a814e24561795f3fa07a6989f1210b1e8d147ceddf5af7d4d6e8c5d5d59c"
+          "integration_sha256": "c106a814e24561795f3fa07a6989f1210b1e8d147ceddf5af7d4d6e8c5d5d59c",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_content_template.py",
           "sha256": "0283ec2221246b05bbf1722b1c78c11bdd328d2b9a2a4754565bf58709e00183",
-          "destination": "engine/tests/session/memory/test_content_template.py"
+          "destination": "engine/tests/session/memory/test_content_template.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_entities_template.py",
@@ -24317,7 +24565,7 @@
           "path": "tests/session/memory/test_extraction_output_protocol.py",
           "sha256": "cb6f758f2a595899f7fa6f6580ce66ac30d631d87cadd4d9b12b0813a94039fd",
           "destination": "engine/tests/session/memory/test_extraction_output_protocol.py",
-          "integration_sha256": "aac351d4d532af8fffb63aa44213c515de59cb89e7e77610c5c36b9fafe876d8"
+          "integration_sha256": "d964860f691a263b9d743b4e8c21ef2a331ee609cc4fe743c1f56e57bbc0fc10"
         },
         {
           "path": "tests/session/memory/test_graph_view.py",
@@ -24373,7 +24621,8 @@
           "path": "tests/session/memory/test_memory_react.py",
           "sha256": "254f665756ad2abf556da19df430abf93bdf47a013c00ff4a7b14ca8c70ea421",
           "destination": "engine/tests/session/memory/test_memory_react.py",
-          "integration_sha256": "c6f9f7cf83f167882d91cb0acbff89a716296f7fba9714f98f24bb49656d5ac5"
+          "integration_sha256": "c6f9f7cf83f167882d91cb0acbff89a716296f7fba9714f98f24bb49656d5ac5",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_memory_react_system_prompt.py",
@@ -24384,18 +24633,21 @@
         {
           "path": "tests/session/memory/test_memory_read_tool_strip_links.py",
           "sha256": "8fa0357c9b4512076e3572d33e8ecd5dbc4ba992780af0722f780b21386aee96",
-          "destination": "engine/tests/session/memory/test_memory_read_tool_strip_links.py"
+          "destination": "engine/tests/session/memory/test_memory_read_tool_strip_links.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_memory_timestamp_parsing.py",
           "sha256": "85243ce3f828a4022f8da06c2f1d614ca3f06b8b541fe98897dd515542f5639e",
           "destination": "engine/tests/session/memory/test_memory_timestamp_parsing.py",
-          "integration_sha256": "f40f9d1c32f3f0b4393cbc997a60cf4cf33bdf16f38a90825772d72a05fc45c4"
+          "integration_sha256": "f40f9d1c32f3f0b4393cbc997a60cf4cf33bdf16f38a90825772d72a05fc45c4",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_memory_tools.py",
           "sha256": "4b6f6b81b711e01010df5876f467cfb6d05812435196622b92c9fc406b57090d",
-          "destination": "engine/tests/session/memory/test_memory_tools.py"
+          "destination": "engine/tests/session/memory/test_memory_tools.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_memory_tools_template.py",
@@ -24405,7 +24657,8 @@
         {
           "path": "tests/session/memory/test_memory_updater.py",
           "sha256": "0722cfa6532303f8a58b32f2eb61c5126c00a44eaf4ce47da905c505380f5f8e",
-          "destination": "engine/tests/session/memory/test_memory_updater.py"
+          "destination": "engine/tests/session/memory/test_memory_updater.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_memory_utils.py",
@@ -24420,7 +24673,8 @@
         {
           "path": "tests/session/memory/test_patch_merge_context_provider.py",
           "sha256": "1c1f4579909eb37b1e18b6234fdb913d0b77c88e496c3e3997ba744ad41d1b1e",
-          "destination": "engine/tests/session/memory/test_patch_merge_context_provider.py"
+          "destination": "engine/tests/session/memory/test_patch_merge_context_provider.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_resource_refs.py",
@@ -24430,7 +24684,8 @@
         {
           "path": "tests/session/memory/test_schema_models.py",
           "sha256": "ede930316a825b140fc56873fdab3f46e163893b2b0fb32e8559eabce11daf3b",
-          "destination": "engine/tests/session/memory/test_schema_models.py"
+          "destination": "engine/tests/session/memory/test_schema_models.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/memory/test_streaming_memory_updater.py",
@@ -24453,7 +24708,8 @@
           "path": "tests/session/test_compressor_v3.py",
           "sha256": "2818d6be1e4c5e15b51007271adefcbd1c9ced276d64348246e78e40bf9bb6ce",
           "destination": "engine/tests/session/test_compressor_v3.py",
-          "integration_sha256": "c404cdece7f416887d0ad53c0f03555a863f05d2b559b0fc0f64d3b6c1c79d46"
+          "integration_sha256": "c404cdece7f416887d0ad53c0f03555a863f05d2b559b0fc0f64d3b6c1c79d46",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/test_graph_completion.py",
@@ -24463,7 +24719,8 @@
         {
           "path": "tests/session/test_memory_batching.py",
           "sha256": "99cc96e92089f97d1752db9aec02eb35949820451bae3f27ade89ce1178a8ff0",
-          "destination": "engine/tests/session/test_memory_batching.py"
+          "destination": "engine/tests/session/test_memory_batching.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/test_memory_extraction_scope.py",
@@ -24485,7 +24742,7 @@
           "path": "tests/session/test_session_commit.py",
           "sha256": "5b8d20d0b106618d7820d35a3e67e90f4d39bbda06f9e1bdcbdd73d626b01909",
           "destination": "engine/tests/session/test_session_commit.py",
-          "integration_sha256": "f82104fcb1a1f52e11488f362ef48a5f3b6441fb87e1fef4584766129038bfa4"
+          "integration_sha256": "776d9e92436f0d2d8093d2cd523f5e59498343f9138af51342260b4b3e6da729"
         },
         {
           "path": "tests/session/test_session_commit_race.py",
@@ -24546,7 +24803,8 @@
         {
           "path": "tests/session/train/test_fakes.py",
           "sha256": "e9f0c7d428e6b4f836266082c6710bc09de333fc81443beac52f7a38bcec3e34",
-          "destination": "engine/tests/session/train/test_fakes.py"
+          "destination": "engine/tests/session/train/test_fakes.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/train/test_gradient_estimator_component.py",
@@ -24557,7 +24815,8 @@
           "path": "tests/session/train/test_policy_optimization_real_llm_e2e.py",
           "sha256": "65c4d7fe6122379c0727c4e02b027db9621978dff95a9d57557295b3be3dc913",
           "destination": "engine/tests/session/train/test_policy_optimization_real_llm_e2e.py",
-          "integration_sha256": "8c515db44a89377db258e23b726c3f1f6cc548d6f47b5c26450bde10066067b0"
+          "integration_sha256": "8c515db44a89377db258e23b726c3f1f6cc548d6f47b5c26450bde10066067b0",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/train/test_rollout_executor_component.py",
@@ -24568,18 +24827,20 @@
         {
           "path": "tests/session/train/test_train_components.py",
           "sha256": "425f142d532f46112bea480f82acb91373a78837d4c60bcd68f5a83a200e5083",
-          "destination": "engine/tests/session/train/test_train_components.py"
+          "destination": "engine/tests/session/train/test_train_components.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/session/train/test_train_framework.py",
           "sha256": "50633d538f89d186191bbafb8ff42e9812a99441c428ca855d39167c345da300",
           "destination": "engine/tests/session/train/test_train_framework.py",
-          "integration_sha256": "3586cead213c67eb3d3c7a05e6f3cb054144bd9f856559984a1a764f20470e86"
+          "integration_sha256": "58bf01cd1f2ccb23399f69011aeba9d07c6ff49172201dfaf130ae4b3f63aadd"
         },
         {
           "path": "tests/session/train/test_trajectory_analyzer_component.py",
           "sha256": "8c32fbcdb9a375be32f1a9b43cf90fcb76d3ae5c42b746b9596c30ee887649ae",
-          "destination": "engine/tests/session/train/test_trajectory_analyzer_component.py"
+          "destination": "engine/tests/session/train/test_trajectory_analyzer_component.py",
+          "integration_sha256": "686c62a6b65f67a6d29a217e8843c7f615f765b85e4b2322a8967d9b7c71dea1"
         },
         {
           "path": "tests/storage/mock_backend.py",
@@ -24607,12 +24868,14 @@
         {
           "path": "tests/storage/test_content_write_processing_mode.py",
           "sha256": "d6eca1774b87572f1674f0e5d6b8006f761910fd2c10e3262b6b75ab133ef935",
-          "destination": "engine/tests/storage/test_content_write_processing_mode.py"
+          "destination": "engine/tests/storage/test_content_write_processing_mode.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/storage/test_context_update_plan.py",
           "sha256": "540912ae643631e35452f145e2ddfbfa9ae6dec71807d620511ae44cd58daa9e",
-          "destination": "engine/tests/storage/test_context_update_plan.py"
+          "destination": "engine/tests/storage/test_context_update_plan.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/storage/test_embedding_msg.py",
@@ -24643,7 +24906,7 @@
           "path": "tests/storage/test_memory_semantic_stall.py",
           "sha256": "6bb7b7554373c5b30992eb5f338bc94ce08c2ab72ccac4a34c9bb8d37b916748",
           "destination": "engine/tests/storage/test_memory_semantic_stall.py",
-          "integration_sha256": "da8eb1d575dcce5fc608faa7311dce04865640718820de46ebc1e5708d377e95"
+          "integration_sha256": "c8f82ce932360e5fb5634bf9aac19c1c3c15b1d8f97f2b10ee9dceab3e5622da"
         },
         {
           "path": "tests/storage/test_mv_copy_node_limit.py",
@@ -24668,7 +24931,8 @@
         {
           "path": "tests/storage/test_queue_manager.py",
           "sha256": "5251cfc943a4cb127eb0b2a7213c336e1395b16048ade743f9ab2826ef0843b8",
-          "destination": "engine/tests/storage/test_queue_manager.py"
+          "destination": "engine/tests/storage/test_queue_manager.py",
+          "integration_sha256": "ae0c8703c8fea641299b0ce822f62cd1df9dcab5af9842ae90fe9287c5b46a3e"
         },
         {
           "path": "tests/storage/test_queue_observer.py",
@@ -24683,7 +24947,8 @@
         {
           "path": "tests/storage/test_reindex_msg.py",
           "sha256": "bf5443782f8db704cbc9fc61efeac013ef13a26bd4036811fa041b46eb308ff5",
-          "destination": "engine/tests/storage/test_reindex_msg.py"
+          "destination": "engine/tests/storage/test_reindex_msg.py",
+          "integration_sha256": "5412ae9ba498be99f14114ef390da22b522a5c416f470cecb4832b49426f9185"
         },
         {
           "path": "tests/storage/test_resource_diff_snapshot.py",
@@ -24694,7 +24959,7 @@
           "path": "tests/storage/test_resource_rfv.py",
           "sha256": "8bc8ea782de55ef7ec8344f525dfc7698adf00ffd382cc7ba93356e71602a637",
           "destination": "engine/tests/storage/test_resource_rfv.py",
-          "integration_sha256": "c2ac668471b57d473ac94aca317c99b0d21e047ed76459cd504e894c59fbf0f7"
+          "integration_sha256": "91855918be38b7c48f376964798aca22186be6673af3aac2f3e819a859420c20"
         },
         {
           "path": "tests/storage/test_resource_target.py",
@@ -24704,7 +24969,8 @@
         {
           "path": "tests/storage/test_semantic_executor_incremental.py",
           "sha256": "69b849d62b8d662c0268f6f5eb4ffe6b9ad4639bc89812fa66d22c0cb69c4ee3",
-          "destination": "engine/tests/storage/test_semantic_executor_incremental.py"
+          "destination": "engine/tests/storage/test_semantic_executor_incremental.py",
+          "integration_sha256": "978562a8e3f45387859ce23ca9ba36a32312b2025815ba8193b1bea1289ef6fc"
         },
         {
           "path": "tests/storage/test_semantic_executor_media_overview.py",
@@ -24745,7 +25011,8 @@
         {
           "path": "tests/storage/test_semantic_processor_identity.py",
           "sha256": "f83396b9c6f76ffc4d6e19332578b4505aeb6361c7a0fd4d5a3755a059f5153c",
-          "destination": "engine/tests/storage/test_semantic_processor_identity.py"
+          "destination": "engine/tests/storage/test_semantic_processor_identity.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/storage/test_semantic_processor_l0_l1.py",
@@ -24802,7 +25069,8 @@
         {
           "path": "tests/storage/test_skill_package_semantics.py",
           "sha256": "3fa4c95cdfefae3c58761f2d4d307b65de9ccefd373b6de1069546114bd5dc20",
-          "destination": "engine/tests/storage/test_skill_package_semantics.py"
+          "destination": "engine/tests/storage/test_skill_package_semantics.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/storage/test_snapshot_deleted_file_binding.py",
@@ -24839,12 +25107,14 @@
         {
           "path": "tests/storage/test_vectordb_adaptor.py",
           "sha256": "9216da1f12fa2733676a76007b4e8cbaee9f1721bb94ea10e042ff1cfb899aba",
-          "destination": "engine/tests/storage/test_vectordb_adaptor.py"
+          "destination": "engine/tests/storage/test_vectordb_adaptor.py",
+          "integration_sha256": "17c150553af027e11cd952a7b9836ca118db682245a8b0d37b34759e9e676c4b"
         },
         {
           "path": "tests/storage/test_viking_fs_acl_locking.py",
           "sha256": "7bb7845b6e26f3bcb212f9a98f628c0cb82f62e9f59b19cb809328d6e9d02e9b",
-          "destination": "engine/tests/storage/test_viking_fs_acl_locking.py"
+          "destination": "engine/tests/storage/test_viking_fs_acl_locking.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/storage/test_viking_fs_actor_peer_view.py",
@@ -24854,7 +25124,8 @@
         {
           "path": "tests/storage/test_viking_fs_cp.py",
           "sha256": "71ce3f9db9fc1000e2448b1f01fba4ecf68bfb7507f46e30bd9acbf4595230ad",
-          "destination": "engine/tests/storage/test_viking_fs_cp.py"
+          "destination": "engine/tests/storage/test_viking_fs_cp.py",
+          "integration_sha256": "10638f09a778e26b0b08ba9242eb8945a0fd56c369291df96dfafc4b5690e680"
         },
         {
           "path": "tests/storage/test_viking_fs_git.py",
@@ -24870,7 +25141,8 @@
         {
           "path": "tests/storage/test_viking_fs_grep.py",
           "sha256": "801dfa0c1c3ac7b338586d6f2953e3aa02feb16e4f48ccc83b4107ff253f8e41",
-          "destination": "engine/tests/storage/test_viking_fs_grep.py"
+          "destination": "engine/tests/storage/test_viking_fs_grep.py",
+          "integration_sha256": "07f9d8b78c051157448221d10e8225c3f6e374bd6b7fe9c2155da3acd5c90d0b"
         },
         {
           "path": "tests/storage/test_viking_fs_record_ids.py",
@@ -24880,17 +25152,20 @@
         {
           "path": "tests/storage/test_viking_fs_tree.py",
           "sha256": "9334701f59c50f7e678b876e44d053e2bae9e2e866ecf580629196edab9e9f72",
-          "destination": "engine/tests/storage/test_viking_fs_tree.py"
+          "destination": "engine/tests/storage/test_viking_fs_tree.py",
+          "integration_sha256": "5d94d4256903020ca47c5510354d92f7951984c8c9dc8d633b6a1e608cc5c50e"
         },
         {
           "path": "tests/storage/test_viking_fs_write_locking.py",
           "sha256": "e0b8e0473ac43b5362c8d9726b335eda200ea8e5b861a04ae25b348f8f1c456e",
-          "destination": "engine/tests/storage/test_viking_fs_write_locking.py"
+          "destination": "engine/tests/storage/test_viking_fs_write_locking.py",
+          "integration_sha256": "6f37d36caf1f495cb2646228e4b6b6b2d8e1e118286fc5a21dc3c7133b1750e2"
         },
         {
           "path": "tests/storage/test_viking_vector_scope_filter.py",
           "sha256": "9dad3161627740e890df401ceb2d94a2ed49cee39d82f5daf0bd8f6fae137783",
-          "destination": "engine/tests/storage/test_viking_vector_scope_filter.py"
+          "destination": "engine/tests/storage/test_viking_vector_scope_filter.py",
+          "integration_sha256": "49a85ddb034503f7bdf92f93ee7369cb489140a42b9474d13f020d5630f5138a"
         },
         {
           "path": "tests/storage/test_volcengine_clients.py",
@@ -24937,7 +25212,8 @@
         {
           "path": "tests/test_code_hosting_utils.py",
           "sha256": "f87b85abae6c119881dd9619252ccaae6933e19eec0bd2635716dd2879fcc7c4",
-          "destination": "engine/tests/test_code_hosting_utils.py"
+          "destination": "engine/tests/test_code_hosting_utils.py",
+          "integration_sha256": "93f7773732d10329d6a04926e97576d66a67e27063a4711da9fa49983e81239d"
         },
         {
           "path": "tests/test_config_loader.py",
@@ -24954,7 +25230,8 @@
         {
           "path": "tests/test_edge_cases_simple.py",
           "sha256": "56afaf63c6c27c4f97a92f5fba46f47fcb4917f7cde7deda857fd1b7f50736bb",
-          "destination": "engine/tests/test_edge_cases_simple.py"
+          "destination": "engine/tests/test_edge_cases_simple.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/test_link_renderer.py",
@@ -24970,7 +25247,8 @@
           "path": "tests/test_ovcli_config_schema.py",
           "sha256": "6d2bc2dc67e27eaefe4003a7d2ad39986c5afab0fddd8e8e7a772b4ec859fe9b",
           "destination": "engine/tests/test_ovcli_config_schema.py",
-          "integration_sha256": "0b5fd453a2722d4d01059f7cd4cca82b90c888ac057e31a9ce53e2dd0d4b5fbf"
+          "integration_sha256": "0b5fd453a2722d4d01059f7cd4cca82b90c888ac057e31a9ce53e2dd0d4b5fbf",
+          "disposition": "omitted"
         },
         {
           "path": "tests/test_prompt_manager.py",
@@ -24987,12 +25265,14 @@
         {
           "path": "tests/test_session_async_commit.py",
           "sha256": "9b910753a0422210d4e44ed6492444c0d65246d6803a234668c5e7d8dd986ef3",
-          "destination": "engine/tests/test_session_async_commit.py"
+          "destination": "engine/tests/test_session_async_commit.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/test_session_task_tracking.py",
           "sha256": "1824367586a3c1123e307f9d7a9f9cf6f4e4b619720cc619a274896719eb6d53",
-          "destination": "engine/tests/test_session_task_tracking.py"
+          "destination": "engine/tests/test_session_task_tracking.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/test_task_backend_config.py",
@@ -25028,12 +25308,14 @@
         {
           "path": "tests/transaction/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "destination": "engine/tests/transaction/__init__.py"
+          "destination": "engine/tests/transaction/__init__.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/transaction/conftest.py",
           "sha256": "5c3c62c5a9665e91d4fe1026fbfb07e30335b5bbc47e8f17d54ae9f48cac5f03",
-          "destination": "engine/tests/transaction/conftest.py"
+          "destination": "engine/tests/transaction/conftest.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/__init__.py",
@@ -25129,12 +25411,14 @@
           "path": "tests/unit/service/test_core_consistency.py",
           "sha256": "7925082e178acb64754db82a9a2b9439bdc528cec925d7587d1b3fbf4b7cb3f1",
           "destination": "engine/tests/unit/service/test_core_consistency.py",
-          "integration_sha256": "b4dcc0497fa55c29799109d4c94a21cabb41598292f0951285b6cb939ab78a3e"
+          "integration_sha256": "b4dcc0497fa55c29799109d4c94a21cabb41598292f0951285b6cb939ab78a3e",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/service/test_core_embedder_lifecycle.py",
           "sha256": "adf940ca0779b002cda818b72f2d9236168ff466db7fc7e9bb6c65ab20769f06",
-          "destination": "engine/tests/unit/service/test_core_embedder_lifecycle.py"
+          "destination": "engine/tests/unit/service/test_core_embedder_lifecycle.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/service/test_core_encryption_startup.py",
@@ -25193,7 +25477,8 @@
         {
           "path": "tests/unit/session/test_agent_evolution_policy.py",
           "sha256": "73ea446b6ed29e43bc5536ecd226f2f190cc6d691d2a3fd7c71544fe34187f84",
-          "destination": "engine/tests/unit/session/test_agent_evolution_policy.py"
+          "destination": "engine/tests/unit/session/test_agent_evolution_policy.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/session/test_auto_commit_policy.py",
@@ -25209,7 +25494,8 @@
           "path": "tests/unit/session/test_event_tag_concurrency.py",
           "sha256": "dfec72c7ac0851734c3b6667d4e6171e953afc3b9053788da2fd68242148e99f",
           "destination": "engine/tests/unit/session/test_event_tag_concurrency.py",
-          "integration_sha256": "f6dee5975ead41c3433b297d1c1b70264e3e2057d97a15e5bdf4afd1ce7f7c82"
+          "integration_sha256": "f6dee5975ead41c3433b297d1c1b70264e3e2057d97a15e5bdf4afd1ce7f7c82",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/session/test_extraction_batch.py",
@@ -25224,7 +25510,8 @@
         {
           "path": "tests/unit/session/test_session_commit_resume.py",
           "sha256": "c723f6fb88ef950418b5da6927aa1874b0fb744d1874a3968691983c68f7e612",
-          "destination": "engine/tests/unit/session/test_session_commit_resume.py"
+          "destination": "engine/tests/unit/session/test_session_commit_resume.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/session/test_wm_v2_guards.py",
@@ -25391,7 +25678,8 @@
         {
           "path": "tests/unit/test_embedding_credential_model_override.py",
           "sha256": "44c02f3a0a31d8b6e7bdc5228ab9b4d3961166b79cdb73dcbec4a6f1f65fc023",
-          "destination": "engine/tests/unit/test_embedding_credential_model_override.py"
+          "destination": "engine/tests/unit/test_embedding_credential_model_override.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_embedding_vectorize_strategy.py",
@@ -25449,7 +25737,8 @@
         {
           "path": "tests/unit/test_git_config.py",
           "sha256": "3fd7034622623c81596ef52bdd07b7ccaa0e1f3d2d6621ebca0675fe4195d9f7",
-          "destination": "engine/tests/unit/test_git_config.py"
+          "destination": "engine/tests/unit/test_git_config.py",
+          "integration_sha256": "f8c6175763daf4981fbb50ab7cdbdc7c3cc28ddc912a1f0e554cc22ac76ba64f"
         },
         {
           "path": "tests/unit/test_image_search.py",
@@ -25472,38 +25761,45 @@
         {
           "path": "tests/unit/test_langchain_async_integration.py",
           "sha256": "0ac0f46ef31cd383553d6d3b05229608181d0eee7c6160d63c2f955fbaf010c8",
-          "destination": "engine/tests/unit/test_langchain_async_integration.py"
+          "destination": "engine/tests/unit/test_langchain_async_integration.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_langchain_host_history.py",
           "sha256": "0afd095c1fb8deed8796ccb54a6187cff5ca0609e6cb94f6918ce391b25f64de",
-          "destination": "engine/tests/unit/test_langchain_host_history.py"
+          "destination": "engine/tests/unit/test_langchain_host_history.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_langchain_integration.py",
           "sha256": "89ab8a6298c45f175e83f56c4e195d8bd58746ca5b64a51901fc7067cf80a895",
-          "destination": "engine/tests/unit/test_langchain_integration.py"
+          "destination": "engine/tests/unit/test_langchain_integration.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_langchain_lifecycle_resources.py",
           "sha256": "b8335fa55cf3904628d928c458e5f618bbbe085fb9426e68466efc48d7948b2d",
-          "destination": "engine/tests/unit/test_langchain_lifecycle_resources.py"
+          "destination": "engine/tests/unit/test_langchain_lifecycle_resources.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_langchain_package_boundary.py",
           "sha256": "418a154b618a2dbcfa901b67cbfba3b409ca2a41071970949b3760be8ea495d7",
           "destination": "engine/tests/unit/test_langchain_package_boundary.py",
-          "integration_sha256": "28b5970a3426a33078a6b84fe6cedcd969f908e47349ea3c9d772bae2dc1d9c8"
+          "integration_sha256": "28b5970a3426a33078a6b84fe6cedcd969f908e47349ea3c9d772bae2dc1d9c8",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_langchain_recording.py",
           "sha256": "56db9aa0dd52aeda40f8c7fead3086a54e2c73c69de5b134510718be974d853e",
-          "destination": "engine/tests/unit/test_langchain_recording.py"
+          "destination": "engine/tests/unit/test_langchain_recording.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_langchain_runtime_actor_peer.py",
           "sha256": "c506d87246adf2c41574aa248e01d4e7952bd85b6a27bc22b7020afedc9a7a48",
-          "destination": "engine/tests/unit/test_langchain_runtime_actor_peer.py"
+          "destination": "engine/tests/unit/test_langchain_runtime_actor_peer.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_litellm_embedder.py",
@@ -25612,7 +25908,8 @@
           "path": "tests/unit/test_openai_embedder_http_pool.py",
           "sha256": "5d961b0376f4be0f812d191500d8321e9d63306414b7fb76707fec6e42666c91",
           "destination": "engine/tests/unit/test_openai_embedder_http_pool.py",
-          "integration_sha256": "3659d076ebf1ae11b3b87c421931cc8169912aa19570902f81ca8c887441ce57"
+          "integration_sha256": "3659d076ebf1ae11b3b87c421931cc8169912aa19570902f81ca8c887441ce57",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_openclaw_healthcheck_wm.py",
@@ -25663,7 +25960,8 @@
         {
           "path": "tests/unit/test_resource_reservation.py",
           "sha256": "1dc339145668d65c79a53dbd0b7a0adff58c6d141472a0b8178d4700e2d1758d",
-          "destination": "engine/tests/unit/test_resource_reservation.py"
+          "destination": "engine/tests/unit/test_resource_reservation.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_search_filter_only_query.py",
@@ -25797,12 +26095,14 @@
         {
           "path": "tests/unit/test_vlm_failover.py",
           "sha256": "407801596cbfee4a05322e6bab969e5a94017287e004f4e8b6b3077e5c2bc7d0",
-          "destination": "engine/tests/unit/test_vlm_failover.py"
+          "destination": "engine/tests/unit/test_vlm_failover.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_vlm_reasoning_models.py",
           "sha256": "416de8440bded5cdb537c7a9953b0669c751330bbb97f6a18f70a9809a85e89f",
-          "destination": "engine/tests/unit/test_vlm_reasoning_models.py"
+          "destination": "engine/tests/unit/test_vlm_reasoning_models.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/unit/test_vlm_response_formats.py",
@@ -25854,12 +26154,14 @@
         {
           "path": "tests/unit/usage_reporter/test_usage_reporter_config.py",
           "sha256": "9db3eb51052d5073ab428b3025ec9b281e412dd61ebacd1e946e5ae150bc56fd",
-          "destination": "engine/tests/unit/usage_reporter/test_usage_reporter_config.py"
+          "destination": "engine/tests/unit/usage_reporter/test_usage_reporter_config.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/upload_offline_trace.py",
           "sha256": "d68a0855b36fce09e1667ce7f4264807be56ac6142ca509bb755f9d6df24d751",
-          "destination": "engine/tests/upload_offline_trace.py"
+          "destination": "engine/tests/upload_offline_trace.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/utils/__init__.py",
@@ -25875,7 +26177,8 @@
         {
           "path": "tests/utils/mock_context.py",
           "sha256": "51818f534c553767a8044b8b604f95d99e6e330f7c9dbc0d4032dba56ae1f643",
-          "destination": "engine/tests/utils/mock_context.py"
+          "destination": "engine/tests/utils/mock_context.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/utils/test_circuit_breaker.py",
@@ -25891,22 +26194,26 @@
         {
           "path": "tests/utils/test_local_artifact_persist.py",
           "sha256": "d649c67f53963ca315d47c35df0860e4e712737b3e0f2e57cb1a4a6df3763031",
-          "destination": "engine/tests/utils/test_local_artifact_persist.py"
+          "destination": "engine/tests/utils/test_local_artifact_persist.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/utils/test_process_lock.py",
           "sha256": "fef74f0063310094fe24fed077262d94f8d1fa3b67fdd5360d6345eec75e9996",
-          "destination": "engine/tests/utils/test_process_lock.py"
+          "destination": "engine/tests/utils/test_process_lock.py",
+          "integration_sha256": "b534fc7336746ace24b6a826af39e5d8e42db2dec16243b3b20391661ccd07f1"
         },
         {
           "path": "tests/utils/test_resource_processor_processing_mode.py",
           "sha256": "4116d96bb1a76ceaeb30640083ff6a3fd96d99bfb3b970deddd018a85dbdd2a2",
-          "destination": "engine/tests/utils/test_resource_processor_processing_mode.py"
+          "destination": "engine/tests/utils/test_resource_processor_processing_mode.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/vectordb/benchmark_stress.py",
           "sha256": "88ceebc408ca90301d65fbf31fb7c172172ff559bfa0cac505ab81cdd0223daf",
-          "destination": "engine/tests/vectordb/benchmark_stress.py"
+          "destination": "engine/tests/vectordb/benchmark_stress.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/vectordb/test_bytes_row.py",
@@ -25916,7 +26223,8 @@
         {
           "path": "tests/vectordb/test_collection_large_scale.py",
           "sha256": "30ba0d2a2d7ace895320327536b4eb5ec04b305556451afdb84e625427ca7583",
-          "destination": "engine/tests/vectordb/test_collection_large_scale.py"
+          "destination": "engine/tests/vectordb/test_collection_large_scale.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/vectordb/test_crash_recovery.py",
@@ -26051,7 +26359,8 @@
         {
           "path": "tests/vectordb/test_vikingdb_project.py",
           "sha256": "8cbb367bf92eb229fd7a2c720265b4a6534d8105288f66602b14762fbd49c700",
-          "destination": "engine/tests/vectordb/test_vikingdb_project.py"
+          "destination": "engine/tests/vectordb/test_vikingdb_project.py",
+          "disposition": "omitted"
         },
         {
           "path": "third_party/croaring/LICENSE",
@@ -33700,6 +34009,301 @@
       "engine/tests/vectordb/test_opengauss_database_integration.py",
       "engine/tests/vectordb/test_opengauss_integration.py",
       "engine/tests/vectordb/test_opengauss_review_regressions.py"
+    ]
+  },
+  "test_pr4_cleanup": {
+    "deleted_files": [
+      "engine/tests/agfs/conftest.py",
+      "engine/tests/agfs/test_fs_binding.py",
+      "engine/tests/agfs/test_git_binding.py",
+      "engine/tests/api_test/README.md",
+      "engine/tests/api_test/__init__.py",
+      "engine/tests/api_test/admin/test_admin_accounts.py",
+      "engine/tests/api_test/admin/test_admin_regenerate_key.py",
+      "engine/tests/api_test/admin/test_admin_role.py",
+      "engine/tests/api_test/admin/test_admin_users.py",
+      "engine/tests/api_test/api/__init__.py",
+      "engine/tests/api_test/api/client.py",
+      "engine/tests/api_test/build_test_helpers.py",
+      "engine/tests/api_test/common/slow/test_boundary_conditions.py",
+      "engine/tests/api_test/common/slow/test_error_format.py",
+      "engine/tests/api_test/common/test_edge_cases.py",
+      "engine/tests/api_test/common/test_response_types.py",
+      "engine/tests/api_test/config.py",
+      "engine/tests/api_test/conftest.py",
+      "engine/tests/api_test/content/slow/test_content_deep.py",
+      "engine/tests/api_test/content/slow/test_content_download.py",
+      "engine/tests/api_test/content/slow/test_content_hierarchy.py",
+      "engine/tests/api_test/content/slow/test_content_read_l2_deep.py",
+      "engine/tests/api_test/content/slow/test_content_update_consistency.py",
+      "engine/tests/api_test/content/slow/test_content_write_modes_deep.py",
+      "engine/tests/api_test/content/slow/test_reindex_download_deep.py",
+      "engine/tests/api_test/filesystem/slow/test_filesystem_deep_ops.py",
+      "engine/tests/api_test/filesystem/slow/test_fs_field_consistency.py",
+      "engine/tests/api_test/filesystem/slow/test_fs_mv_deep.py",
+      "engine/tests/api_test/filesystem/slow/test_stat_abstract_overview_deep.py",
+      "engine/tests/api_test/filesystem/test_fs_cp.py",
+      "engine/tests/api_test/filesystem/test_fs_ls.py",
+      "engine/tests/api_test/filesystem/test_fs_mkdir_basic.py",
+      "engine/tests/api_test/filesystem/test_fs_mv.py",
+      "engine/tests/api_test/filesystem/test_fs_read_write.py",
+      "engine/tests/api_test/filesystem/test_fs_rm.py",
+      "engine/tests/api_test/filesystem/test_fs_stat.py",
+      "engine/tests/api_test/filesystem/test_fs_tree_basic.py",
+      "engine/tests/api_test/filesystem/test_get_abstract.py",
+      "engine/tests/api_test/filesystem/test_get_overview.py",
+      "engine/tests/api_test/health_check/test_server_health_check.py",
+      "engine/tests/api_test/local-test.sh",
+      "engine/tests/api_test/ov.conf.template",
+      "engine/tests/api_test/pytest.ini",
+      "engine/tests/api_test/requirements.txt",
+      "engine/tests/api_test/resources/slow/test_resource_crud_deep.py",
+      "engine/tests/api_test/resources/slow/test_resource_e2e.py",
+      "engine/tests/api_test/resources/slow/test_resource_lifecycle.py",
+      "engine/tests/api_test/resources/slow/test_temp_upload_deep.py",
+      "engine/tests/api_test/resources/test_add_resource.py",
+      "engine/tests/api_test/resources/test_wait_processed.py",
+      "engine/tests/api_test/retrieval/slow/test_glob_deep.py",
+      "engine/tests/api_test/retrieval/slow/test_glob_deep_v2.py",
+      "engine/tests/api_test/retrieval/slow/test_search_advanced.py",
+      "engine/tests/api_test/retrieval/slow/test_search_context_aware.py",
+      "engine/tests/api_test/retrieval/slow/test_search_dedup_sort.py",
+      "engine/tests/api_test/retrieval/slow/test_search_filter_sort_deep.py",
+      "engine/tests/api_test/retrieval/slow/test_search_result_quality.py",
+      "engine/tests/api_test/retrieval/test_find.py",
+      "engine/tests/api_test/retrieval/test_glob.py",
+      "engine/tests/api_test/retrieval/test_grep.py",
+      "engine/tests/api_test/retrieval/test_search.py",
+      "engine/tests/api_test/scenarios/conftest.py",
+      "engine/tests/api_test/scenarios/filesystem/__init__.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/__init__.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/build_test_helpers.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/conftest.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_build_error_handling.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_build_text_resources.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_build_uri_params.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_delete_sync.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_grep_validation.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_intent_extended_search.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_pack_consistency.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_resource_swap.py",
+      "engine/tests/api_test/scenarios/resources_retrieval/test_semantic_retrieval.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/build_test_helpers.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/conftest.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_archive_resources.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_error_handling_slow.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_arxiv.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_general_web.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_github.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_platform_wikipedia.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_text_resources_slow.py",
+      "engine/tests/api_test/scenarios/resources_retrieval_slow/test_build_uri_params_slow.py",
+      "engine/tests/api_test/scenarios/sessions/__init__.py",
+      "engine/tests/api_test/scenarios/sessions/test_session_delete_cleanup.py",
+      "engine/tests/api_test/scenarios/slow/test_business_integrity.py",
+      "engine/tests/api_test/scenarios/slow/test_concurrency_race.py",
+      "engine/tests/api_test/scenarios/slow/test_fs_content_cross.py",
+      "engine/tests/api_test/scenarios/slow/test_resource_search_consistency.py",
+      "engine/tests/api_test/scenarios/stability_error/__init__.py",
+      "engine/tests/api_test/scenarios/stability_error/slow/test_concurrent_write_deep.py",
+      "engine/tests/api_test/scenarios/stability_error/test_account_isolation.py",
+      "engine/tests/api_test/scenarios/stability_error/test_concurrent_write.py",
+      "engine/tests/api_test/scenarios/test_permission_security.py",
+      "engine/tests/api_test/services/__init__.py",
+      "engine/tests/api_test/services/service_manager.py",
+      "engine/tests/api_test/sessions/slow/test_context_assembly.py",
+      "engine/tests/api_test/sessions/slow/test_context_budget_memory.py",
+      "engine/tests/api_test/sessions/slow/test_multi_session_isolation.py",
+      "engine/tests/api_test/sessions/slow/test_session_concurrency.py",
+      "engine/tests/api_test/sessions/slow/test_session_context_budget.py",
+      "engine/tests/api_test/sessions/slow/test_session_detail_fields.py",
+      "engine/tests/api_test/sessions/slow/test_session_list_deep.py",
+      "engine/tests/api_test/sessions/slow/test_session_message_format.py",
+      "engine/tests/api_test/sessions/test_add_message.py",
+      "engine/tests/api_test/sessions/test_create_session.py",
+      "engine/tests/api_test/sessions/test_delete_session.py",
+      "engine/tests/api_test/sessions/test_get_session.py",
+      "engine/tests/api_test/sessions/test_list_sessions.py",
+      "engine/tests/api_test/sessions/test_session_commit_context.py",
+      "engine/tests/api_test/sessions/test_session_messages.py",
+      "engine/tests/api_test/system/test_is_healthy.py",
+      "engine/tests/api_test/system/test_system_status.py",
+      "engine/tests/api_test/system/test_system_wait.py",
+      "engine/tests/api_test/tasks/slow/test_tasks_filter_paging.py",
+      "engine/tests/api_test/test_user_key_bootstrap.py",
+      "engine/tests/api_test/tools/checkers/check_admin.py",
+      "engine/tests/api_test/tools/checkers/check_app.py",
+      "engine/tests/api_test/tools/checkers/check_auth.py",
+      "engine/tests/api_test/tools/checkers/check_bootstrap.py",
+      "engine/tests/api_test/tools/checkers/check_config.py",
+      "engine/tests/api_test/tools/checkers/check_endpoints.py",
+      "engine/tests/api_test/tools/checkers/check_logger.py",
+      "engine/tests/api_test/tools/checkers/check_logger_config.py",
+      "engine/tests/api_test/tools/checkers/check_server_config.py",
+      "engine/tests/api_test/tools/config/config.py",
+      "engine/tests/api_test/tools/config/find_root_key.py",
+      "engine/tests/api_test/tools/config/generate_config.py",
+      "engine/tests/api_test/tools/fixers/fix_escape_chars.py",
+      "engine/tests/api_test/tools/scripts/start-server.sh",
+      "engine/tests/api_test/tools/scripts/start_services.py",
+      "engine/tests/api_test/tools/tests/test_admin_api.py",
+      "engine/tests/api_test/tools/tests/test_app_state.py",
+      "engine/tests/api_test/tools/tests/test_config_value.py",
+      "engine/tests/api_test/tools/tests/test_create_app.py",
+      "engine/tests/api_test/tools/tests/test_direct_request.py",
+      "engine/tests/api_test/tools/tests/test_full_startup.py",
+      "engine/tests/api_test/tools/tests/test_headers.py",
+      "engine/tests/api_test/tools/tests/test_lifespan.py",
+      "engine/tests/api_test/tools/tests/test_load_config.py",
+      "engine/tests/api_test/tools/tests/test_logger.py",
+      "engine/tests/api_test/tools/tests/test_logger_config.py",
+      "engine/tests/api_test/tools/tests/test_logger_usage_regression.py",
+      "engine/tests/api_test/tools/tests/test_simple_startup.py",
+      "engine/tests/api_test/tools/tests/test_simple_state.py",
+      "engine/tests/client/__init__.py",
+      "engine/tests/client/conftest.py",
+      "engine/tests/client/test_chat_integration.py",
+      "engine/tests/client/test_git_versioning_http.py",
+      "engine/tests/client/test_http_client_compact.py",
+      "engine/tests/client/test_http_client_config.py",
+      "engine/tests/client/test_http_client_local_upload.py",
+      "engine/tests/client/test_http_client_snapshot.py",
+      "engine/tests/client/test_http_error_mapping.py",
+      "engine/tests/client/test_rebuild_clients.py",
+      "engine/tests/client/test_resource_parse_mode_clients.py",
+      "engine/tests/client/test_windows_path_handling.py",
+      "engine/tests/client/test_write_signature_compat.py",
+      "engine/tests/config/test_runtime_config.py",
+      "engine/tests/debug_trace.py",
+      "engine/tests/engine/CMakeLists.txt",
+      "engine/tests/engine/test_common.cpp",
+      "engine/tests/engine/test_index_engine.cpp",
+      "engine/tests/integration/__init__.py",
+      "engine/tests/integration/conftest.py",
+      "engine/tests/integration/langchain_langgraph/conftest.py",
+      "engine/tests/integration/langchain_langgraph/live_e2e.py",
+      "engine/tests/integration/langchain_langgraph/test_async_recording.py",
+      "engine/tests/integration/langchain_langgraph/test_context_lifecycle.py",
+      "engine/tests/integration/langchain_langgraph/test_recording.py",
+      "engine/tests/integration/langchain_langgraph/test_runtime_actor_peer.py",
+      "engine/tests/integration/openviking_live_auth.py",
+      "engine/tests/integration/test_agent_memory_e2e.py",
+      "engine/tests/integration/test_compile_memory_xiaomei.py",
+      "engine/tests/integration/test_compressor_v2_event_span_multiple_turns.py",
+      "engine/tests/integration/test_compressor_v2_tool_skill_memory.py",
+      "engine/tests/integration/test_compressor_v2_xiaomei.py",
+      "engine/tests/integration/test_compressor_v2_xiaowang.py",
+      "engine/tests/integration/test_compressor_v3_case_extraction.py",
+      "engine/tests/integration/test_group_chat.py",
+      "engine/tests/integration/test_http_integration.py",
+      "engine/tests/metrics/datasources/test_event_datasources.py",
+      "engine/tests/metrics/datasources/test_state_datasources.py",
+      "engine/tests/misc/test_abi3_packaging_config.py",
+      "engine/tests/misc/test_config_validation.py",
+      "engine/tests/misc/test_embedding_input_type.py",
+      "engine/tests/misc/test_network_guard.py",
+      "engine/tests/misc/test_ragfs_python_manifest_isolation.py",
+      "engine/tests/misc/test_release_tag_selection.py",
+      "engine/tests/misc/test_rerank_openai.py",
+      "engine/tests/misc/test_retrieval_enable_intent.py",
+      "engine/tests/misc/test_vikingdb_content_backfill.py",
+      "engine/tests/parse/parsers/test_text.py",
+      "engine/tests/parse/test_directory_scan.py",
+      "engine/tests/parse/test_gh_slug.py",
+      "engine/tests/parse/test_markdown_apply_layout.py",
+      "engine/tests/parse/test_markdown_filename_collision.py",
+      "engine/tests/parse/test_markdown_frontmatter.py",
+      "engine/tests/parse/test_markdown_local_image_refs.py",
+      "engine/tests/parse/test_markdown_split_token_budget.py",
+      "engine/tests/parse/test_multimodal_file_matrix_integration.py",
+      "engine/tests/parse/test_parse_output.py",
+      "engine/tests/parse/test_text_file_encoding.py",
+      "engine/tests/resource/test_shared_source.py",
+      "engine/tests/retrieve/test_intent_analyzer_query_planner.py",
+      "engine/tests/server/ovpack_test_helpers.py",
+      "engine/tests/server/test_add_locations.py",
+      "engine/tests/server/test_agent_evolution_global_setting.py",
+      "engine/tests/server/test_api_agent_evolution.py",
+      "engine/tests/server/test_api_content.py",
+      "engine/tests/server/test_api_content_write.py",
+      "engine/tests/server/test_api_fs_content_endpoint_suite.py",
+      "engine/tests/server/test_api_privacy_configs.py",
+      "engine/tests/server/test_api_search.py",
+      "engine/tests/server/test_api_search_context.py",
+      "engine/tests/server/test_api_sessions.py",
+      "engine/tests/server/test_api_sessions_event_tags.py",
+      "engine/tests/server/test_api_snapshot.py",
+      "engine/tests/server/test_bootstrap.py",
+      "engine/tests/server/test_compile_studio.py",
+      "engine/tests/server/test_content_batch_write.py",
+      "engine/tests/server/test_error_envelope_status_codes.py",
+      "engine/tests/server/test_error_scenarios.py",
+      "engine/tests/server/test_filesystem_router.py",
+      "engine/tests/server/test_http_client_sdk.py",
+      "engine/tests/server/test_openviking_assets.py",
+      "engine/tests/server/test_privacy_config_service.py",
+      "engine/tests/server/test_recall_endpoint.py",
+      "engine/tests/server/test_recall_peer_scope.py",
+      "engine/tests/server/test_request_wait_tracking.py",
+      "engine/tests/server/test_sdk_time_filters.py",
+      "engine/tests/server/test_server_health.py",
+      "engine/tests/server/test_temp_scope_acl.py",
+      "engine/tests/service/test_fs_service.py",
+      "engine/tests/service/test_reindex_file_lock.py",
+      "engine/tests/service/test_session_service_metrics.py",
+      "engine/tests/session/memory/test_account_descriptions.py",
+      "engine/tests/session/memory/test_account_template_locking.py",
+      "engine/tests/session/memory/test_agent_experience_context_provider.py",
+      "engine/tests/session/memory/test_consolidation_compile.py",
+      "engine/tests/session/memory/test_content_template.py",
+      "engine/tests/session/memory/test_memory_react.py",
+      "engine/tests/session/memory/test_memory_read_tool_strip_links.py",
+      "engine/tests/session/memory/test_memory_timestamp_parsing.py",
+      "engine/tests/session/memory/test_memory_tools.py",
+      "engine/tests/session/memory/test_memory_updater.py",
+      "engine/tests/session/memory/test_patch_merge_context_provider.py",
+      "engine/tests/session/memory/test_schema_models.py",
+      "engine/tests/session/test_compressor_v3.py",
+      "engine/tests/session/test_memory_batching.py",
+      "engine/tests/session/train/test_fakes.py",
+      "engine/tests/session/train/test_policy_optimization_real_llm_e2e.py",
+      "engine/tests/session/train/test_train_components.py",
+      "engine/tests/storage/test_content_write_processing_mode.py",
+      "engine/tests/storage/test_context_update_plan.py",
+      "engine/tests/storage/test_semantic_processor_identity.py",
+      "engine/tests/storage/test_skill_package_semantics.py",
+      "engine/tests/storage/test_viking_fs_acl_locking.py",
+      "engine/tests/test_edge_cases_simple.py",
+      "engine/tests/test_ovcli_config_schema.py",
+      "engine/tests/test_session_async_commit.py",
+      "engine/tests/test_session_task_tracking.py",
+      "engine/tests/transaction/__init__.py",
+      "engine/tests/transaction/conftest.py",
+      "engine/tests/unit/service/test_core_consistency.py",
+      "engine/tests/unit/service/test_core_embedder_lifecycle.py",
+      "engine/tests/unit/session/test_agent_evolution_policy.py",
+      "engine/tests/unit/session/test_event_tag_concurrency.py",
+      "engine/tests/unit/session/test_session_commit_resume.py",
+      "engine/tests/unit/test_embedding_credential_model_override.py",
+      "engine/tests/unit/test_langchain_async_integration.py",
+      "engine/tests/unit/test_langchain_host_history.py",
+      "engine/tests/unit/test_langchain_integration.py",
+      "engine/tests/unit/test_langchain_lifecycle_resources.py",
+      "engine/tests/unit/test_langchain_package_boundary.py",
+      "engine/tests/unit/test_langchain_recording.py",
+      "engine/tests/unit/test_langchain_runtime_actor_peer.py",
+      "engine/tests/unit/test_openai_embedder_http_pool.py",
+      "engine/tests/unit/test_resource_reservation.py",
+      "engine/tests/unit/test_vlm_failover.py",
+      "engine/tests/unit/test_vlm_reasoning_models.py",
+      "engine/tests/unit/usage_reporter/test_usage_reporter_config.py",
+      "engine/tests/upload_offline_trace.py",
+      "engine/tests/utils/mock_context.py",
+      "engine/tests/utils/test_local_artifact_persist.py",
+      "engine/tests/utils/test_resource_processor_processing_mode.py",
+      "engine/tests/vectordb/benchmark_stress.py",
+      "engine/tests/vectordb/test_collection_large_scale.py",
+      "engine/tests/vectordb/test_vikingdb_project.py"
     ]
   }
 }

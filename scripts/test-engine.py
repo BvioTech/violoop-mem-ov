@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-from common import ROOT, ENGINE, PYTHON, run
-if not PYTHON.exists(): raise SystemExit('Run npm run setup first.')
-run(PYTHON, '-m', 'unittest', 'tests.session.test_graph_completion', cwd=ENGINE)
-run(PYTHON, '-m', 'pytest', '-o', 'addopts=',
-    'tests/config/test_output_language_runtime.py',
-    'tests/server/test_search_disconnect_cancel.py',
-    'tests/vectordb/test_index_snapshot_recovery.py',
-    'tests/vectordb/test_crash_recovery.py',
-    'tests/session/memory/test_legacy_migration_sources.py',
-    'tests/session/memory/test_extraction_output_protocol.py',
-    'tests/session/memory/test_legacy_migration_embedding.py',
-    'tests/session/memory/test_legacy_migration_routing.py',
-    'tests/session/memory/test_legacy_migration_query.py', cwd=ENGINE)
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+from common import ENGINE, PYTHON, ROOT, run
+
+if not PYTHON.exists():
+    raise SystemExit('Run npm run setup first.')
+
+with TemporaryDirectory() as directory:
+    report = Path(directory) / 'engine-tests.xml'
+    run(PYTHON, '-m', 'pytest', '-o', 'addopts=', '-o', 'junit_family=xunit1',
+        '--junitxml', report, 'tests', cwd=ENGINE)
+    expected = {path.relative_to(ENGINE).as_posix()
+                for path in (ENGINE / 'tests').rglob('test_*.py')}
+    passed = {Path(case.attrib['file']).as_posix()
+              for case in ElementTree.parse(report).iter('testcase')
+              if case.find('skipped') is None
+              and case.find('failure') is None
+              and case.find('error') is None}
+    missing = sorted(expected - passed)
+    if missing:
+        raise SystemExit('Engine test files without a passing case:\n' + '\n'.join(missing))
+
 run(PYTHON, ROOT / 'service/test/migration_timing_native.py')
-run(PYTHON, '-m', 'pytest', '-o', 'addopts=', 'tests/test_violoop_repository.py', 'tests/test_bot_removed.py', cwd=ROOT)
+run(PYTHON, '-m', 'pytest', '-o', 'addopts=', 'tests/test_violoop_repository.py',
+    'tests/test_bot_removed.py', 'tests/test_service_scope.py', cwd=ROOT)

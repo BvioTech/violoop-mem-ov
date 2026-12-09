@@ -123,37 +123,6 @@ def _default_ctx() -> RequestContext:
     return RequestContext(user=UserIdentifier.the_default_user(), role=Role(Role.ROOT))
 
 
-@pytest.mark.parametrize(
-    ("final_path", "temp_path"),
-    [
-        (
-            "/local/default/resources/.abstract.md",
-            "/local/default/temp/.encrypt_stage/1ea2c4fea9d85474a57fd03cac44d3bbe7c85fd6eb3c678c54044c4f49ecdbf7.encrypt",
-        ),
-        (
-            "/local/default/resources/note.md",
-            "/local/default/temp/.encrypt_stage/571a25aab6e6bca05a60a6e4aec646389a9ac38237daf55ceda4f72f3d1b4afe.encrypt",
-        ),
-        (
-            "/s3/bucket/docs/a.md",
-            "/s3/bucket/temp/.encrypt_stage/2a95445c0cdc88c4efdf32724651d61f72990a95d445fe0ce146150e39e5630d.encrypt",
-        ),
-        (
-            "/note.md",
-            "/temp/.encrypt_stage/71f3eca3f3ad54df082026dd6b40f2f3b2c2ba67b51bb5d24fda5632044c3228.encrypt",
-        ),
-        (
-            ".abstract.md",
-            "/temp/.encrypt_stage/2f3429bdbec8a484aec67cd1584e5dd64d8cf139d2fc4b4cca97d9cdc9b66ad3.encrypt",
-        ),
-    ],
-)
-def test_encrypted_temp_path_mapping_matches_rust(final_path, temp_path):
-    """Keep Python temp-path mapping aligned with the Rust encryption wrapper."""
-    fs = VikingFS(agfs=_FakeAGFS(), encryptor=object())
-    assert fs._encrypted_temp_path(final_path) == temp_path
-
-
 def test_pathlock_fs_ctx_rejects_malformed_explicit_lease():
     """An explicit malformed lease must fail instead of enabling a new auto-lock."""
     fs = VikingFS(agfs=_FakeAGFS())

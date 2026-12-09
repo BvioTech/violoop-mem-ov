@@ -2,14 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Tests for code_hosting_utils git SSH URL support (Issue #317)."""
 
-import importlib
-import importlib.util
-import sys
-from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+
+from openviking.utils import code_hosting_utils as _module
 
 
 def _mock_config():
@@ -36,26 +34,6 @@ def _mock_config():
         )
     )
 
-
-# Ensure openviking_cli.utils.config is importable (stub if needed)
-_config_mod_name = "openviking_cli.utils.config"
-try:
-    importlib.import_module(_config_mod_name)
-except Exception:
-    for mod_name in ("openviking_cli", "openviking_cli.utils", _config_mod_name):
-        if mod_name not in sys.modules:
-            m = ModuleType(mod_name)
-            sys.modules[mod_name] = m
-    sys.modules[_config_mod_name].get_openviking_config = _mock_config  # type: ignore[attr-defined]
-
-# Load code_hosting_utils directly from file to avoid the heavy openviking/__init__.py chain
-_module_path = (
-    Path(__file__).resolve().parents[1] / "openviking" / "utils" / "code_hosting_utils.py"
-)
-_spec = importlib.util.spec_from_file_location("openviking.utils.code_hosting_utils", _module_path)
-_module = importlib.util.module_from_spec(_spec)
-sys.modules["openviking.utils.code_hosting_utils"] = _module
-_spec.loader.exec_module(_module)
 
 parse_code_hosting_url = _module.parse_code_hosting_url
 parse_git_repo_url = _module.parse_git_repo_url

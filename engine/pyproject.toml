@@ -136,11 +136,9 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
-norecursedirs = ["api_test", "oc2ov_test"]
 markers = [
     "integration: tests that require external services or real model configuration",
 ]
-addopts = "-v --cov=openviking --cov-report=term-missing"
 
 [tool.ruff]
 line-length = 100

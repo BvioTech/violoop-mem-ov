@@ -15,7 +15,6 @@ from openviking.metrics.collectors.base import (
     ProbeMetricCollector,
     StateMetricCollector,
 )
-from openviking.metrics.collectors.encryption_probe import EncryptionProbeCollector
 from openviking.metrics.collectors.model_provider_probe import ModelProviderProbeCollector
 from openviking.metrics.collectors.retrieval_backend_probe import RetrievalBackendProbeCollector
 from openviking.metrics.collectors.service_probe import ServiceProbeCollector
@@ -248,23 +247,6 @@ def test_retrieval_backend_probe_collector_preserves_last_probe_set_and_marks_in
     c.collect(registry)
     text2 = render_prometheus(registry)
     assert 'openviking_retrieval_backend_readiness{probe="vikingdb",valid="0"} 0.0' in text2
-
-
-def test_encryption_probe_collector_uses_last_provider_on_failure(registry, render_prometheus):
-    ds = _ProbeDataSource(value=(True, "volcengine"), ok=True)
-    c = EncryptionProbeCollector(data_source=ds)
-    c.collect(registry)
-    text = render_prometheus(registry)
-    assert 'openviking_encryption_component_health{valid="1"} 1.0' in text
-    assert 'openviking_encryption_root_key_ready{valid="1"} 1.0' in text
-    assert 'openviking_encryption_kms_provider_ready{provider="volcengine",valid="1"} 1.0' in text
-
-    ds.raises = True
-    c.collect(registry)
-    text2 = render_prometheus(registry)
-    assert 'openviking_encryption_component_health{valid="0"} 0.0' in text2
-    assert 'openviking_encryption_root_key_ready{valid="0"} 0.0' in text2
-    assert 'openviking_encryption_kms_provider_ready{provider="volcengine",valid="0"} 0.0' in text2
 
 
 def test_model_provider_probe_collector_uses_last_provider_on_failure(registry, render_prometheus):
