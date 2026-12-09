@@ -15,12 +15,6 @@ from openviking.utils.process_lock import LOCK_FILENAME
 from openviking_cli.utils.config.vlm_config import VLMConfig
 
 
-class _FakeCacheConfig:
-    def model_dump(self, mode: str) -> dict:
-        assert mode == "json"
-        return {"provider": "redis", "params": {}}
-
-
 class _FakeConfig:
     """Minimal config object exposing the service-facing to_dict API."""
 
@@ -39,7 +33,7 @@ class _FakeConfig:
         ),
         skip_process_lock=False,
     )
-    cache = _FakeCacheConfig()
+    cache = None
 
     def to_dict(self) -> dict:
         return {"encryption": {"enabled": True, "provider": "local"}}
@@ -79,15 +73,6 @@ async def test_build_ragfs_binding_config_works_inside_running_event_loop(monkey
     assert isinstance(ragfs_config, RagfsBindingConfig)
     assert ragfs_config.agfs is service._config.storage.agfs
     assert ragfs_config.to_binding_dict() == {
-        "cache": {
-            "enabled": False,
-            "runtime_enabled": False,
-            "provider": "redis",
-            "namespace": "openviking",
-            "max_file_size_bytes": 1024 * 1024,
-            "traversal_mode": "backend",
-            "bypass_prefixes": [],
-        },
         "pathlock": {
             "provider": "filesystem",
             "lock_timeout_secs": 0.0,

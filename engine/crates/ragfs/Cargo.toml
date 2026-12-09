@@ -18,26 +18,6 @@ path = "src/lib.rs"
 name = "ragfs-shell"
 path = "src/shell/main.rs"
 
-[[test]]
-name = "cache_wrapper"
-path = "tests/cache_wrapper.rs"
-required-features = ["cache", "test-utils"]
-
-[[test]]
-name = "cache_runtime"
-path = "tests/cache_runtime.rs"
-required-features = ["cache", "test-utils"]
-
-[[test]]
-name = "redis_runtime"
-path = "tests/redis_runtime.rs"
-required-features = ["cache"]
-
-[[test]]
-name = "dynamic_provider"
-path = "tests/dynamic_provider.rs"
-required-features = ["cache"]
-
 [dependencies]
 # Async runtime
 tokio = { version = "1.38", features = ["full"] }
@@ -83,24 +63,14 @@ bytes = "1.5"
 
 # Database
 rusqlite = { version = "0.32", features = ["bundled"] }
-fred = { version = "10.1.0", default-features = false, features = ["i-keys", "i-lists", "i-scripts", "i-server", "i-sets", "sentinel-auth", "sha-1", "vendored-openssl"], optional = true }
-libloading = { version = "0.8", optional = true }
-native-tls = { version = "0.2", optional = true }
-sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "mysql"], optional = true }
 
-# AWS S3
-aws-config = { version = "1", features = ["behavior-version-latest"], optional = true }
-aws-sdk-s3 = { version = "1", default-features = false, features = ["sigv4a", "http-1x", "default-https-client", "rt-tokio"], optional = true }
-aws-types = { version = "1", optional = true }
-
-# Cache
+# Local in-process caching
 lru = "0.12"
 
 # Regular expressions for grep
 regex = "1.10"
 mime_guess = "2.0"
 globset = "0.4"
-url = "2.5"
 
 # Encryption (envelope encryption: AES-256-GCM + HKDF-SHA256)
 aes-gcm = "0.10"
@@ -128,16 +98,7 @@ tempfile = "3.12"
 criterion = "0.5"
 tokio = { version = "1.38", features = ["full"] }
 toml = "0.8"
-# Used by the S3/TOS git integration tests (crates/ragfs/tests/git_s3_integration.rs)
-gix-hash = "0.14"
-gix-object = "0.42"
-bytes = "1.5"
-serde_json = "1.0"
-uuid = { version = "1.0", features = ["v4"] }
 
 [features]
 default = []
-cache = ["dep:fred", "dep:libloading", "dep:native-tls"]
 test-utils = []
-s3 = ["aws-sdk-s3", "aws-config", "aws-types"]
-full = ["s3", "cache"]

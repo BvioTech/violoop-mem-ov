@@ -190,20 +190,12 @@ def test_agfs_queuefs_validation_rejects_invalid_shapes(queuefs, match):
         AGFSConfig(path="/tmp/ov-test", backend="local", queuefs=queuefs)
 
 
-def test_top_level_cache_provider_params_build_redis_binding_config():
+def test_ragfs_binding_rejects_removed_redis_cache_backend():
     config = OpenVikingConfig.from_dict(
         {
             "cache": {
                 "provider": "redis",
-                "params": {
-                    "mode": "sentinel",
-                    "endpoints": [
-                        "redis://sentinel-1:26379",
-                        "redis://sentinel-2:26379",
-                    ],
-                    "master_name": "mymaster",
-                    "command_timeout_ms": 1000,
-                },
+                "params": {"endpoints": ["redis://redis:6379"]},
             },
             "storage": {
                 "workspace": "/tmp/ov-test",
@@ -212,75 +204,11 @@ def test_top_level_cache_provider_params_build_redis_binding_config():
         }
     )
 
-    binding = RagfsBindingConfig(
-        agfs=config.storage.agfs,
-        cache=config.cache,
-    ).to_binding_dict()
-
-    assert config.cache.provider == "redis"
-    assert config.cache.params["mode"] == "sentinel"
-    assert binding["cache"]["enabled"] is True
-    assert binding["cache"]["runtime_enabled"] is True
-    assert binding["cache"]["provider"] == "redis"
-    assert binding["cache"]["namespace"] == "tenant-a"
-    assert binding["cache"]["redis"]["mode"] == "sentinel"
-    assert binding["cache"]["redis"]["master_name"] == "mymaster"
-
-
-def test_queuefs_cache_uses_top_level_provider_without_enabling_cachefs():
-    config = OpenVikingConfig.model_validate(
-        {
-            "cache": {
-                "provider": "redis",
-                "params": {"endpoints": ["redis://redis:6379"]},
-            },
-            "storage": {
-                "workspace": "/tmp/ov-test",
-                "agfs": {
-                    "cachefs": {"backend": "local"},
-                    "queuefs": {
-                        "backend": "cache",
-                        "cache_key_prefix": "queue-runtime",
-                    },
-                },
-            },
-        }
-    )
-
-    binding = RagfsBindingConfig(
-        agfs=config.storage.agfs,
-        cache=config.cache,
-    ).to_binding_dict()
-
-    assert binding["cache"]["enabled"] is False
-    assert binding["cache"]["runtime_enabled"] is True
-    assert binding["cache"]["redis"]["endpoints"] == ["redis://redis:6379"]
-
-
-def test_top_level_cache_params_ignore_removed_replica_read_config():
-    config = OpenVikingConfig.model_validate(
-        {
-            "cache": {
-                "provider": "redis",
-                "params": {
-                    "mode": "cluster",
-                    "endpoints": [
-                        "redis://cluster-1:6379",
-                        "redis://cluster-2:6379",
-                    ],
-                    "db": 0,
-                    "read_from_replica": True,
-                },
-            },
-            "storage": {"agfs": {"queuefs": {"backend": "cache"}}},
-        }
-    )
-
-    binding = RagfsBindingConfig(
-        agfs=config.storage.agfs,
-        cache=config.cache,
-    ).to_binding_dict()
-    assert "read_from_replica" not in binding["cache"]["redis"]
+    with pytest.raises(ValueError, match="Redis cache backend is not supported"):
+        RagfsBindingConfig(
+            agfs=config.storage.agfs,
+            cache=config.cache,
+        ).to_binding_dict()
 
 
 def test_cache_backend_requires_top_level_cache_config():
@@ -302,26 +230,6 @@ def test_top_level_cache_repr_hides_provider_params():
     )
 
     assert "top-secret" not in repr(config)
-
-
-def test_unused_top_level_cache_does_not_parse_provider_params():
-    config = OpenVikingConfig.model_validate(
-        {
-            "cache": {
-                "provider": "future-provider",
-                "params": {"provider_owned": True},
-            }
-        }
-    )
-
-    binding = RagfsBindingConfig(
-        agfs=config.storage.agfs,
-        cache=config.cache,
-    ).to_binding_dict()
-
-    assert binding["cache"]["enabled"] is False
-    assert binding["cache"]["runtime_enabled"] is False
-    assert binding["cache"]["provider"] == "redis"
 
 
 def test_openviking_config_dump_uses_only_canonical_cache_schema():
@@ -353,23 +261,6 @@ def test_openviking_config_rejects_removed_queuefs_redis_schema():
                 }
             }
         )
-
-
-def test_rediss_scheme_enables_tls_without_boolean_flag():
-    config = OpenVikingConfig.model_validate(
-        {
-            "cache": {
-                "provider": "redis",
-                "params": {"endpoints": ["rediss://redis.example.com:6380"]},
-            },
-            "storage": {"agfs": {"cachefs": {"backend": "cache"}}},
-        }
-    )
-
-    binding = RagfsBindingConfig(config.storage.agfs, cache=config.cache).to_binding_dict()
-
-    assert binding["cache"]["redis"]["endpoints"] == ["rediss://redis.example.com:6380"]
-    assert "tls_enabled" not in binding["cache"]["redis"]
 
 
 @pytest.mark.parametrize(
@@ -663,12 +554,11 @@ def test_ragfs_binding_config_builds_single_binding_dict_for_local_backend(tmp_p
     agfs_config = AGFSConfig(
         path=str(tmp_path),
         backend="local",
-        cachefs={"backend": "cache", "namespace": "runtime-cache"},
+        cachefs={"backend": "local"},
     )
 
     config = RagfsBindingConfig(
         agfs=agfs_config,
-        cache=CacheConfig(provider="redis", params={}),
         root_key=b"\x01" * 32,
         provider_type=7,
     )
@@ -679,9 +569,7 @@ def test_ragfs_binding_config_builds_single_binding_dict_for_local_backend(tmp_p
         "root_key": b"\x01" * 32,
         "provider_type": 7,
     }
-    assert binding["cache"]["enabled"] is True
-    assert binding["cache"]["runtime_enabled"] is True
-    assert binding["cache"]["namespace"] == "runtime-cache"
+    assert "cache" not in binding
     assert binding["pathlock"] == {
         "provider": "filesystem",
         "lock_expire_secs": 30.0,
@@ -689,20 +577,18 @@ def test_ragfs_binding_config_builds_single_binding_dict_for_local_backend(tmp_p
     }
 
 
-def test_ragfs_binding_enables_runtime_for_queuefs_cache_backend(tmp_path):
+def test_ragfs_binding_rejects_queuefs_cache_backend(tmp_path):
     agfs_config = AGFSConfig(
         path=str(tmp_path),
         backend="local",
         queuefs={"backend": "cache", "cache_key_prefix": "queue-runtime"},
     )
 
-    binding = RagfsBindingConfig(
-        agfs=agfs_config,
-        cache=CacheConfig(provider="redis", params={}),
-    ).to_binding_dict()
-
-    assert binding["cache"]["enabled"] is False
-    assert binding["cache"]["runtime_enabled"] is True
+    with pytest.raises(ValueError, match="Redis cache backend is not supported"):
+        RagfsBindingConfig(
+            agfs=agfs_config,
+            cache=CacheConfig(provider="redis", params={}),
+        ).to_binding_dict()
 
 
 def test_agfs_pathlock_config_validates_provider_and_expiry(tmp_path):
@@ -732,8 +618,8 @@ def test_agfs_pathlock_config_validates_provider_and_expiry(tmp_path):
         AGFSConfig(path=str(tmp_path), pathlock={"lock_expire_secs": 0.0})
 
 
-def test_redis_pathlock_enables_shared_runtime_without_cachefs(tmp_path):
-    """Redis PathLock alone should enable the configured Redis Runtime."""
+def test_redis_pathlock_is_rejected_without_cache_runtime(tmp_path):
+    """Cache-backed PathLock is rejected in builds without Redis cache support."""
     config = OpenVikingConfig.from_dict(
         {
             "cache": {
@@ -752,26 +638,18 @@ def test_redis_pathlock_enables_shared_runtime_without_cachefs(tmp_path):
         }
     )
 
-    binding = RagfsBindingConfig(
-        agfs=config.storage.agfs,
-        cache=config.cache,
-    ).to_binding_dict()
-
-    assert binding["cache"]["enabled"] is False
-    assert binding["cache"]["runtime_enabled"] is True
-    assert binding["pathlock"] == {
-        "provider": "cache",
-        "namespace": "prod-a",
-        "lock_expire_secs": 30.0,
-        "lock_timeout_secs": 0.0,
-    }
+    with pytest.raises(ValueError, match="Redis cache backend is not supported"):
+        RagfsBindingConfig(
+            agfs=config.storage.agfs,
+            cache=config.cache,
+        ).to_binding_dict()
 
 
 def test_create_agfs_client_uses_single_binding_config_object(monkeypatch, tmp_path):
     agfs_config = AGFSConfig(
         path=str(tmp_path),
         backend="memory",
-        cachefs={"backend": "cache", "namespace": "runtime-cache"},
+        cachefs={"backend": "local"},
     )
 
     def _fake_get_binding_client():
@@ -779,15 +657,11 @@ def test_create_agfs_client_uses_single_binding_config_object(monkeypatch, tmp_p
 
     monkeypatch.setattr("openviking.pyagfs.get_binding_client", _fake_get_binding_client)
 
-    config = RagfsBindingConfig(
-        agfs=agfs_config,
-        cache=CacheConfig(provider="redis", params={}),
-    )
+    config = RagfsBindingConfig(agfs=agfs_config)
     client = create_agfs_client(config)
 
     assert isinstance(client, _FakeBindingClient)
-    assert client.config["cache"]["enabled"] is True
-    assert client.config["cache"]["namespace"] == "runtime-cache"
+    assert "cache" not in client.config
     assert any(call[0] == "memfs" for call in client.mount_calls)
 
 

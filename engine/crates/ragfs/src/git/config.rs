@@ -17,8 +17,6 @@ pub struct GitConfig {
 
     #[serde(default)]
     pub local: Option<GitLocalConfig>,
-    #[serde(default)]
-    pub s3: Option<GitS3ConfigPy>,
 
     #[serde(default)]
     pub tuning: GitTuningConfig,
@@ -27,26 +25,6 @@ pub struct GitConfig {
 #[derive(Debug, Clone, Deserialize)]
 pub struct GitLocalConfig {
     pub base_dir: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct GitS3ConfigPy {
-    pub bucket: String,
-    #[serde(default = "default_s3_prefix")]
-    pub prefix: String,
-    pub region: String,
-    #[serde(default)]
-    pub endpoint: String,
-    #[serde(default)]
-    pub access_key: Option<String>,
-    #[serde(default)]
-    pub secret_key: Option<String>,
-    #[serde(default = "default_cas_mode")]
-    pub cas_mode: String,
-    #[serde(default)]
-    pub redis_lock_url: Option<String>,
-    #[serde(default = "default_true")]
-    pub use_path_style: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -86,12 +64,6 @@ fn default_author_name() -> String {
 fn default_author_email() -> String {
     "bot@openviking.local".to_string()
 }
-fn default_s3_prefix() -> String {
-    ".ovgit".to_string()
-}
-fn default_cas_mode() -> String {
-    "native".to_string()
-}
 fn default_true() -> bool {
     true
 }
@@ -116,37 +88,8 @@ mod tests {
         assert_eq!(cfg.author_name, "openviking-bot");
         assert_eq!(cfg.author_email, "bot@openviking.local");
         assert_eq!(cfg.local.as_ref().unwrap().base_dir, "/tmp/ov-git");
-        assert!(cfg.s3.is_none());
         assert!(cfg.tuning.commit_index_enabled);
         assert!(cfg.tuning.blob_exists_precheck_enabled);
-    }
-
-    #[test]
-    fn parses_s3_config_with_overrides() {
-        let toml_src = r#"
-            enabled = true
-            backend = "s3"
-            default_branch = "trunk"
-            author_name = "alice"
-            author_email = "alice@example.com"
-
-            [s3]
-            bucket = "ov-bucket"
-            region = "us-west-2"
-            endpoint = "https://s3.example.com"
-            access_key = "AKxxx"
-            secret_key = "SKxxx"
-
-        "#;
-        let cfg: GitConfig = toml::from_str(toml_src).unwrap();
-        assert_eq!(cfg.backend, "s3");
-        assert_eq!(cfg.default_branch, "trunk");
-        let s3 = cfg.s3.as_ref().unwrap();
-        assert_eq!(s3.bucket, "ov-bucket");
-        assert_eq!(s3.prefix, ".ovgit");
-        assert_eq!(s3.region, "us-west-2");
-        assert_eq!(s3.cas_mode, "native");
-        assert!(cfg.tuning.commit_index_enabled);
     }
 
     #[test]

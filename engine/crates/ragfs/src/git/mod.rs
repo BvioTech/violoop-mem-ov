@@ -8,7 +8,7 @@
 //!
 //! - [`object_store`]: Trait and implementations for content-addressable storage
 //! - [`ref_store`]: Trait and implementations for named reference storage
-//! - [`backends`]: Backend implementations (local filesystem, S3)
+//! - [`backends`]: Local filesystem backend
 //!
 //! Example
 //!
@@ -40,7 +40,7 @@ pub mod tree_builder;
 pub mod types;
 pub mod util;
 
-pub use config::{GitConfig, GitLocalConfig, GitS3ConfigPy, GitTuningConfig};
+pub use config::{GitConfig, GitLocalConfig, GitTuningConfig};
 pub use error::{GitError, ObjectStoreError, RefStoreError};
 pub use ignore::{should_track_path, IgnoreMatcher, OVGITIGNORE_MAX_BYTES, OVGITIGNORE_PATH};
 pub use index_store::{CommitIndex, IndexStore, IndexStoreError};
@@ -55,6 +55,3 @@ pub use types::{
 
 // Re-exports from backends
 pub use backends::local::{LocalIndexStore, LocalObjectStore, LocalRefStore};
-
-#[cfg(feature = "s3")]
-pub use backends::s3::{CasMode, S3Config, S3IndexStore, S3ObjectStore, S3RefStore};

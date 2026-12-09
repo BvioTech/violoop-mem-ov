@@ -19,7 +19,6 @@ use crate::metrics::{
 };
 use crate::multibackend::factory::build_multi_write_fs;
 use crate::multibackend::types::MultiBackendBuildContext;
-use crate::plugins::QueueFileSystem;
 use crate::shape::validate::ensure_backend_shape;
 
 use super::internal_names::is_hidden_internal_name;
@@ -37,10 +36,6 @@ use super::stats_wrapper::StatsWrappedFS;
 use super::types::{
     BackendsConfig, FileInfo, GlobPage, GrepOptions, GrepResult, PluginConfig, TreeEntry, WriteFlag,
 };
-#[cfg(feature = "cache")]
-use crate::cache::{CacheNamespace, CachePolicy, CacheTraversalMode, CachedFileSystem};
-#[cfg(feature = "cache")]
-use crate::cache_runtime::CacheRuntime;
 
 /// Information about a mounted filesystem
 #[derive(Clone)]
@@ -84,18 +79,6 @@ pub struct MountableFS {
 
     /// PathLock manager, injected once before the stack starts serving requests.
     pathlock_manager: OnceLock<Arc<PathLockManager>>,
-
-    /// Optional cache configuration shared by mounted filesystems.
-    #[cfg(feature = "cache")]
-    cache: Option<MountCacheConfig>,
-}
-
-#[cfg(feature = "cache")]
-#[derive(Clone)]
-struct MountCacheConfig {
-    runtime: Arc<CacheRuntime>,
-    namespace: CacheNamespace,
-    policy: CachePolicy,
 }
 
 impl MountableFS {
@@ -105,7 +88,7 @@ impl MountableFS {
     /// semantics (`replace(temp, final)`). Keep this gate at the wrapper
     /// creation entrypoint so unsupported backends fail fast before mounting.
     fn supports_encrypted_publish(plugin_name: &str) -> bool {
-        matches!(plugin_name, "localfs" | "s3fs" | "memfs")
+        matches!(plugin_name, "localfs" | "memfs")
     }
 
     /// Return the raw backend for one mounted path when raw access is supported.
@@ -143,32 +126,10 @@ impl MountableFS {
         if let Some(enc) = any.downcast_ref::<EncryptionWrappedFS>() {
             return Self::as_multiwrite(enc.inner_fs());
         }
-        #[cfg(feature = "cache")]
-        if let Some(cache) = any.downcast_ref::<CachedFileSystem>() {
-            return Self::as_multiwrite_ref(cache.inner_fs());
-        }
-        #[cfg(feature = "cache")]
-        if let Some(arc) = any.downcast_ref::<ArcFileSystem>() {
-            return Self::as_multiwrite(&arc.0);
-        }
-        None
-    }
-
-    fn as_queuefs_ref(fs: &dyn FileSystem) -> Option<&QueueFileSystem> {
-        let any = fs as &dyn std::any::Any;
-        if let Some(queuefs) = any.downcast_ref::<QueueFileSystem>() {
-            return Some(queuefs);
-        }
-        if let Some(stats) = any.downcast_ref::<StatsWrappedFS>() {
-            return Self::as_queuefs_ref(stats.inner_fs().as_ref());
-        }
         None
     }
 
     async fn shutdown_mount(mount_info: &MountInfo) -> Result<()> {
-        if let Some(queuefs) = Self::as_queuefs_ref(mount_info.fs.as_ref()) {
-            queuefs.shutdown().await?;
-        }
         if let Some(multiwrite) = Self::as_multiwrite(&mount_info.fs) {
             multiwrite.shutdown().await?;
         }
@@ -188,28 +149,6 @@ impl MountableFS {
             return Self::encryption_handles_pathlock_ref(stats.inner_fs().as_ref());
         }
         false
-    }
-
-    #[cfg(feature = "cache")]
-    fn as_cached(fs: &Arc<dyn FileSystem>) -> Option<&CachedFileSystem> {
-        let any = fs.as_ref() as &dyn std::any::Any;
-        if let Some(cache) = any.downcast_ref::<CachedFileSystem>() {
-            return Some(cache);
-        }
-        if let Some(stats) = any.downcast_ref::<StatsWrappedFS>() {
-            return Self::as_cached(stats.inner_fs());
-        }
-        if let Some(enc) = any.downcast_ref::<EncryptionWrappedFS>() {
-            return Self::as_cached(enc.inner_fs());
-        }
-        None
-    }
-
-    #[cfg(feature = "cache")]
-    async fn invalidate_cache_after_raw_write(mount_info: &MountInfo, rel_path: &str) {
-        if let Some(cache) = Self::as_cached(&mount_info.fs) {
-            cache.invalidate_external_write(rel_path).await;
-        }
     }
 
     /// Return whether the mounted encryption wrapper owns pathlock for this path.
@@ -244,29 +183,6 @@ impl MountableFS {
             encryption_root_key: RwLock::new(None),
             encryption_provider_type: RwLock::new(None),
             pathlock_manager: OnceLock::new(),
-            #[cfg(feature = "cache")]
-            cache: None,
-        }
-    }
-
-    /// Create a MountableFS backed by the unified CacheRuntime.
-    #[cfg(feature = "cache")]
-    pub fn with_cache_runtime(
-        runtime: Arc<CacheRuntime>,
-        namespace: CacheNamespace,
-        policy: CachePolicy,
-    ) -> Self {
-        Self {
-            mounts: Arc::new(RwLock::new(Trie::new())),
-            registry: Arc::new(RwLock::new(HashMap::new())),
-            encryption_root_key: RwLock::new(None),
-            encryption_provider_type: RwLock::new(None),
-            pathlock_manager: OnceLock::new(),
-            cache: Some(MountCacheConfig {
-                runtime,
-                namespace,
-                policy,
-            }),
         }
     }
 
@@ -339,18 +255,12 @@ impl MountableFS {
         plugin.validate(&config).await?;
 
         let (enc_root_key, enc_provider_type) = self.get_encryption_config().await;
-        #[cfg(feature = "cache")]
-        let encryption_enabled = enc_root_key.is_some() && enc_provider_type.is_some();
 
         // Branch: multi-write vs single backend
         let (inner_fs, raw_fs): (Arc<dyn FileSystem>, Option<Arc<dyn FileSystem>>) = match &config
             .backups
         {
             None => {
-                // Single backend: initialize plugin, optionally wrap raw storage with cache, then
-                // wrap with encryption. This keeps shared cache providers ciphertext-only.
-                // Control plugins (queuefs, serverinfofs) are dynamic virtual filesystems; never
-                // cache or encrypt them.
                 let raw = plugin.initialize(config.clone()).await?;
                 let raw_arc: Arc<dyn FileSystem> = Arc::from(raw);
                 let is_control_plugin = matches!(config.name.as_str(), "queuefs" | "serverinfofs");
@@ -364,13 +274,6 @@ impl MountableFS {
                     )
                     .await?;
                 }
-                #[cfg(feature = "cache")]
-                let storage_fs = if is_control_plugin {
-                    raw_arc.clone()
-                } else {
-                    self.maybe_wrap_cache(raw_arc.clone(), &normalized_path)
-                };
-                #[cfg(not(feature = "cache"))]
                 let storage_fs = raw_arc.clone();
 
                 let inner: Arc<dyn FileSystem> = if is_control_plugin {
@@ -409,29 +312,6 @@ impl MountableFS {
                 );
                 let mw = self.build_multi_write_fs(&config, bc).await?;
                 let arc: Arc<dyn FileSystem> = Arc::new(mw);
-                #[cfg(feature = "cache")]
-                let arc = if encryption_enabled {
-                    // Multi-write owns per-backend encryption internally. A mount-level cache
-                    // would sit outside that boundary and store plaintext, so skip it.
-                    warn!(
-                        "cache is disabled for encrypted multi-write mount '{}': mount-level cache would store plaintext",
-                        normalized_path
-                    );
-                    arc
-                } else {
-                    match &self.cache {
-                        Some(cache) => Arc::new(CachedFileSystem::with_runtime(
-                            Box::new(ArcFileSystem(arc)),
-                            cache.runtime.clone(),
-                            mount_namespace(&cache.namespace, &normalized_path),
-                            cache
-                                .policy
-                                .clone()
-                                .with_traversal_mode(CacheTraversalMode::Backend),
-                        )),
-                        None => arc,
-                    }
-                };
                 (arc, None)
             }
         };
@@ -483,31 +363,6 @@ impl MountableFS {
             },
         )
         .await
-    }
-
-    #[cfg(feature = "cache")]
-    fn maybe_wrap_cache(&self, fs: Arc<dyn FileSystem>, mount_path: &str) -> Arc<dyn FileSystem> {
-        match &self.cache {
-            Some(cache) => {
-                let policy = if cache.policy.traversal_mode() == CacheTraversalMode::CachedTraversal
-                    && Self::as_multiwrite(&fs).is_some()
-                {
-                    cache
-                        .policy
-                        .clone()
-                        .with_traversal_mode(CacheTraversalMode::Backend)
-                } else {
-                    cache.policy.clone()
-                };
-                Arc::new(CachedFileSystem::with_runtime(
-                    Box::new(ArcFileSystem(fs)),
-                    cache.runtime.clone(),
-                    mount_namespace(&cache.namespace, mount_path),
-                    policy,
-                ))
-            }
-            None => fs,
-        }
     }
 
     /// Unmount a filesystem at the specified path
@@ -612,10 +467,6 @@ impl MountableFS {
                 &mount.plugin_name,
                 &mount.stats.snapshot().await,
             ));
-            #[cfg(feature = "cache")]
-            if let Some(cache) = Self::as_cached(&mount.fs) {
-                metrics.extend(crate::metrics::cache_metrics(cache.metrics().snapshot()));
-            }
             if let Some(multiwrite) = Self::as_multiwrite(&mount.fs) {
                 metrics.push(RagfsMetric {
                     name: "ragfs_multiwrite_background_tasks".into(),
@@ -709,20 +560,13 @@ impl MountableFS {
                 .copy_within_primary(&src_rel_path, &dst_rel_path)
                 .await
         } else {
-            match Self::copy_raw_within_mount(
+            Self::copy_raw_within_mount(
                 raw_backend.expect("raw backend checked above"),
                 &src_rel_path,
                 &dst_rel_path,
             )
             .await
-            {
-                Ok(()) => {
-                    #[cfg(feature = "cache")]
-                    Self::invalidate_cache_after_raw_write(&dst_mount, &dst_rel_path).await;
-                    Ok(true)
-                }
-                Err(error) => Err(error),
-            }
+            .map(|()| true)
         };
 
         let release = match auto_lease {
@@ -833,71 +677,6 @@ impl MountableFS {
     }
 }
 
-#[cfg(feature = "cache")]
-struct ArcFileSystem(Arc<dyn FileSystem>);
-
-#[cfg(feature = "cache")]
-#[async_trait]
-impl FileSystem for ArcFileSystem {
-    async fn create(&self, path: &str) -> Result<()> {
-        self.0.create(path).await
-    }
-
-    async fn mkdir(&self, path: &str, mode: u32) -> Result<()> {
-        self.0.mkdir(path, mode).await
-    }
-
-    async fn remove(&self, path: &str) -> Result<()> {
-        self.0.remove(path).await
-    }
-
-    async fn remove_all(&self, path: &str) -> Result<()> {
-        self.0.remove_all(path).await
-    }
-
-    async fn read(&self, path: &str, offset: u64, size: u64) -> Result<Vec<u8>> {
-        self.0.read(path, offset, size).await
-    }
-
-    async fn write(&self, path: &str, data: &[u8], offset: u64, flags: WriteFlag) -> Result<u64> {
-        self.0.write(path, data, offset, flags).await
-    }
-
-    async fn read_dir(
-        &self,
-        path: &str,
-        offset: Option<usize>,
-        limit: Option<usize>,
-        sort_by: Option<crate::core::ListSortBy>,
-        sort_order: Option<crate::core::SortOrder>,
-    ) -> Result<Vec<FileInfo>> {
-        self.0
-            .read_dir(path, offset, limit, sort_by, sort_order)
-            .await
-    }
-
-    async fn stat(&self, path: &str) -> Result<FileInfo> {
-        self.0.stat(path).await
-    }
-
-    async fn rename(&self, old_path: &str, new_path: &str) -> Result<()> {
-        self.0.rename(old_path, new_path).await
-    }
-
-    async fn replace(&self, src_path: &str, dst_path: &str) -> Result<()> {
-        self.0.replace(src_path, dst_path).await
-    }
-
-    async fn chmod(&self, path: &str, mode: u32) -> Result<()> {
-        self.0.chmod(path, mode).await
-    }
-}
-
-#[cfg(feature = "cache")]
-fn mount_namespace(base: &CacheNamespace, mount_path: &str) -> CacheNamespace {
-    CacheNamespace::new(format!("{}:{}", base.as_str(), mount_path))
-}
-
 impl Default for MountableFS {
     fn default() -> Self {
         Self::new()
@@ -973,21 +752,11 @@ impl FileSystem for MountableFS {
                         mount_info.path
                     ))
                 })?;
-                let changed = raw.compare_and_write(&rel_path, expected, new_data).await?;
-                if changed {
-                    #[cfg(feature = "cache")]
-                    Self::invalidate_cache_after_raw_write(&mount_info, &rel_path).await;
-                }
-                return Ok(changed);
+                return raw.compare_and_write(&rel_path, expected, new_data).await;
             }
         }
         let raw = Self::raw_backend_for_mount(&mount_info, "compare_and_write")?;
-        let changed = raw.compare_and_write(&rel_path, expected, new_data).await?;
-        if changed {
-            #[cfg(feature = "cache")]
-            Self::invalidate_cache_after_raw_write(&mount_info, &rel_path).await;
-        }
-        Ok(changed)
+        raw.compare_and_write(&rel_path, expected, new_data).await
     }
 
     async fn compare_and_remove(&self, path: &str, expected: &[u8]) -> Result<bool> {
@@ -1004,21 +773,11 @@ impl FileSystem for MountableFS {
                         mount_info.path
                     ))
                 })?;
-                let changed = raw.compare_and_remove(&rel_path, expected).await?;
-                if changed {
-                    #[cfg(feature = "cache")]
-                    Self::invalidate_cache_after_raw_write(&mount_info, &rel_path).await;
-                }
-                return Ok(changed);
+                return raw.compare_and_remove(&rel_path, expected).await;
             }
         }
         let raw = Self::raw_backend_for_mount(&mount_info, "compare_and_remove")?;
-        let changed = raw.compare_and_remove(&rel_path, expected).await?;
-        if changed {
-            #[cfg(feature = "cache")]
-            Self::invalidate_cache_after_raw_write(&mount_info, &rel_path).await;
-        }
-        Ok(changed)
+        raw.compare_and_remove(&rel_path, expected).await
     }
 
     async fn read_dir(
@@ -1250,13 +1009,10 @@ impl FileSystem for MountableFS {
 mod tests {
     use super::*;
     use crate::core::BackendItemConfig;
-    #[cfg(feature = "cache")]
-    use crate::core::ConfigValue;
     use crate::core::RedirectPolicy;
     use crate::shape::SHAPE_MANIFEST_PATH;
     use serde_json::Value;
     use std::collections::HashMap;
-    use std::sync::atomic::{AtomicU64, Ordering};
 
     /// Helper to create a PluginConfig for tests with new fields defaulted.
     fn test_config(name: &str, mount_path: &str) -> PluginConfig {
@@ -1417,14 +1173,6 @@ mod tests {
         tree_entries: Option<Vec<TreeEntry>>,
     }
 
-    struct CountingPlugin {
-        reads: Arc<AtomicU64>,
-    }
-
-    struct CountingFs {
-        reads: Arc<AtomicU64>,
-    }
-
     impl MockPlugin {
         fn new(name: &str) -> Self {
             Self {
@@ -1438,88 +1186,6 @@ mod tests {
                 name: name.to_string(),
                 tree_entries: Some(entries),
             }
-        }
-    }
-
-    #[async_trait]
-    impl ServicePlugin for CountingPlugin {
-        fn name(&self) -> &str {
-            "counting"
-        }
-
-        fn readme(&self) -> &str {
-            "Counting plugin for cache tests"
-        }
-
-        async fn validate(&self, _config: &PluginConfig) -> Result<()> {
-            Ok(())
-        }
-
-        async fn initialize(&self, _config: PluginConfig) -> Result<Box<dyn FileSystem>> {
-            Ok(Box::new(CountingFs {
-                reads: self.reads.clone(),
-            }))
-        }
-
-        fn config_params(&self) -> &[super::super::types::ConfigParameter] {
-            &[]
-        }
-    }
-
-    #[async_trait]
-    impl FileSystem for CountingFs {
-        async fn create(&self, _path: &str) -> Result<()> {
-            Ok(())
-        }
-
-        async fn mkdir(&self, _path: &str, _mode: u32) -> Result<()> {
-            Ok(())
-        }
-
-        async fn remove(&self, _path: &str) -> Result<()> {
-            Ok(())
-        }
-
-        async fn remove_all(&self, _path: &str) -> Result<()> {
-            Ok(())
-        }
-
-        async fn read(&self, path: &str, _offset: u64, _size: u64) -> Result<Vec<u8>> {
-            self.reads.fetch_add(1, Ordering::Relaxed);
-            Ok(format!("backend:{path}").into_bytes())
-        }
-
-        async fn write(
-            &self,
-            _path: &str,
-            data: &[u8],
-            _offset: u64,
-            _flags: WriteFlag,
-        ) -> Result<u64> {
-            Ok(data.len() as u64)
-        }
-
-        async fn read_dir(
-            &self,
-            _path: &str,
-            _offset: Option<usize>,
-            _limit: Option<usize>,
-            _sort_by: Option<crate::core::ListSortBy>,
-            _sort_order: Option<crate::core::SortOrder>,
-        ) -> Result<Vec<FileInfo>> {
-            Ok(vec![])
-        }
-
-        async fn stat(&self, path: &str) -> Result<FileInfo> {
-            Ok(FileInfo::new_file(path.to_string(), 0, 0o644))
-        }
-
-        async fn rename(&self, _old_path: &str, _new_path: &str) -> Result<()> {
-            Ok(())
-        }
-
-        async fn chmod(&self, _path: &str, _mode: u32) -> Result<()> {
-            Ok(())
         }
     }
 
@@ -1558,33 +1224,6 @@ mod tests {
         let mfs = MountableFS::new();
         mfs.register_plugin(MockPlugin::new(name)).await;
         mfs.mount(test_config(name, mount_path)).await.unwrap();
-        mfs
-    }
-
-    /// Create a MountableFS backed by the real in-memory plugin.
-    async fn mounted_memfs(mount_path: &str) -> MountableFS {
-        use crate::plugins::MemFSPlugin;
-
-        let mfs = MountableFS::new();
-        mfs.register_plugin(MemFSPlugin).await;
-        mfs.mount(test_config("memfs", mount_path)).await.unwrap();
-        mfs
-    }
-
-    /// Create a cache-enabled MountableFS backed by the real in-memory plugin.
-    #[cfg(feature = "cache")]
-    async fn mounted_cached_memfs(namespace: &str, mount_path: &str) -> MountableFS {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::CacheRuntime;
-        use crate::plugins::MemFSPlugin;
-
-        let mfs = MountableFS::with_cache_runtime(
-            CacheRuntime::memory(),
-            CacheNamespace::new(namespace),
-            CachePolicy::default(),
-        );
-        mfs.register_plugin(MemFSPlugin).await;
-        mfs.mount(test_config("memfs", mount_path)).await.unwrap();
         mfs
     }
 
@@ -1656,109 +1295,6 @@ mod tests {
         assert!(mounts.is_empty());
     }
 
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn mount_wraps_backend_with_cache_when_configured() {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::CacheRuntime;
-
-        let reads = Arc::new(AtomicU64::new(0));
-        let mfs = MountableFS::with_cache_runtime(
-            CacheRuntime::memory(),
-            CacheNamespace::new("mount-test"),
-            CachePolicy::default(),
-        );
-        mfs.register_plugin(CountingPlugin {
-            reads: reads.clone(),
-        })
-        .await;
-
-        let config = PluginConfig::single_backend("counting", "/cached", HashMap::new());
-
-        mfs.mount(config).await.unwrap();
-        reads.store(0, Ordering::Relaxed);
-
-        assert_eq!(
-            mfs.read("/cached/file.txt", 0, 0).await.unwrap(),
-            b"backend:/file.txt"
-        );
-        assert_eq!(
-            mfs.read("/cached/file.txt", 0, 0).await.unwrap(),
-            b"backend:/file.txt"
-        );
-        assert_eq!(reads.load(Ordering::Relaxed), 1);
-    }
-
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn queuefs_mount_bypasses_cache_even_when_cache_is_configured() {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::{CacheRuntime, MemoryMockProvider};
-        use crate::plugins::QueueFSPlugin;
-
-        let provider = Arc::new(MemoryMockProvider::new());
-        let mfs = MountableFS::with_cache_runtime(
-            CacheRuntime::memory_with_provider(provider.clone()),
-            CacheNamespace::new("queue-cache-test"),
-            CachePolicy::default().with_bypass_prefix("/queue"),
-        );
-        mfs.register_plugin(QueueFSPlugin::new()).await;
-        mfs.mount(PluginConfig::single_backend(
-            "queuefs",
-            "/queue",
-            HashMap::new(),
-        ))
-        .await
-        .unwrap();
-        mfs.mkdir("/queue/Embedding", 0o755).await.unwrap();
-
-        assert_eq!(mfs.read("/queue/Embedding/size", 0, 0).await.unwrap(), b"0");
-        mfs.write(
-            "/queue/Embedding/enqueue",
-            br#"{"id":"one"}"#,
-            0,
-            WriteFlag::Create,
-        )
-        .await
-        .unwrap();
-
-        assert_eq!(
-            mfs.read("/queue/Embedding/size", 0, 0).await.unwrap(),
-            b"1",
-            "queuefs size is dynamic and must not be served from cache"
-        );
-        assert!(
-            provider.keys().await.is_empty(),
-            "queuefs control filesystem should not populate shared cache"
-        );
-    }
-
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn shutdown_reaches_cache_queuefs_through_stats_wrapper() {
-        use crate::cache_runtime::{CacheRuntime, MemoryMockProvider};
-        use crate::plugins::QueueFSPlugin;
-
-        let provider = Arc::new(MemoryMockProvider::new());
-        let runtime = CacheRuntime::memory_with_provider(provider.clone());
-        let mfs = MountableFS::new();
-        mfs.register_plugin(QueueFSPlugin::with_cache_runtime(runtime))
-            .await;
-        let mut params = HashMap::new();
-        params.insert("backend".into(), ConfigValue::String("cache".into()));
-        params.insert(
-            "cache_key_prefix".into(),
-            ConfigValue::String("mountable-shutdown-test".into()),
-        );
-        mfs.mount(PluginConfig::single_backend("queuefs", "/queue", params))
-            .await
-            .unwrap();
-
-        assert_eq!(provider.keys().await.len(), 1);
-        mfs.shutdown().await.unwrap();
-        assert!(provider.keys().await.is_empty());
-    }
-
     #[tokio::test]
     async fn copy_within_mount_rejects_uncovered_lease() {
         use crate::core::{FsContextInner, PathLockContext, FS_CTX};
@@ -1806,241 +1342,6 @@ mod tests {
             .to_string()
             .contains("does not cover the requested operation"));
         manager.release(&outer).await.unwrap();
-    }
-
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn copy_within_mount_overwrite_invalidates_cached_destination() {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::CacheRuntime;
-        use crate::plugins::MemFSPlugin;
-
-        let mfs = with_test_pathlock_manager(Arc::new(MountableFS::with_cache_runtime(
-            CacheRuntime::memory(),
-            CacheNamespace::new("copy-cache-test"),
-            CachePolicy::default(),
-        )))
-        .await;
-        mfs.register_plugin(MemFSPlugin).await;
-        mfs.mount(test_config("memfs", "/local")).await.unwrap();
-        mfs.mkdir("/local/dir", 0o755).await.unwrap();
-        mfs.write("/local/dir/a.md", b"new-content", 0, WriteFlag::Create)
-            .await
-            .unwrap();
-        mfs.write("/local/dir/b.md", b"old", 0, WriteFlag::Create)
-            .await
-            .unwrap();
-
-        assert_eq!(mfs.read("/local/dir/b.md", 0, 0).await.unwrap(), b"old");
-        assert_eq!(
-            mfs.read_dir("/local/dir", None, None, None, None)
-                .await
-                .unwrap()
-                .into_iter()
-                .find(|entry| entry.name == "b.md")
-                .unwrap()
-                .size,
-            3
-        );
-
-        assert!(mfs
-            .copy_within_mount("/local/dir/a.md", "/local/dir/b.md")
-            .await
-            .unwrap());
-
-        let copied = mfs.read("/local/dir/b.md", 0, 0).await.unwrap();
-        let copied_size = mfs
-            .read_dir("/local/dir", None, None, None, None)
-            .await
-            .unwrap()
-            .into_iter()
-            .find(|entry| entry.name == "b.md")
-            .unwrap()
-            .size;
-        assert_eq!(copied, b"new-content");
-        assert_eq!(copied_size, b"new-content".len() as u64);
-    }
-
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn encrypted_mount_caches_ciphertext_below_account_validation() {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::{CacheRuntime, MemoryMockProvider};
-        use crate::core::{FsContextInner, FS_CTX};
-        use crate::lock::{
-            MemoryPathLockProvider, PathLockConfig, PathLockManager, PathLockProvider,
-        };
-        use crate::plugins::MemFSPlugin;
-
-        let cache_provider = Arc::new(MemoryMockProvider::new());
-        let cache_runtime = CacheRuntime::memory_with_provider(cache_provider.clone());
-        let mfs = Arc::new(MountableFS::with_cache_runtime(
-            cache_runtime.clone(),
-            CacheNamespace::new("encrypted-mount-test"),
-            CachePolicy::default(),
-        ));
-        mfs.register_plugin(MemFSPlugin).await;
-        mfs.set_encryption_config(Some([9u8; 32]), Some(1)).await;
-        let pathlock_provider: Arc<dyn PathLockProvider> = Arc::new(MemoryPathLockProvider::new());
-        let manager = Arc::new(PathLockManager::new(
-            mfs.clone() as Arc<dyn FileSystem>,
-            pathlock_provider,
-            PathLockConfig::default(),
-        ));
-        mfs.set_pathlock_manager(manager).await;
-        mfs.mount(test_config("memfs", "/local")).await.unwrap();
-        mfs.mkdir("/local/shared", 0o755).await.unwrap();
-
-        let tenant_a = Arc::new(FsContextInner::new("tenant-a"));
-        let tenant_b = Arc::new(FsContextInner::new("tenant-b"));
-        FS_CTX
-            .scope(tenant_a.clone(), async {
-                mfs.write(
-                    "/local/shared/doc.md",
-                    b"tenant-a-secret",
-                    0,
-                    WriteFlag::Create,
-                )
-                .await
-                .unwrap();
-            })
-            .await;
-
-        assert_eq!(
-            FS_CTX
-                .scope(tenant_a, mfs.read("/local/shared/doc.md", 0, 0))
-                .await
-                .unwrap(),
-            b"tenant-a-secret"
-        );
-        assert!(
-            FS_CTX
-                .scope(tenant_b, mfs.read("/local/shared/doc.md", 0, 0))
-                .await
-                .is_err(),
-            "a different account must not receive cached plaintext"
-        );
-        assert!(
-            mfs.read("/local/shared/doc.md", 0, 0).await.is_err(),
-            "missing account context must not receive cached plaintext"
-        );
-
-        let file_key = cache_provider
-            .keys()
-            .await
-            .into_iter()
-            .find(|key| key.contains(":file:"))
-            .expect("encrypted read should populate one file cache object");
-        let encoded = cache_runtime
-            .get(&file_key)
-            .await
-            .unwrap()
-            .expect("file cache object should exist");
-        let envelope: Value = serde_json::from_slice(&encoded).unwrap();
-        let payload = envelope["payload"]["File"]
-            .as_array()
-            .expect("file payload should be a byte array")
-            .iter()
-            .map(|value| value.as_u64().unwrap() as u8)
-            .collect::<Vec<_>>();
-        assert!(
-            payload.starts_with(b"OVE1"),
-            "shared cache providers must store encrypted file envelopes"
-        );
-    }
-
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn encrypted_multiwrite_mount_does_not_install_plaintext_cache() {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::CacheRuntime;
-        use crate::lock::{
-            MemoryPathLockProvider, PathLockConfig, PathLockManager, PathLockProvider,
-        };
-        use crate::plugins::MemFSPlugin;
-
-        let mfs = Arc::new(MountableFS::with_cache_runtime(
-            CacheRuntime::memory(),
-            CacheNamespace::new("encrypted-multiwrite-test"),
-            CachePolicy::default(),
-        ));
-        mfs.register_plugin(MemFSPlugin).await;
-        mfs.set_encryption_config(Some([9u8; 32]), Some(1)).await;
-        let provider: Arc<dyn PathLockProvider> = Arc::new(MemoryPathLockProvider::new());
-        let manager = Arc::new(PathLockManager::new(
-            mfs.clone() as Arc<dyn FileSystem>,
-            provider,
-            PathLockConfig::default(),
-        ));
-        mfs.set_pathlock_manager(manager).await;
-
-        let mut config = multiwrite_test_config("memfs", "memfs", "/local");
-        config.server_encryption_enabled = true;
-        config.primary_encryption_enabled = true;
-        mfs.mount(config).await.unwrap();
-
-        let mounts = mfs.mounts.read().await;
-        let mount_info = mounts.get("/local").expect("mounted entry should exist");
-        let stats = (mount_info.fs.as_ref() as &dyn std::any::Any)
-            .downcast_ref::<StatsWrappedFS>()
-            .expect("stats wrapper should be outermost");
-        assert!(
-            (stats.inner_fs().as_ref() as &dyn std::any::Any)
-                .downcast_ref::<MultiWriteWrappedFS>()
-                .is_some(),
-            "encrypted multi-write must not install a plaintext cache outside MultiWriteWrappedFS"
-        );
-    }
-
-    #[cfg(feature = "cache")]
-    #[tokio::test]
-    async fn cached_unencrypted_multiwrite_keeps_admin_and_copy_fast_paths() {
-        use crate::cache::{CacheNamespace, CachePolicy};
-        use crate::cache_runtime::CacheRuntime;
-        use crate::core::{FsContextInner, FS_CTX};
-        use crate::plugins::MemFSPlugin;
-
-        let mfs = with_test_pathlock_manager(Arc::new(MountableFS::with_cache_runtime(
-            CacheRuntime::memory(),
-            CacheNamespace::new("cached-multiwrite-test"),
-            CachePolicy::default(),
-        )))
-        .await;
-        mfs.register_plugin(MemFSPlugin).await;
-
-        let mut config = multiwrite_test_config("memfs", "memfs", "/local");
-        config.backups.as_mut().unwrap().items[0].name = "backup1".to_string();
-        mfs.mount(config).await.unwrap();
-
-        let ctx = Arc::new(FsContextInner::new("acct"));
-        FS_CTX
-            .scope(ctx.clone(), async {
-                let status = mfs.system_sync_status("/local").await.unwrap();
-                assert_eq!(status["path"], "/");
-                assert_eq!(status["entry_count"], 0);
-
-                let retry = mfs.system_sync_retry("/local").await.unwrap();
-                assert_eq!(retry["path"], "/");
-                assert_eq!(retry["retried"], 0);
-
-                mfs.mkdir("/local/docs", 0o755).await.unwrap();
-                mfs.write("/local/docs/src.md", b"copied", 0, WriteFlag::Create)
-                    .await
-                    .unwrap();
-
-                assert!(mfs
-                    .copy_within_mount("/local/docs/src.md", "/local/docs/dst.md")
-                    .await
-                    .unwrap());
-                assert_eq!(
-                    mfs.read("/local/docs/dst.md", 0, 0).await.unwrap(),
-                    b"copied"
-                );
-            })
-            .await;
-
-        mfs.unmount("/local").await.unwrap();
-        assert!(mfs.list_mounts().await.is_empty());
     }
 
     #[tokio::test]

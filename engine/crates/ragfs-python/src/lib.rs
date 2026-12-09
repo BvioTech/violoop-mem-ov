@@ -177,7 +177,6 @@ fn pathlock_err_to_py(err: PathLockError) -> PyErr {
         }
     }
 }
-use std::fmt;
 use std::fs;
 use std::future::Future;
 use std::time::{Duration, UNIX_EPOCH};
@@ -196,13 +195,8 @@ fn validate_timeout_secs(v: f64) -> PyResult<Duration> {
     }
 }
 
-use ragfs::cache::{CachePolicy, CacheTraversalMode};
-use ragfs::cache_runtime::{CacheRuntime, DynamicProviderConfig, RedisProviderConfig};
-use ragfs::core::builder::{
-    CacheFsConfig, CacheRuntimeProviderConfig, CacheStackConfig, EncryptionConfig,
-};
 use ragfs::core::{
-    build_configured_stack, ConfigValue, FileInfo, FileSystem, FilesystemStats, FsContext,
+    build_default_stack, BuilderEncryptionConfig as EncryptionConfig, ConfigValue, FileInfo, FileSystem, FilesystemStats, FsContext,
     FsContextInner, FsOperation, GlobPage, GrepOptions, GrepResult, ListSortBy, MountableFS,
     OperationStats, PathLockContext, PluginConfig, RagfsConfig, SortOrder, TreeEntry, WriteFlag,
     FS_CTX,
@@ -284,170 +278,75 @@ fn parse_pathlock_request_batch(
     requests.iter().map(parse_pathlock_request).collect()
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum CacheProviderKind {
-    Redis,
-    Dynamic,
-}
+const CACHE_UNSUPPORTED: &str = "Redis cache backend is not supported in this build";
+const S3_UNSUPPORTED: &str = "S3 backend is not supported in this build";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct RagfsCacheConfig {
-    enabled: bool,
-    runtime_enabled: bool,
-    provider: CacheProviderKind,
-    namespace: String,
-    max_file_size_bytes: usize,
-    traversal_mode: CacheTraversalMode,
-    bypass_prefixes: Vec<String>,
-    redis: RedisCacheConfig,
-    dynamic: DynamicCacheConfig,
-}
-
-#[derive(Clone, PartialEq, Eq)]
-struct DynamicCacheConfig {
-    library: String,
-    params: serde_json::Value,
-}
-
-impl fmt::Debug for DynamicCacheConfig {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("DynamicCacheConfig")
-            .field("library", &self.library)
-            .field("params", &"<redacted>")
-            .finish()
+fn reject_removed_backend(backend: &str) -> PyResult<()> {
+    match backend {
+        "s3" | "s3fs" => Err(PyValueError::new_err(S3_UNSUPPORTED)),
+        "cache" | "redis" => Err(PyValueError::new_err(CACHE_UNSUPPORTED)),
+        _ => Ok(()),
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct RedisCacheConfig {
-    mode: String,
-    endpoints: Vec<String>,
-    master_name: Option<String>,
-    username: String,
-    password_env: String,
-    password: String,
-    sentinel_username: String,
-    sentinel_password_env: String,
-    sentinel_password: String,
-    db: i64,
-    pool_size: usize,
-    connect_timeout_ms: u64,
-    command_timeout_ms: u64,
-    default_ttl_seconds: u64,
-    tls_insecure_skip_verify: bool,
+fn validate_mount_backend(plugin: &str, backend: Option<&str>) -> PyResult<()> {
+    reject_removed_backend(plugin)?;
+    if let ("queuefs", Some(backend)) = (plugin, backend) {
+        reject_removed_backend(backend)?;
+    }
+    Ok(())
 }
 
-impl Default for RagfsCacheConfig {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            runtime_enabled: false,
-            provider: CacheProviderKind::Redis,
-            namespace: "openviking".to_string(),
-            max_file_size_bytes: CachePolicy::default().max_file_size(),
-            traversal_mode: CacheTraversalMode::Backend,
-            bypass_prefixes: Vec::new(),
-            redis: RedisCacheConfig::default(),
-            dynamic: DynamicCacheConfig::default(),
+fn validate_storage_config(agfs: &serde_json::Value) -> PyResult<()> {
+    if agfs.get("cache").is_some_and(|value| !value.is_null())
+        || agfs.pointer("/queuefs/redis").is_some_and(|value| !value.is_null())
+    {
+        return Err(PyValueError::new_err(CACHE_UNSUPPORTED));
+    }
+    if let Some(cachefs) = agfs.get("cachefs") {
+        let cachefs = cachefs.as_object()
+            .ok_or_else(|| PyValueError::new_err("cachefs must be an object"))?;
+        let backend = string_field(cachefs, "backend", "local").map_err(PyValueError::new_err)?;
+        reject_removed_backend(&backend)?;
+        if backend != "local" {
+            return Err(PyValueError::new_err(format!("unsupported cachefs backend: {backend}")));
         }
     }
-}
-
-impl Default for DynamicCacheConfig {
-    fn default() -> Self {
-        Self {
-            library: String::new(),
-            params: serde_json::Value::Object(serde_json::Map::new()),
+    for key in [
+        "/backend", "/queuefs/backend",
+        "/pathlock/provider", "/pathlock/backend", "/path_lock/provider", "/path_lock/backend",
+    ] {
+        if let Some(backend) = agfs.pointer(key).and_then(|value| value.as_str()) {
+            reject_removed_backend(backend)?;
         }
     }
-}
-
-impl Default for RedisCacheConfig {
-    fn default() -> Self {
-        Self {
-            mode: "standalone".to_string(),
-            endpoints: vec!["redis://127.0.0.1:6379".to_string()],
-            master_name: None,
-            username: String::new(),
-            password_env: String::new(),
-            password: String::new(),
-            sentinel_username: String::new(),
-            sentinel_password_env: String::new(),
-            sentinel_password: String::new(),
-            db: 0,
-            pool_size: 32,
-            connect_timeout_ms: 1_000,
-            command_timeout_ms: 20,
-            default_ttl_seconds: 3_600,
-            tls_insecure_skip_verify: false,
-        }
-    }
-}
-
-impl RagfsCacheConfig {
-    fn stack_config(&self) -> Option<CacheStackConfig> {
-        if !self.enabled && !self.runtime_enabled {
-            return None;
-        }
-        let provider = match self.provider {
-            CacheProviderKind::Redis => CacheRuntimeProviderConfig::Redis(RedisProviderConfig {
-                mode: self.redis.mode.clone(),
-                endpoints: self.redis.endpoints.clone(),
-                master_name: self.redis.master_name.clone(),
-                username: self.redis.username.clone(),
-                password_env: self.redis.password_env.clone(),
-                password: self.redis.password.clone(),
-                sentinel_username: self.redis.sentinel_username.clone(),
-                sentinel_password_env: self.redis.sentinel_password_env.clone(),
-                sentinel_password: self.redis.sentinel_password.clone(),
-                db: self.redis.db,
-                pool_size: self.redis.pool_size,
-                connect_timeout_ms: self.redis.connect_timeout_ms,
-                command_timeout_ms: self.redis.command_timeout_ms,
-                default_ttl_seconds: self.redis.default_ttl_seconds,
-                tls_insecure_skip_verify: self.redis.tls_insecure_skip_verify,
-            }),
-            CacheProviderKind::Dynamic => {
-                CacheRuntimeProviderConfig::Dynamic(DynamicProviderConfig {
-                    library_path: PathBuf::from(&self.dynamic.library),
-                    params_json: serde_json::to_string(&self.dynamic.params)
-                        .expect("dynamic provider params are valid JSON"),
-                })
+    if let Some(backups) = agfs.pointer("/backups/items").and_then(|items| items.as_array()) {
+        for item in backups {
+            if let Some(backend) = item.get("backend").and_then(|value| value.as_str()) {
+                reject_removed_backend(backend)?;
             }
-        };
-        Some(CacheStackConfig {
-            provider: Some(provider),
-            cachefs: CacheFsConfig {
-                enabled: self.enabled,
-                namespace: self.namespace.clone(),
-                policy: cache_policy_from_config(self),
-            },
-        })
+        }
     }
+    Ok(())
 }
 
-/// Load PathLock configuration from one canonical OpenViking config file.
-fn pathlock_config_from_ov_conf(path: &str) -> Result<PathLockConfig, String> {
+/// Read the binding settings from the canonical OpenViking JSON config.
+fn pathlock_from_file(path: &str) -> PyResult<Option<serde_json::Value>> {
     let raw = fs::read_to_string(path)
-        .map_err(|error| format!("failed to read OpenViking config {path}: {error}"))?;
+        .map_err(|error| PyRuntimeError::new_err(format!("failed to read OpenViking config {path}: {error}")))?;
     let json: serde_json::Value = serde_json::from_str(&raw)
-        .map_err(|error| format!("failed to parse OpenViking config {path}: {error}"))?;
-    pathlock_config_from_canonical_ov_conf(&json)
-}
-
-/// Parse PathLock configuration from the canonical `storage.agfs.pathlock` section.
-fn pathlock_config_from_canonical_ov_conf(
-    json: &serde_json::Value,
-) -> Result<PathLockConfig, String> {
-    let pathlock = json
-        .get("storage")
-        .and_then(|storage| storage.get("agfs"))
-        .and_then(|agfs| agfs.get("pathlock"));
-    match pathlock {
-        Some(pathlock) => pathlock_config_from_value(pathlock),
-        None => Ok(PathLockConfig::default()),
+        .map_err(|error| PyValueError::new_err(format!("failed to parse OpenViking config {path}: {error}")))?;
+    if json.get("cache").is_some_and(|value| !value.is_null()) {
+        return Err(PyValueError::new_err(CACHE_UNSUPPORTED));
     }
+    if let Some(backend) = json.pointer("/git/backend").and_then(|value| value.as_str()) {
+        reject_removed_backend(backend)?;
+    }
+    let Some(agfs) = json.pointer("/storage/agfs") else {
+        return Ok(None);
+    };
+    validate_storage_config(agfs)?;
+    Ok(agfs.get("pathlock").or_else(|| agfs.get("path_lock")).cloned())
 }
 
 /// Parse one sectioned PathLock configuration object.
@@ -455,6 +354,11 @@ fn pathlock_config_from_value(value: &serde_json::Value) -> Result<PathLockConfi
     let pathlock = value
         .as_object()
         .ok_or_else(|| "pathlock config must be an object".to_string())?;
+    if ["provider", "backend"].iter().any(|key|
+        matches!(pathlock.get(*key).and_then(|v| v.as_str()), Some("cache" | "redis"))
+    ) {
+        return Err(CACHE_UNSUPPORTED.to_string());
+    }
     const FIELDS: &[&str] = &[
         "provider",
         "namespace",
@@ -469,15 +373,10 @@ fn pathlock_config_from_value(value: &serde_json::Value) -> Result<PathLockConfi
     }
 
     let provider = string_field(pathlock, "provider", "filesystem")?;
-    if !matches!(provider.as_str(), "filesystem" | "memory" | "cache") {
-        return Err(format!(
-            "unsupported pathlock.provider: {provider}; expected filesystem, memory, or cache"
-        ));
+    if !matches!(provider.as_str(), "filesystem" | "memory") {
+        return Err(format!("unsupported pathlock.provider: {provider}; expected filesystem or memory"));
     }
     let namespace = optional_string_field(pathlock, "namespace")?;
-    if provider == "cache" && namespace.as_deref().is_none_or(str::is_empty) {
-        return Err("pathlock.namespace is required for provider=cache".to_string());
-    }
     if let Some(namespace) = &namespace {
         if !namespace
             .bytes()
@@ -505,287 +404,6 @@ fn pathlock_config_from_value(value: &serde_json::Value) -> Result<PathLockConfi
         lock_timeout_secs,
         lock_expire_secs,
     })
-}
-
-fn cache_config_from_ov_conf(path: &str) -> Result<RagfsCacheConfig, String> {
-    let raw = fs::read_to_string(path)
-        .map_err(|error| format!("failed to read OpenViking config {path}: {error}"))?;
-    let json: serde_json::Value = serde_json::from_str(&raw)
-        .map_err(|error| format!("failed to parse OpenViking config {path}: {error}"))?;
-    cache_config_from_canonical_ov_conf(&json)
-}
-
-/// Load canonical cache configuration while forcing a shared Runtime consumer.
-fn cache_config_from_ov_conf_with_runtime(
-    path: &str,
-    force_runtime: bool,
-) -> Result<RagfsCacheConfig, String> {
-    let raw = fs::read_to_string(path)
-        .map_err(|error| format!("failed to read OpenViking config {path}: {error}"))?;
-    let json: serde_json::Value = serde_json::from_str(&raw)
-        .map_err(|error| format!("failed to parse OpenViking config {path}: {error}"))?;
-    cache_config_from_canonical_ov_conf_with_runtime(&json, force_runtime)
-}
-
-fn cache_config_from_canonical_ov_conf(
-    json: &serde_json::Value,
-) -> Result<RagfsCacheConfig, String> {
-    let pathlock_uses_cache = pathlock_config_from_canonical_ov_conf(json)?.provider == "cache";
-    cache_config_from_canonical_ov_conf_with_runtime(json, pathlock_uses_cache)
-}
-
-/// Parse canonical cache configuration and optionally require its shared Runtime.
-fn cache_config_from_canonical_ov_conf_with_runtime(
-    json: &serde_json::Value,
-    force_runtime: bool,
-) -> Result<RagfsCacheConfig, String> {
-    let agfs = json.get("storage").and_then(|storage| storage.get("agfs"));
-    if agfs.and_then(|agfs| agfs.get("cache")).is_some() {
-        return Err(
-            "storage.agfs.cache has been removed; use cache.provider/cache.params and ".to_string()
-                + "storage.agfs.cachefs.backend=cache",
-        );
-    }
-
-    let queuefs = agfs.and_then(|agfs| agfs.get("queuefs"));
-    if queuefs.and_then(|queuefs| queuefs.get("redis")).is_some() {
-        return Err(
-            "storage.agfs.queuefs.redis has been removed; use queuefs backend=cache with "
-                .to_string()
-                + "cache.provider/cache.params",
-        );
-    }
-    let queuefs_backend = optional_backend(queuefs, "storage.agfs.queuefs", "sqlite")?;
-    if queuefs_backend == "redis" {
-        return Err(
-            "queuefs backend=redis has been removed; use backend=cache with ".to_string()
-                + "cache.provider/cache.params",
-        );
-    }
-
-    let cachefs = agfs.and_then(|agfs| agfs.get("cachefs"));
-    let cachefs_backend = optional_backend(cachefs, "storage.agfs.cachefs", "local")?;
-    if !matches!(cachefs_backend.as_str(), "local" | "cache") {
-        return Err(format!(
-            "unsupported storage.agfs.cachefs.backend: {cachefs_backend}; expected local or cache"
-        ));
-    }
-
-    let mut config = RagfsCacheConfig::default();
-    config.enabled = cachefs_backend == "cache";
-    config.runtime_enabled = config.enabled || queuefs_backend == "cache" || force_runtime;
-    if let Some(cachefs) = cachefs {
-        let cachefs = cachefs
-            .as_object()
-            .ok_or_else(|| "storage.agfs.cachefs must be an object".to_string())?;
-        config.namespace = string_field(cachefs, "namespace", &config.namespace)?;
-        config.max_file_size_bytes =
-            usize_field(cachefs, "max_file_size_bytes", config.max_file_size_bytes)?;
-        config.traversal_mode =
-            traversal_mode(string_field(cachefs, "traversal_mode", "backend")?)?;
-        config.bypass_prefixes = string_array_field(cachefs, "bypass_prefixes")?;
-    }
-
-    if !config.runtime_enabled {
-        return Ok(config);
-    }
-    let cache = json
-        .get("cache")
-        .ok_or_else(|| {
-            "top-level cache.provider/cache.params is required when CacheFS or QueueFS uses backend=cache"
-                .to_string()
-        })?
-        .as_object()
-        .ok_or_else(|| "top-level cache must be an object".to_string())?;
-    let provider = cache
-        .get("provider")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| "top-level cache.provider must be a string".to_string())?;
-    let params = cache
-        .get("params")
-        .map(|params| {
-            params
-                .as_object()
-                .ok_or_else(|| "top-level cache.params must be an object".to_string())
-        })
-        .transpose()?
-        .cloned()
-        .unwrap_or_default();
-    config.provider = provider_kind(provider.to_string())?;
-    match config.provider {
-        CacheProviderKind::Redis => parse_redis_config(&mut config.redis, &params, "cache.params")?,
-        CacheProviderKind::Dynamic => {
-            if force_runtime {
-                return Err(
-                    "cache-backed PathLock requires top-level cache.provider=redis".to_string(),
-                );
-            }
-            parse_dynamic_config(&mut config.dynamic, &params)?;
-        }
-    }
-    validate_cache_runtime_config(&config)?;
-    Ok(config)
-}
-
-fn optional_backend(
-    section: Option<&serde_json::Value>,
-    name: &str,
-    default: &str,
-) -> Result<String, String> {
-    let Some(section) = section else {
-        return Ok(default.to_string());
-    };
-    let section = section
-        .as_object()
-        .ok_or_else(|| format!("{name} must be an object"))?;
-    string_field(section, "backend", default)
-}
-
-fn cache_config_from_value(cache: &serde_json::Value) -> Result<RagfsCacheConfig, String> {
-    if cache.is_null() {
-        return Ok(RagfsCacheConfig::default());
-    }
-    let cache = cache
-        .as_object()
-        .ok_or_else(|| "binding cache config must be an object".to_string())?;
-
-    let mut config = RagfsCacheConfig::default();
-    config.enabled = bool_field(cache, "enabled", config.enabled)?;
-    config.runtime_enabled = bool_field(cache, "runtime_enabled", config.enabled)?;
-    let provider = string_field(cache, "provider", "redis")?;
-    config.provider = provider_kind(provider)?;
-    config.namespace = string_field(cache, "namespace", &config.namespace)?;
-    if config.namespace.trim().is_empty() {
-        return Err("cache.namespace must not be empty".to_string());
-    }
-    config.max_file_size_bytes =
-        usize_field(cache, "max_file_size_bytes", config.max_file_size_bytes)?;
-    config.traversal_mode = traversal_mode(string_field(cache, "traversal_mode", "backend")?)?;
-    config.bypass_prefixes = string_array_field(cache, "bypass_prefixes")?;
-
-    if let Some(redis) = cache.get("redis") {
-        let redis = redis
-            .as_object()
-            .ok_or_else(|| "cache.redis must be an object".to_string())?;
-        parse_redis_config(&mut config.redis, redis, "cache.redis")?;
-    }
-
-    if let Some(dynamic) = cache.get("dynamic") {
-        let dynamic = dynamic
-            .as_object()
-            .ok_or_else(|| "cache.dynamic must be an object".to_string())?;
-        parse_dynamic_config(&mut config.dynamic, dynamic)?;
-    }
-    validate_cache_runtime_config(&config)?;
-    Ok(config)
-}
-
-fn parse_dynamic_config(
-    config: &mut DynamicCacheConfig,
-    params: &serde_json::Map<String, serde_json::Value>,
-) -> Result<(), String> {
-    config.library = string_field(params, "library", &config.library)?;
-    let mut provider_params = params.clone();
-    provider_params.remove("library");
-    config.params = serde_json::Value::Object(provider_params);
-    Ok(())
-}
-
-fn parse_redis_config(
-    config: &mut RedisCacheConfig,
-    redis: &serde_json::Map<String, serde_json::Value>,
-    name: &str,
-) -> Result<(), String> {
-    const FIELDS: &[&str] = &[
-        "mode",
-        "endpoints",
-        "master_name",
-        "username",
-        "password_env",
-        "password",
-        "sentinel_username",
-        "sentinel_password_env",
-        "sentinel_password",
-        "db",
-        "pool_size",
-        "connect_timeout_ms",
-        "command_timeout_ms",
-        "default_ttl_seconds",
-        "tls_insecure_skip_verify",
-    ];
-    if let Some(field) = redis.keys().find(|field| !FIELDS.contains(&field.as_str())) {
-        return Err(format!("unsupported {name} field: {field}"));
-    }
-    config.mode = string_field(redis, "mode", &config.mode)?;
-    config.endpoints = string_array_field_or_default(redis, "endpoints", &config.endpoints)?;
-    config.master_name = optional_string_field(redis, "master_name")?;
-    config.username = string_field(redis, "username", &config.username)?;
-    config.password_env = string_field(redis, "password_env", &config.password_env)?;
-    config.password = string_field(redis, "password", &config.password)?;
-    config.sentinel_username = string_field(redis, "sentinel_username", &config.sentinel_username)?;
-    config.sentinel_password_env = string_field(
-        redis,
-        "sentinel_password_env",
-        &config.sentinel_password_env,
-    )?;
-    config.sentinel_password = string_field(redis, "sentinel_password", &config.sentinel_password)?;
-    config.db = i64_field(redis, "db", config.db)?;
-    config.pool_size = usize_field(redis, "pool_size", config.pool_size)?;
-    config.connect_timeout_ms = u64_field(redis, "connect_timeout_ms", config.connect_timeout_ms)?;
-    config.command_timeout_ms = u64_field(redis, "command_timeout_ms", config.command_timeout_ms)?;
-    config.default_ttl_seconds =
-        u64_field_allow_zero(redis, "default_ttl_seconds", config.default_ttl_seconds)?;
-    config.tls_insecure_skip_verify = bool_field(
-        redis,
-        "tls_insecure_skip_verify",
-        config.tls_insecure_skip_verify,
-    )?;
-    Ok(())
-}
-
-fn validate_cache_runtime_config(config: &RagfsCacheConfig) -> Result<(), String> {
-    if !config.enabled && !config.runtime_enabled {
-        return Ok(());
-    }
-    if matches!(config.provider, CacheProviderKind::Dynamic)
-        && config.dynamic.library.trim().is_empty()
-    {
-        return Err("cache dynamic provider library must not be empty".to_string());
-    }
-    Ok(())
-}
-
-fn provider_kind(value: String) -> Result<CacheProviderKind, String> {
-    match value.as_str() {
-        "redis" => Ok(CacheProviderKind::Redis),
-        "dynamic" => Ok(CacheProviderKind::Dynamic),
-        other => Err(format!(
-            "unsupported cache.provider: {other}; expected redis or dynamic"
-        )),
-    }
-}
-
-fn traversal_mode(value: String) -> Result<CacheTraversalMode, String> {
-    match value.as_str() {
-        "backend" => Ok(CacheTraversalMode::Backend),
-        "cached_traversal" => Ok(CacheTraversalMode::CachedTraversal),
-        other => Err(format!(
-            "unsupported cachefs.traversal_mode: {other}; expected backend or cached_traversal"
-        )),
-    }
-}
-
-fn bool_field(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-    default: bool,
-) -> Result<bool, String> {
-    match object.get(key) {
-        Some(value) => value
-            .as_bool()
-            .ok_or_else(|| format!("{key} must be a boolean")),
-        None => Ok(default),
-    }
 }
 
 fn string_field(
@@ -827,92 +445,6 @@ fn optional_string_field(
             .map(|value| Some(value.to_string()))
             .ok_or_else(|| format!("{key} must be a string or null")),
     }
-}
-
-fn i64_field(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-    default: i64,
-) -> Result<i64, String> {
-    match object.get(key) {
-        Some(value) => value
-            .as_i64()
-            .ok_or_else(|| format!("{key} must be an integer")),
-        None => Ok(default),
-    }
-}
-
-fn u64_field(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-    default: u64,
-) -> Result<u64, String> {
-    match object.get(key) {
-        Some(value) => value
-            .as_u64()
-            .filter(|value| *value > 0)
-            .ok_or_else(|| format!("{key} must be a positive integer")),
-        None => Ok(default),
-    }
-}
-
-fn u64_field_allow_zero(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-    default: u64,
-) -> Result<u64, String> {
-    match object.get(key) {
-        Some(value) => value
-            .as_u64()
-            .ok_or_else(|| format!("{key} must be a non-negative integer")),
-        None => Ok(default),
-    }
-}
-
-fn usize_field(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-    default: usize,
-) -> Result<usize, String> {
-    let value = u64_field(object, key, default as u64)?;
-    usize::try_from(value).map_err(|_| format!("{key} must fit in usize"))
-}
-
-fn string_array_field(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-) -> Result<Vec<String>, String> {
-    match object.get(key) {
-        Some(value) => value
-            .as_array()
-            .ok_or_else(|| format!("{key} must be an array of strings"))?
-            .iter()
-            .map(|item| {
-                item.as_str()
-                    .map(ToOwned::to_owned)
-                    .ok_or_else(|| format!("{key} must be an array of strings"))
-            })
-            .collect(),
-        None => Ok(Vec::new()),
-    }
-}
-
-fn string_array_field_or_default(
-    object: &serde_json::Map<String, serde_json::Value>,
-    key: &str,
-    default: &[String],
-) -> Result<Vec<String>, String> {
-    match object.get(key) {
-        Some(_) => string_array_field(object, key),
-        None => Ok(default.to_vec()),
-    }
-}
-
-fn cache_policy_from_config(config: &RagfsCacheConfig) -> CachePolicy {
-    config.bypass_prefixes.iter().fold(
-        CachePolicy::new(config.max_file_size_bytes).with_traversal_mode(config.traversal_mode),
-        |policy, prefix| policy.with_bypass_prefix(prefix),
-    )
 }
 
 mod git;
@@ -1286,8 +818,7 @@ fn py_to_json_value(v: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
 /// layer is suppressed so callers that already hold a pathlock lease can safely delegate to the
 /// inner filesystem without double-locking.
 ///
-/// When the dict contains `"bypass_cache": "true"`, plugin-local metadata caches (e.g. the S3FS
-/// stat cache) are bypassed so the operation observes fresh backend state.
+/// Forward the caller's cache-bypass flag to the filesystem context.
 fn build_fs_context(ctx: Option<HashMap<String, String>>) -> FsContext {
     let mut account_id = String::new();
     let mut disable_auto_pathlock = false;
@@ -1471,8 +1002,6 @@ struct RAGFSBindingClient {
     git_backend: Option<String>,
     /// PathLock manager. OpenViking always builds ragfs with PathLock enabled.
     pathlock_manager: Arc<PathLockManager>,
-    /// Shared cache runtime. Closed only after mounted QueueFS instances shut down.
-    cache_runtime: Option<Arc<CacheRuntime>>,
 }
 
 impl RAGFSBindingClient {
@@ -1504,9 +1033,7 @@ impl RAGFSBindingClient {
     ///
     /// `config_path` loads the canonical ov.conf schema. Removed cache schemas are rejected.
     /// `config` is an optional sectioned dict produced by the Python runtime. The `encryption`
-    /// section, when present, carries `root_key` (32 bytes) + `provider_type` (int) and causes the
-    /// stack to include an `EncryptionWrappedFS` layer. Runtime `cache` configuration takes
-    /// precedence over `config_path`.
+    /// section carries `root_key` (32 bytes) and `provider_type` for per-backend encryption.
     #[new]
     #[pyo3(signature = (config_path=None, config=None, git_config_path=None))]
     fn new(
@@ -1520,19 +1047,22 @@ impl RAGFSBindingClient {
 
         // Phase A (holding GIL): parse the sectioned config into an owned RagfsConfig.
         let mut ragfs_cfg = RagfsConfig::default();
-        let inline_pathlock_configured = config
-            .as_ref()
-            .is_some_and(|config| config.contains_key("pathlock"));
-        if !inline_pathlock_configured {
-            if let Some(path) = config_path {
-                ragfs_cfg.pathlock = pathlock_config_from_ov_conf(path).map_err(|error| {
-                    PyRuntimeError::new_err(format!("Invalid PathLock config: {error}"))
-                })?;
-            }
-        }
-        let mut runtime_cache_config = None;
+        let mut pathlock = config_path.map(pathlock_from_file).transpose()?.flatten();
+
         let mut inline_git_cfg: Option<ragfs::git::GitConfig> = None;
         if let Some(cfg) = config {
+            if cfg.get("cache").is_some_and(|value| !value.is_none(py)) {
+                return Err(PyValueError::new_err(CACHE_UNSUPPORTED));
+            }
+            for key in ["queuefs", "cachefs"] {
+                if let Some(value) = cfg.get(key) {
+                    let section = py_to_json_value(value.bind(py))?;
+                    validate_storage_config(&serde_json::json!({key: section}))?;
+                }
+            }
+            if let Some(value) = cfg.get("pathlock").or_else(|| cfg.get("path_lock")) {
+                pathlock = Some(py_to_json_value(value.bind(py))?);
+            }
             if let Some(log_obj) = cfg.get("log") {
                 let log_cfg: HashMap<String, Py<PyAny>> = log_obj.extract(py)?;
                 let log_level = log_cfg
@@ -1566,66 +1096,18 @@ impl RAGFSBindingClient {
                     provider_type,
                 });
             }
-            if let Some(cache_obj) = cfg.get("cache") {
-                let cache_value = py_to_json_value(cache_obj.bind(py))?;
-                runtime_cache_config =
-                    Some(cache_config_from_value(&cache_value).map_err(|error| {
-                        PyRuntimeError::new_err(format!("Invalid cache config: {error}"))
-                    })?);
-            }
             if let Some(git_obj) = cfg.get("git") {
                 let git_value = py_to_json_value(git_obj.bind(py))?;
                 let git_cfg: ragfs::git::GitConfig = serde_json::from_value(git_value)
                     .map_err(|e| PyRuntimeError::new_err(format!("Invalid git config: {e}")))?;
                 inline_git_cfg = Some(git_cfg);
             }
-            if let Some(pl_obj) = cfg.get("pathlock") {
-                let pl_value = py_to_json_value(pl_obj.bind(py))?;
-                ragfs_cfg.pathlock =
-                    pathlock_config_from_value(&pl_value).map_err(PyValueError::new_err)?;
-            }
         }
 
-        let inline_cache_configured = runtime_cache_config.is_some();
-        let pathlock_uses_cache = ragfs_cfg.pathlock.provider == "cache";
-        let file_cache_config = config_path
-            .map(|path| {
-                if inline_cache_configured {
-                    cache_config_from_ov_conf_with_runtime(path, false)
-                } else if inline_pathlock_configured {
-                    cache_config_from_ov_conf_with_runtime(path, pathlock_uses_cache)
-                } else {
-                    cache_config_from_ov_conf(path)
-                }
-            })
-            .transpose()
-            .map_err(|error| PyRuntimeError::new_err(format!("Invalid cache config: {error}")))?;
-        let mut cache_config = runtime_cache_config
-            .or(file_cache_config)
-            .unwrap_or_default();
-        if pathlock_uses_cache {
-            if cache_config.provider != CacheProviderKind::Redis {
-                return Err(PyValueError::new_err(
-                    "cache-backed PathLock requires cache.provider=redis",
-                ));
-            }
-            if inline_cache_configured {
-                cache_config.runtime_enabled = true;
-            }
-            if !cache_config.runtime_enabled {
-                return Err(PyValueError::new_err(
-                    "top-level cache config is required for cache-backed PathLock",
-                ));
-            }
+        if let Some(pathlock) = pathlock {
+            ragfs_cfg.pathlock = pathlock_config_from_value(&pathlock).map_err(PyValueError::new_err)?;
         }
-
-        // Phase B: RAGFS owns Runtime construction and injects the same instance
-        // into CacheFS and QueueFS. The binding only translates configuration.
-        let stack = rt
-            .block_on(build_configured_stack(
-                ragfs_cfg,
-                cache_config.stack_config(),
-            ))
+        let stack = rt.block_on(build_default_stack(ragfs_cfg))
             .map_err(|error| {
                 PyRuntimeError::new_err(format!("Failed to build RAGFS stack: {error}"))
             })?;
@@ -1647,25 +1129,13 @@ impl RAGFSBindingClient {
             git_service,
             git_backend,
             pathlock_manager: stack.pathlock_manager,
-            cache_runtime: stack.cache_runtime,
         })
     }
 
-    /// Stop mounted background services, then close the shared CacheRuntime.
+    /// Stop background services owned by mounted filesystems.
     fn close(&self, py: Python<'_>) -> PyResult<()> {
-        let mountable = Arc::clone(&self.mountable);
-        let cache_runtime = self.cache_runtime.clone();
-        py_detach_blocking(py, || {
-            self.rt.block_on(async move {
-                let mount_result = mountable.shutdown().await;
-                let cache_result = match cache_runtime {
-                    Some(runtime) => runtime.close().await.map_err(|error| error.to_string()),
-                    None => Ok(()),
-                };
-                mount_result.map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
-                cache_result.map_err(PyRuntimeError::new_err)
-            })
-        })
+        py_detach_blocking(py, || self.rt.block_on(self.mountable.shutdown()))
+            .map_err(|error| PyRuntimeError::new_err(error.to_string()))
     }
 
     /// Check client health.
@@ -1793,7 +1263,7 @@ impl RAGFSBindingClient {
                 "version".to_string(),
                 "ragfs-python".into_pyobject(py)?.into_any().unbind(),
             );
-            let mut features = vec![
+            let features = vec![
                 "memfs",
                 "kvfs",
                 "queuefs",
@@ -1801,8 +1271,6 @@ impl RAGFSBindingClient {
                 "localfs",
                 "serverinfofs",
             ];
-            #[cfg(feature = "s3")]
-            features.push("s3fs");
             m.insert(
                 "features".to_string(),
                 features.into_pyobject(py)?.into_any().unbind(),
@@ -2184,6 +1652,12 @@ impl RAGFSBindingClient {
         let plugin_config = PluginConfig::from_raw_parts(fstype.clone(), path.clone(), params)
             .map_err(to_py_err)?;
 
+        validate_mount_backend(&fstype, plugin_config.params.get("backend").and_then(ConfigValue::as_string))?;
+        if let Some(backups) = &plugin_config.backups {
+            for item in &backups.items {
+                validate_mount_backend(&item.backend, item.params.get("backend").and_then(|v| v.as_str()))?;
+            }
+        }
         let mountable = self.mountable.clone();
         py_detach_blocking(py, move || {
             self.rt
@@ -2217,7 +1691,7 @@ impl RAGFSBindingClient {
     /// List all registered plugin names.
     fn list_plugins(&self) -> PyResult<Vec<String>> {
         // Return names of built-in plugins
-        let mut plugins = vec![
+        let plugins = vec![
             "memfs".to_string(),
             "kvfs".to_string(),
             "queuefs".to_string(),
@@ -2225,8 +1699,6 @@ impl RAGFSBindingClient {
             "localfs".to_string(),
             "serverinfofs".to_string(),
         ];
-        #[cfg(feature = "s3")]
-        plugins.push("s3fs".to_string());
         Ok(plugins)
     }
 
@@ -3083,6 +2555,7 @@ mod tests {
 
     #[test]
     fn detach_blocking_helper_runs_without_python_objects() {
+        Python::initialize();
         Python::attach(|py| {
             let value: i32 = py_detach_blocking(py, || 40 + 2);
             assert_eq!(value, 42);
@@ -3151,6 +2624,7 @@ mod tests {
 
     #[test]
     fn constructor_accepts_canonical_config_path() {
+        Python::initialize();
         let path = std::env::temp_dir().join(format!(
             "openviking-canonical-config-path-{}.json",
             std::process::id()
@@ -3182,7 +2656,7 @@ mod tests {
             r#"{
                 "storage": {
                     "agfs": {
-                        "pathlock": {"provider": "cache"}
+                        "pathlock": {"provider": "memory"}
                     }
                 }
             }"#,
@@ -3209,45 +2683,41 @@ mod tests {
     }
 
     #[test]
-    fn constructor_inline_redis_pathlock_uses_inline_cache() {
-        let Ok(endpoint) = std::env::var("REDIS_URL") else {
-            return;
-        };
+    fn binding_rejects_removed_backends_with_value_error() {
         Python::initialize();
-        let path = std::env::temp_dir().join(format!(
-            "openviking-inline-redis-pathlock-{}.json",
-            std::process::id()
-        ));
-        fs::write(&path, r#"{"storage": {"agfs": {"backend": "local"}}}"#).unwrap();
-
         Python::attach(|py| {
-            let ty = py.get_type::<RAGFSBindingClient>();
-            let redis = PyDict::new(py);
-            redis.set_item("endpoints", vec![endpoint]).unwrap();
-            redis.set_item("command_timeout_ms", 1_000).unwrap();
-            let cache = PyDict::new(py);
-            cache.set_item("enabled", false).unwrap();
-            cache.set_item("runtime_enabled", false).unwrap();
-            cache.set_item("provider", "redis").unwrap();
-            cache.set_item("redis", redis).unwrap();
-            let pathlock = PyDict::new(py);
-            pathlock.set_item("provider", "cache").unwrap();
-            pathlock.set_item("namespace", "inline-prod").unwrap();
-            pathlock.set_item("lock_expire_secs", 3.0).unwrap();
-            let config = PyDict::new(py);
-            config.set_item("cache", cache).unwrap();
-            config.set_item("pathlock", pathlock).unwrap();
-            let kwargs = PyDict::new(py);
-            kwargs
-                .set_item("config_path", path.to_str().unwrap())
-                .unwrap();
-            kwargs.set_item("config", config).unwrap();
+            let client_type = py.get_type::<RAGFSBindingClient>();
+            for (section, key, backend, expected) in [
+                ("cache", "provider", "dynamic", CACHE_UNSUPPORTED),
+                ("git", "backend", "s3", S3_UNSUPPORTED),
+                ("pathlock", "provider", "cache", CACHE_UNSUPPORTED),
+                ("path_lock", "backend", "redis", CACHE_UNSUPPORTED),
+                ("queuefs", "backend", "cache", CACHE_UNSUPPORTED),
+            ] {
+                let value = PyDict::new(py);
+                value.set_item(key, backend).unwrap();
+                let config = PyDict::new(py);
+                config.set_item(section, value).unwrap();
+                let kwargs = PyDict::new(py);
+                kwargs.set_item("config", config).unwrap();
+                let err = client_type.call((), Some(&kwargs)).unwrap_err();
+                assert!(err.is_instance_of::<PyValueError>(py));
+                assert_eq!(err.value(py).to_string(), expected);
+            }
 
-            let instance = ty.call((), Some(&kwargs));
-            assert!(instance.is_ok());
+            let client = client_type.call0().unwrap();
+            for (plugin, backend, expected) in [
+                ("s3fs", "s3", S3_UNSUPPORTED),
+                ("queuefs", "cache", CACHE_UNSUPPORTED),
+                ("queuefs", "redis", CACHE_UNSUPPORTED),
+            ] {
+                let params = PyDict::new(py);
+                params.set_item("backend", backend).unwrap();
+                let err = client.call_method1("mount", (plugin, "/test", params)).unwrap_err();
+                assert!(err.is_instance_of::<PyValueError>(py));
+                assert_eq!(err.value(py).to_string(), expected);
+            }
         });
-
-        fs::remove_file(path).unwrap();
     }
 
     #[test]
@@ -3290,394 +2760,5 @@ mod tests {
 
         let _ = fs::remove_file(&active);
         let _ = fs::remove_file(&rotated);
-    }
-
-    #[test]
-    fn missing_cache_config_defaults_to_disabled_redis_config() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-no-cache-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(&path, r#"{"storage": {"agfs": {"backend": "local"}}}"#).unwrap();
-
-        let cache_config = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap();
-
-        assert!(!cache_config.enabled);
-        assert_eq!(cache_config.provider, CacheProviderKind::Redis);
-        assert_eq!(cache_config.namespace, "openviking");
-        assert_eq!(cache_config.traversal_mode, CacheTraversalMode::Backend);
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn canonical_redis_pathlock_config_is_parsed_and_enables_runtime() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-redis-pathlock-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {
-                    "provider": "redis",
-                    "params": {"endpoints": ["redis://redis:6379"]}
-                },
-                "storage": {
-                    "agfs": {
-                        "pathlock": {
-                            "provider": "cache",
-                            "namespace": "prod-a",
-                            "lock_expire_secs": 60.0
-                        }
-                    }
-                }
-            }"#,
-        )
-        .unwrap();
-
-        let pathlock = pathlock_config_from_ov_conf(path.to_str().unwrap()).unwrap();
-        let cache = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap();
-
-        assert_eq!(pathlock.provider, "cache");
-        assert_eq!(pathlock.namespace.as_deref(), Some("prod-a"));
-        assert_eq!(pathlock.lock_expire_secs, 60.0);
-        assert!(cache.runtime_enabled);
-        assert_eq!(cache.provider, CacheProviderKind::Redis);
-        assert_eq!(cache.redis.endpoints, vec!["redis://redis:6379"]);
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn redis_pathlock_config_requires_namespace() {
-        let error = pathlock_config_from_canonical_ov_conf(&serde_json::json!({
-            "storage": {
-                "agfs": {
-                    "pathlock": {"provider": "cache"}
-                }
-            }
-        }))
-        .unwrap_err();
-
-        assert!(error.contains("namespace"));
-    }
-
-    #[test]
-    fn canonical_cache_config_is_parsed_from_ov_conf() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-canonical-cache-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {
-                    "provider": "redis",
-                    "params": {
-                        "mode": "sentinel",
-                        "endpoints": ["redis://sentinel:26379"],
-                        "master_name": "mymaster",
-                        "command_timeout_ms": 750
-                    }
-                },
-                "storage": {
-                    "agfs": {
-                        "cachefs": {
-                            "backend": "cache",
-                            "namespace": "tenant-a",
-                            "traversal_mode": "cached_traversal"
-                        },
-                        "queuefs": {"backend": "cache"}
-                    }
-                }
-            }"#,
-        )
-        .unwrap();
-
-        let cache_config = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap();
-
-        assert!(cache_config.enabled);
-        assert!(cache_config.runtime_enabled);
-        assert_eq!(cache_config.provider, CacheProviderKind::Redis);
-        assert_eq!(cache_config.namespace, "tenant-a");
-        assert_eq!(
-            cache_config.traversal_mode,
-            CacheTraversalMode::CachedTraversal
-        );
-        assert_eq!(cache_config.redis.mode, "sentinel");
-        assert_eq!(cache_config.redis.master_name.as_deref(), Some("mymaster"));
-        assert_eq!(cache_config.redis.command_timeout_ms, 750);
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn config_path_rejects_removed_nested_cache_schema() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-removed-cache-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(&path, r#"{"storage":{"agfs":{"cache":{"enabled":true}}}}"#).unwrap();
-
-        let error = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap_err();
-
-        assert!(error.contains("storage.agfs.cache has been removed"));
-        assert!(error.contains("cache.provider"));
-        assert!(error.contains("storage.agfs.cachefs.backend"));
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn config_path_rejects_removed_queuefs_redis_schema() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-removed-queue-redis-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{"storage":{"agfs":{"queuefs":{"backend":"redis"}}}}"#,
-        )
-        .unwrap();
-
-        let error = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap_err();
-
-        assert!(error.contains("queuefs backend=redis has been removed"));
-        assert!(error.contains("backend=cache"));
-        assert!(error.contains("cache.params"));
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn queuefs_cache_runtime_does_not_enable_cachefs() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-queue-cache-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {"provider": "redis", "params": {}},
-                "storage": {
-                    "agfs": {
-                        "queuefs": {"backend": "cache"}
-                    }
-                }
-            }"#,
-        )
-        .unwrap();
-
-        let cache_config = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap();
-        let stack_config = cache_config.stack_config().unwrap();
-
-        assert!(cache_config.runtime_enabled);
-        assert!(!stack_config.cachefs.enabled);
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn queuefs_cache_runtime_rejects_redis_provider_key_prefix() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-queue-cache-prefix-config-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {
-                    "provider": "redis",
-                    "params": {"key_prefix": "provider-prefix"}
-                },
-                "storage": {
-                    "agfs": {
-                        "queuefs": {"backend": "cache"}
-                    }
-                }
-            }"#,
-        )
-        .unwrap();
-
-        let error = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap_err();
-
-        assert!(error.contains("key_prefix"));
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn queuefs_cache_runtime_rejects_unsupported_provider_name() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-queue-cache-legacy-provider-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {"provider": "mooncake", "params": {}},
-                "storage": {
-                    "agfs": {
-                        "queuefs": {"backend": "cache"}
-                    }
-                }
-            }"#,
-        )
-        .unwrap();
-
-        let error = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap_err();
-
-        assert!(error.contains("mooncake"));
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn disabled_binding_cache_rejects_removed_provider_names() {
-        for provider in ["memory", "yuanrong", "mooncake"] {
-            let config = serde_json::json!({
-                "enabled": false,
-                "runtime_enabled": false,
-                "provider": provider,
-            });
-
-            let error = cache_config_from_value(&config).unwrap_err();
-
-            assert!(error.contains(provider));
-        }
-    }
-
-    #[test]
-    fn cache_config_rejects_invalid_traversal_mode() {
-        let path = std::env::temp_dir().join(format!(
-            "openviking-invalid-cache-traversal-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {"provider": "redis", "params": {}},
-                "storage": {"agfs": {"cachefs": {
-                    "backend": "cache",
-                    "traversal_mode": "bogus"
-                }}}
-            }"#,
-        )
-        .unwrap();
-
-        let error = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap_err();
-
-        assert!(error.contains("traversal_mode"));
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn constructor_runtime_cache_overrides_config_path() {
-        Python::initialize();
-        let path = std::env::temp_dir().join(format!(
-            "openviking-runtime-cache-override-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{
-                "cache": {"provider": "redis", "params": {}},
-                "storage": {"agfs": {"cachefs": {"backend": "cache"}}}
-            }"#,
-        )
-        .unwrap();
-
-        Python::attach(|py| {
-            let ty = py.get_type::<RAGFSBindingClient>();
-            let cache = PyDict::new(py);
-            cache.set_item("enabled", false).unwrap();
-            cache.set_item("provider", "redis").unwrap();
-            cache.set_item("namespace", "runtime-cache").unwrap();
-            let config = PyDict::new(py);
-            config.set_item("cache", cache).unwrap();
-            let kwargs = PyDict::new(py);
-            kwargs
-                .set_item("config_path", path.to_str().unwrap())
-                .unwrap();
-            kwargs.set_item("config", config).unwrap();
-
-            let instance = ty.call((), Some(&kwargs));
-            assert!(instance.is_ok());
-        });
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn constructor_rejects_removed_config_path_schema_with_runtime_config() {
-        Python::initialize();
-        let path = std::env::temp_dir().join(format!(
-            "openviking-removed-runtime-cache-override-{}.json",
-            std::process::id()
-        ));
-        fs::write(
-            &path,
-            r#"{"storage": {"agfs": {"cache": {"enabled": false}}}}"#,
-        )
-        .unwrap();
-
-        Python::attach(|py| {
-            let ty = py.get_type::<RAGFSBindingClient>();
-            let cache = PyDict::new(py);
-            cache.set_item("enabled", false).unwrap();
-            cache.set_item("runtime_enabled", false).unwrap();
-            cache.set_item("provider", "redis").unwrap();
-            let config = PyDict::new(py);
-            config.set_item("cache", cache).unwrap();
-            let kwargs = PyDict::new(py);
-            kwargs
-                .set_item("config_path", path.to_str().unwrap())
-                .unwrap();
-            kwargs.set_item("config", config).unwrap();
-
-            let error = ty.call((), Some(&kwargs)).unwrap_err().to_string();
-            assert!(error.contains("storage.agfs.cache has been removed"));
-        });
-
-        fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn canonical_config_rejects_removed_redis_fields() {
-        for field in ["key_prefix", "read_from_replica", "tls_enabled"] {
-            let path = std::env::temp_dir().join(format!(
-                "openviking-removed-redis-field-{field}-{}.json",
-                std::process::id()
-            ));
-            fs::write(
-                &path,
-                format!(
-                    r#"{{
-                        "cache": {{"provider": "redis", "params": {{"{field}": true}}}},
-                        "storage": {{"agfs": {{"cachefs": {{"backend": "cache"}}}}}}
-                    }}"#
-                ),
-            )
-            .unwrap();
-
-            let error = cache_config_from_ov_conf(path.to_str().unwrap()).unwrap_err();
-
-            assert!(error.contains(field));
-            fs::remove_file(path).unwrap();
-        }
-    }
-
-    #[test]
-    fn dynamic_cache_debug_output_redacts_provider_params() {
-        let config = DynamicCacheConfig {
-            library: "/opt/openviking/libprovider.so".to_string(),
-            params: serde_json::json!({"password": "binding-secret"}),
-        };
-
-        let output = format!("{config:?}");
-
-        assert!(output.contains("/opt/openviking/libprovider.so"));
-        assert!(!output.contains("binding-secret"));
-        assert!(output.contains("<redacted>"));
     }
 }

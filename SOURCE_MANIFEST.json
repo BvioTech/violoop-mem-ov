@@ -717,7 +717,7 @@
           "path": "Cargo.lock",
           "sha256": "a9a571f9567ceaee7afab2242dd8b2a7ee00a0283b1521189abe9d9449032792",
           "destination": "engine/Cargo.lock",
-          "integration_sha256": "65579d4ed51030f447a6886ac7336afbe01696c8c49e3d7f47ad0c735b5981af"
+          "integration_sha256": "5917f31cfd03995fc95b6613e588e1ec5813bc624cf11dac9fe374f3eb755090"
         },
         {
           "path": "Cargo.toml",
@@ -4469,30 +4469,31 @@
           "path": "crates/ragfs-python/Cargo.toml",
           "sha256": "0814723df7c21a970aad1352b5aeb36bbb647c98aa4bc35c6aeb70a20249e483",
           "destination": "engine/crates/ragfs-python/Cargo.toml",
-          "integration_sha256": "141028ddb5a609e4615a9580dbd50b815ccb459fcf82efdeb50e5dd4d7ef6d4f"
+          "integration_sha256": "1bc427a066c5c1dc59920e06f12de65eb3b89bc2230abafea5b1e01e24fca5cf"
         },
         {
           "path": "crates/ragfs-python/pyproject.toml",
           "sha256": "32990ddf81d3f793246898cb41bb6d9c967a2423a563dde84cce554901c936af",
-          "destination": "engine/crates/ragfs-python/pyproject.toml"
+          "destination": "engine/crates/ragfs-python/pyproject.toml",
+          "integration_sha256": "578cb1cad3ec8a003e8911a2fec4d745c89f67ec6559ec6592a9b2602e51b215"
         },
         {
           "path": "crates/ragfs-python/src/git.rs",
           "sha256": "7942a6958f1f5ba4dad3b0f11df3a43bf452074130134c7357145a27eb89073a",
           "destination": "engine/crates/ragfs-python/src/git.rs",
-          "integration_sha256": "da25bef4931257406d8bccbe25f8e81c559565a14213f5f3c774eb1311575761"
+          "integration_sha256": "1d0aff5c3ee4a7f5874bd131b51c2bcefe6af28d676a8f3b0d9631f9f27a9dec"
         },
         {
           "path": "crates/ragfs-python/src/lib.rs",
           "sha256": "fa784a163252a14b3ab0effac3ed9601bceea5b768f32786d2175eda2949c920",
           "destination": "engine/crates/ragfs-python/src/lib.rs",
-          "integration_sha256": "a90922e269dbb18448515fc194dac04e391385f2993a76f949c56c1c3b5b20a6"
+          "integration_sha256": "70425b17d81ed666209b25e9020334c6bc020795c15ad6ef1915958aa4c4ed16"
         },
         {
           "path": "crates/ragfs/Cargo.toml",
           "sha256": "573c25fb727425678a24b3d8b245e96bc6c59c7a6d6b924d886173868e51a8f0",
           "destination": "engine/crates/ragfs/Cargo.toml",
-          "integration_sha256": "22c1c5724a499153c68381ac6eff2012d28bbab9d6635bb7fcb886bba5151327"
+          "integration_sha256": "ca349b0e3926419d830eb9f3956cd0644f1da48349de9b791257b3fd89fc03e2"
         },
         {
           "path": "crates/ragfs/ORIGIN.md",
@@ -4502,117 +4503,140 @@
         {
           "path": "crates/ragfs/include/openviking_cache_provider_v1.h",
           "sha256": "298c799dfa4e3af20006dc64bcf79fdb73fbcdb977054495f5604cc6857fb82c",
-          "destination": "engine/crates/ragfs/include/openviking_cache_provider_v1.h"
+          "destination": "engine/crates/ragfs/include/openviking_cache_provider_v1.h",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache/envelope.rs",
           "sha256": "d074b8cb4a456b715b44f1208fcc97b23854ddc484c3c7a5e54015b5999e3f34",
-          "destination": "engine/crates/ragfs/src/cache/envelope.rs"
+          "destination": "engine/crates/ragfs/src/cache/envelope.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache/metrics.rs",
           "sha256": "b2373d2216fd694fbee1880e3411087c9f20795043d262525e5a776cbb5f9e8b",
-          "destination": "engine/crates/ragfs/src/cache/metrics.rs"
+          "destination": "engine/crates/ragfs/src/cache/metrics.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache/mod.rs",
           "sha256": "281035b256fb6e2c5d0b3f90e60d6998cc4a8615d14f5b426bc745bc04a86174",
-          "destination": "engine/crates/ragfs/src/cache/mod.rs"
+          "destination": "engine/crates/ragfs/src/cache/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache/policy.rs",
           "sha256": "b02ef563db7d48d08bdda6fd77228a27b19b7d57ef9a3f5d303202e7ee3ddd2c",
-          "destination": "engine/crates/ragfs/src/cache/policy.rs"
+          "destination": "engine/crates/ragfs/src/cache/policy.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache/wrapper.rs",
           "sha256": "bdcb1e0e0b4b4d808f69ce42aa7ff0683603ea2350f6d9d965dcd132e079439d",
-          "destination": "engine/crates/ragfs/src/cache/wrapper.rs"
+          "destination": "engine/crates/ragfs/src/cache/wrapper.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/api.rs",
           "sha256": "895c96176b873940505553886757185ce6ad6cdd76ca5767cd0c9259ceda6fe7",
-          "destination": "engine/crates/ragfs/src/cache_runtime/api.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/api.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/dynamic/abi.rs",
           "sha256": "84f049951a4b2cb78c1994432de59bd0734017ab9207cc0a410bf5c80cd9a881",
-          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/abi.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/abi.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/dynamic/config.rs",
           "sha256": "aadddee417179bb2e79ccf2d439a4280f9e54aef52b7a7eaff5cb531d3f71395",
-          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/config.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/config.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/dynamic/loader.rs",
           "sha256": "29c723d91b1a7a9fb37e59022e383954aa17cc848ea67b863ad2eba9613a5efa",
-          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/loader.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/loader.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/dynamic/mod.rs",
           "sha256": "3e0f5d2e7a9a676865c35e5c064bdb8419bd782ce39d9c724b677d3eac68cfdb",
-          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/mod.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/dynamic/provider.rs",
           "sha256": "6091cf9248742a664cf55eae870ac1930c637fb5ca10857c0abc1d1083c58e8a",
-          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/provider.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/dynamic/provider.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/error.rs",
           "sha256": "dea61aebe8832340bc6a8c56a8bfe6e1bfcf46b4bb034a4cdc5edc8fbbc36897",
-          "destination": "engine/crates/ragfs/src/cache_runtime/error.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/error.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/executor.rs",
           "sha256": "22caaa9ab0642ef2cc63689d4efe0d8263f6bf11b6f84510f3e712eef1252fac",
-          "destination": "engine/crates/ragfs/src/cache_runtime/executor.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/executor.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/memory.rs",
           "sha256": "39e7604071e9496939050fbdcaa0a0d62babea3d30d7cf1d27cb11b8dd482978",
-          "destination": "engine/crates/ragfs/src/cache_runtime/memory.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/memory.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/mod.rs",
           "sha256": "71099701c0f14c6f54df10c14b174f4f8ef088a826213801c8782c26d5acf88e",
-          "destination": "engine/crates/ragfs/src/cache_runtime/mod.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/provider.rs",
           "sha256": "e332ab80cecf1c2cab742f1901e574bab1e3eb408892ee2e37323c42c40c93eb",
-          "destination": "engine/crates/ragfs/src/cache_runtime/provider.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/provider.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/redis/client.rs",
           "sha256": "b6289b9347d2b7f1228b6a0efe2ab9135103eed3f628be1bc742da4fb3fe1e9a",
-          "destination": "engine/crates/ragfs/src/cache_runtime/redis/client.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/redis/client.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/redis/config.rs",
           "sha256": "6804e4692fab13edfa4ba161ff2ad5e74216d29065aed04e730091cb8f59a786",
-          "destination": "engine/crates/ragfs/src/cache_runtime/redis/config.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/redis/config.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/redis/mod.rs",
           "sha256": "5b219bfdc015deb7cab75557365e96b413bdc9f4d2cce7aa7422e48daa38c642",
-          "destination": "engine/crates/ragfs/src/cache_runtime/redis/mod.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/redis/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/redis/provider.rs",
           "sha256": "f50ddea9d518467ab0df69c33a249d3ce5b4d3367e4791c02ce1078dec6f919e",
-          "destination": "engine/crates/ragfs/src/cache_runtime/redis/provider.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/redis/provider.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/cache_runtime/script.rs",
           "sha256": "a28b51381a1a940a801aad372976a47d26bc955e2042d41c25dac0de4febc76f",
-          "destination": "engine/crates/ragfs/src/cache_runtime/script.rs"
+          "destination": "engine/crates/ragfs/src/cache_runtime/script.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/core/builder.rs",
           "sha256": "a54eaecd107a6d4aa5b2039df0c6f35deb88cb901fd64a0cce638979710f2cdf",
-          "destination": "engine/crates/ragfs/src/core/builder.rs"
+          "destination": "engine/crates/ragfs/src/core/builder.rs",
+          "integration_sha256": "027dd72192861b6a82a01a988a36fe4b511a7b6999bfa4edc282610865f04a5d"
         },
         {
           "path": "crates/ragfs/src/core/context.rs",
@@ -4652,12 +4676,14 @@
         {
           "path": "crates/ragfs/src/core/mod.rs",
           "sha256": "a6e11c3d6c2593f23f232e0676edc404d1f6e95263253b19891f36e88baf63ee",
-          "destination": "engine/crates/ragfs/src/core/mod.rs"
+          "destination": "engine/crates/ragfs/src/core/mod.rs",
+          "integration_sha256": "2ade241ad7588f6dc0b829e1cd3c9e226bda2916eaf2735840ff0185ea421011"
         },
         {
           "path": "crates/ragfs/src/core/mountable.rs",
           "sha256": "6936107c3cd80c925c81f1fd21df1395211a72c97f16b0cf6c10b6167138eee0",
-          "destination": "engine/crates/ragfs/src/core/mountable.rs"
+          "destination": "engine/crates/ragfs/src/core/mountable.rs",
+          "integration_sha256": "0b280e2420c9fbf830ee9baed5895710ca6dd5c5a595909349bbcfa7f3dc7b89"
         },
         {
           "path": "crates/ragfs/src/core/multibackend_wrapper.rs",
@@ -4712,12 +4738,14 @@
         {
           "path": "crates/ragfs/src/git/backends/mod.rs",
           "sha256": "b8ce2e6118771acba13aa584a5adb0344b402837a0eb48bea8574c0a5e900dad",
-          "destination": "engine/crates/ragfs/src/git/backends/mod.rs"
+          "destination": "engine/crates/ragfs/src/git/backends/mod.rs",
+          "integration_sha256": "b725dac6b6f92927b9cc1ead2e2f5a749e33dd2104213cc085758d565edb7c0f"
         },
         {
           "path": "crates/ragfs/src/git/backends/s3.rs",
           "sha256": "99b3b24f026c2ce3e3004ea3fc10fda583d4f7b4ecb5c7bbba9297248b466f2a",
-          "destination": "engine/crates/ragfs/src/git/backends/s3.rs"
+          "destination": "engine/crates/ragfs/src/git/backends/s3.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/git/commit.rs",
@@ -4727,7 +4755,8 @@
         {
           "path": "crates/ragfs/src/git/config.rs",
           "sha256": "7c656b51df86ad7580716ef0f2d76046d1aa3a4edd7bad4bd813488e766534d9",
-          "destination": "engine/crates/ragfs/src/git/config.rs"
+          "destination": "engine/crates/ragfs/src/git/config.rs",
+          "integration_sha256": "f9acc9d9dd580b9d275957ac9a92fd8f71f74b265de6dd89113c029f591c0ab6"
         },
         {
           "path": "crates/ragfs/src/git/enumerate.rs",
@@ -4752,7 +4781,8 @@
         {
           "path": "crates/ragfs/src/git/mod.rs",
           "sha256": "303cd6e394d4fab65c7cf24346c799cd4a225887386bcbce4adf2122b6a5ceb3",
-          "destination": "engine/crates/ragfs/src/git/mod.rs"
+          "destination": "engine/crates/ragfs/src/git/mod.rs",
+          "integration_sha256": "d8bb8845d038ffc352b6dda0fd76457b2e26e53f7547cf4988187a67e70dcfaf"
         },
         {
           "path": "crates/ragfs/src/git/object_store.rs",
@@ -4787,12 +4817,14 @@
         {
           "path": "crates/ragfs/src/lib.rs",
           "sha256": "ca7af450434f765c196903960d769f3a997c74e195055c128c575859b1308730",
-          "destination": "engine/crates/ragfs/src/lib.rs"
+          "destination": "engine/crates/ragfs/src/lib.rs",
+          "integration_sha256": "be529e045f0409a1a6e054cf732286ea3b8a1bd1f3a1d4ddab98c0a733be15d6"
         },
         {
           "path": "crates/ragfs/src/lock/cache_provder.rs",
           "sha256": "d97211462bbe1071736d5b6288dcdbaec5d65732974cbce4cef3d6c7972743bf",
-          "destination": "engine/crates/ragfs/src/lock/cache_provder.rs"
+          "destination": "engine/crates/ragfs/src/lock/cache_provder.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/lock/codec.rs",
@@ -4802,7 +4834,8 @@
         {
           "path": "crates/ragfs/src/lock/manager.rs",
           "sha256": "70dcce208f7dc8ed2fa7bb2a95c2df77a4a57ad74580d0ccecefb4823ac94596",
-          "destination": "engine/crates/ragfs/src/lock/manager.rs"
+          "destination": "engine/crates/ragfs/src/lock/manager.rs",
+          "integration_sha256": "525dad822e5b997bb018c84f4bc1bb176d97f3b1c8035f8fed091132953eb9f6"
         },
         {
           "path": "crates/ragfs/src/lock/metrics.rs",
@@ -4812,7 +4845,8 @@
         {
           "path": "crates/ragfs/src/lock/mod.rs",
           "sha256": "65e4c8ad17fd7ec611df1cc3aebaac6bd445110f78b6fa54099ad9c14757674c",
-          "destination": "engine/crates/ragfs/src/lock/mod.rs"
+          "destination": "engine/crates/ragfs/src/lock/mod.rs",
+          "integration_sha256": "cd3788867275504acb7d87da649031c6340f83a8f61a58c8aa127b6c27f63479"
         },
         {
           "path": "crates/ragfs/src/lock/provider.rs",
@@ -4838,7 +4872,8 @@
         {
           "path": "crates/ragfs/src/metrics/mod.rs",
           "sha256": "3e319785bde36379b1cfc95ec6e2dc8cd0db39a86aa00ef3bb99d63df0d6f12d",
-          "destination": "engine/crates/ragfs/src/metrics/mod.rs"
+          "destination": "engine/crates/ragfs/src/metrics/mod.rs",
+          "integration_sha256": "dbbae1264e701295e090581c82f6578618b114ecc7671149f9ff7f8935d53011"
         },
         {
           "path": "crates/ragfs/src/multibackend/admin.rs",
@@ -4853,7 +4888,8 @@
         {
           "path": "crates/ragfs/src/multibackend/factory.rs",
           "sha256": "6942cd7f688a14a349e4e617e9f5f098a4641ee582c7c1382a24cafcffd59ae7",
-          "destination": "engine/crates/ragfs/src/multibackend/factory.rs"
+          "destination": "engine/crates/ragfs/src/multibackend/factory.rs",
+          "integration_sha256": "dc7532bfe2ffd5792e010ab5901bd8055c334c7c08207e0e162468a0eb34b431"
         },
         {
           "path": "crates/ragfs/src/multibackend/meta.rs",
@@ -4889,7 +4925,8 @@
         {
           "path": "crates/ragfs/src/plugins/mod.rs",
           "sha256": "8cff0f0805ce4b74200ee1083c8af57e21b9938692ba7eb8b0d7633f21db8342",
-          "destination": "engine/crates/ragfs/src/plugins/mod.rs"
+          "destination": "engine/crates/ragfs/src/plugins/mod.rs",
+          "integration_sha256": "5eb31cb00afc0f33faff7794c243693b25659669adc5527c5d6aaaac144baf74"
         },
         {
           "path": "crates/ragfs/src/plugins/queuefs/backend.rs",
@@ -4899,37 +4936,44 @@
         {
           "path": "crates/ragfs/src/plugins/queuefs/cache_backend.rs",
           "sha256": "41aee0c3226f9c8c5745fc83b9bb4bbea91b1825b88620964bbd872fa4404dfa",
-          "destination": "engine/crates/ragfs/src/plugins/queuefs/cache_backend.rs"
+          "destination": "engine/crates/ragfs/src/plugins/queuefs/cache_backend.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/plugins/queuefs/cache_protocol.rs",
           "sha256": "bbd7e94dd9d7412a5104dd5b5b65263fb9bbaa346c416f46c6b62c2cce17fbde",
-          "destination": "engine/crates/ragfs/src/plugins/queuefs/cache_protocol.rs"
+          "destination": "engine/crates/ragfs/src/plugins/queuefs/cache_protocol.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/plugins/queuefs/mod.rs",
           "sha256": "08f84ab0372cdfa3dbcd1704db550c986e44b9b66843796a0a7e565c5e333323",
-          "destination": "engine/crates/ragfs/src/plugins/queuefs/mod.rs"
+          "destination": "engine/crates/ragfs/src/plugins/queuefs/mod.rs",
+          "integration_sha256": "0b36c9465b893daa4116f9cf8659df5248f3980efe090860adf89785ddea8abb"
         },
         {
           "path": "crates/ragfs/src/plugins/s3fs/cache.rs",
           "sha256": "18ed276fd918cac278d76468597807aba710d08d943edfd69c20176ef9a02101",
-          "destination": "engine/crates/ragfs/src/plugins/s3fs/cache.rs"
+          "destination": "engine/crates/ragfs/src/plugins/s3fs/cache.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/plugins/s3fs/client.rs",
           "sha256": "e0a994640bf0016ac2b68b126d4522c2b8d54b24436d2eccdea39f48f5ba8aa0",
-          "destination": "engine/crates/ragfs/src/plugins/s3fs/client.rs"
+          "destination": "engine/crates/ragfs/src/plugins/s3fs/client.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/plugins/s3fs/mod.rs",
           "sha256": "e8c57d294b642e0e8784a2cc17887069fc7923ffea4b916421a2d62f82b3bc8d",
-          "destination": "engine/crates/ragfs/src/plugins/s3fs/mod.rs"
+          "destination": "engine/crates/ragfs/src/plugins/s3fs/mod.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/plugins/s3fs/tree.rs",
           "sha256": "f866a3fbe2c5064828e47d73f68ff573d0ba95943e12a1f1de77c7653160b597",
-          "destination": "engine/crates/ragfs/src/plugins/s3fs/tree.rs"
+          "destination": "engine/crates/ragfs/src/plugins/s3fs/tree.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/src/plugins/serverinfofs/mod.rs",
@@ -4979,32 +5023,38 @@
         {
           "path": "crates/ragfs/tests/cache_runtime.rs",
           "sha256": "12c106ce52846617c719ce4ded12dfc6c1c967750a2b86b8a65e1d91efec8959",
-          "destination": "engine/crates/ragfs/tests/cache_runtime.rs"
+          "destination": "engine/crates/ragfs/tests/cache_runtime.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/tests/cache_wrapper.rs",
           "sha256": "5bf2fa5f25560cc00b95052b35d644e63decf1a61c96a759b352922815e2ef07",
-          "destination": "engine/crates/ragfs/tests/cache_wrapper.rs"
+          "destination": "engine/crates/ragfs/tests/cache_wrapper.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/tests/dynamic_provider.rs",
           "sha256": "4dd2c5e9a9942951c6484604fd27753a5fd9eebe4c6b88a2be79ce2c0e4bb0c6",
-          "destination": "engine/crates/ragfs/tests/dynamic_provider.rs"
+          "destination": "engine/crates/ragfs/tests/dynamic_provider.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/tests/fixtures/dynamic_provider_fixture.c",
           "sha256": "3c38d69209438b0de7c14d011243733d5aa04fca65e55dabc68fb7bd286f88be",
-          "destination": "engine/crates/ragfs/tests/fixtures/dynamic_provider_fixture.c"
+          "destination": "engine/crates/ragfs/tests/fixtures/dynamic_provider_fixture.c",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/tests/git_s3_integration.rs",
           "sha256": "dfa9e0a9cf4f5ebe492fbcf472fc2d217864441798eeea086659b464f62685cc",
-          "destination": "engine/crates/ragfs/tests/git_s3_integration.rs"
+          "destination": "engine/crates/ragfs/tests/git_s3_integration.rs",
+          "disposition": "omitted"
         },
         {
           "path": "crates/ragfs/tests/redis_runtime.rs",
           "sha256": "c64b069887313a8472dede562c774cc2562f1040d2effd54504e9b689c6de0e7",
-          "destination": "engine/crates/ragfs/tests/redis_runtime.rs"
+          "destination": "engine/crates/ragfs/tests/redis_runtime.rs",
+          "disposition": "omitted"
         },
         {
           "path": "deploy/docker/cuvs-dev/Dockerfile",
@@ -19872,7 +19922,8 @@
         {
           "path": "openviking/utils/agfs_utils.py",
           "sha256": "6b7734e0ce3ce115815bd1dfe608a8025f1ea4ed90d3676aa9f33876c98e2028",
-          "destination": "engine/openviking/utils/agfs_utils.py"
+          "destination": "engine/openviking/utils/agfs_utils.py",
+          "integration_sha256": "be471913d310c7311092acbc3b272c4830baa5f34c00f722b6e31358a4649376"
         },
         {
           "path": "openviking/utils/async_client_cache.py",
@@ -21140,7 +21191,8 @@
         {
           "path": "tests/agfs/test_fs_binding_s3.py",
           "sha256": "24f2d29d3cf74a69aa4ab77cc0c37f5cdd1498747241c971251679ff3c040d25",
-          "destination": "engine/tests/agfs/test_fs_binding_s3.py"
+          "destination": "engine/tests/agfs/test_fs_binding_s3.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/agfs/test_git_binding.py",
@@ -21150,7 +21202,8 @@
         {
           "path": "tests/agfs/test_git_binding_s3.py",
           "sha256": "17dc1730bd6227dbd0febb372de47a174a1de7262c3fc12487a43bee56e73910",
-          "destination": "engine/tests/agfs/test_git_binding_s3.py"
+          "destination": "engine/tests/agfs/test_git_binding_s3.py",
+          "disposition": "omitted"
         },
         {
           "path": "tests/agfs/test_viking_fs_git.py",
@@ -22651,7 +22704,7 @@
           "path": "tests/misc/test_abi3_packaging_config.py",
           "sha256": "c407122746d7686ad6b0bbc0e90da03ae3b7966ce4e7c70298666e01f1b90098",
           "destination": "engine/tests/misc/test_abi3_packaging_config.py",
-          "integration_sha256": "24c35a9e1cf20d2d189d4a7053bc20be9b48470c369123685c5e5c2b4aa57ed4"
+          "integration_sha256": "383c1d4c6a117d8512d9fa0ff830d638e46e15bad516f2f4091d81c226620e72"
         },
         {
           "path": "tests/misc/test_bot_dependency_compatibility.py",
@@ -22671,7 +22724,7 @@
           "path": "tests/misc/test_config_validation.py",
           "sha256": "40ddc2422b1aa4a22bd39b39ce831a0655f9d991b270612e91256ea9c6a962e3",
           "destination": "engine/tests/misc/test_config_validation.py",
-          "integration_sha256": "6044d2b6193f8e79dc6af34f0f252fd6cd541d0963fdec64865419e53f118a11"
+          "integration_sha256": "01ed5d58f2908d7c5398cf249cb5f03376e78a85db58a9c340afb0c2d1df1e84"
         },
         {
           "path": "tests/misc/test_debug_service.py",
@@ -22734,7 +22787,8 @@
         {
           "path": "tests/misc/test_ragfs_python_manifest_isolation.py",
           "sha256": "f53859ce2514d5ae88a10d972e8a9f7be48d943ef3d5120c763e4c06791b1582",
-          "destination": "engine/tests/misc/test_ragfs_python_manifest_isolation.py"
+          "destination": "engine/tests/misc/test_ragfs_python_manifest_isolation.py",
+          "integration_sha256": "1d4091775d94c7997a95c49a7013154cfd3eb47cf41d55c74d00fb9d6e299985"
         },
         {
           "path": "tests/misc/test_readme_long_description.py",
@@ -24783,7 +24837,7 @@
           "path": "tests/unit/service/test_core_encryption_startup.py",
           "sha256": "335964b198588b1228fc577e45330d46fa7c06fcae993d67c98bf9575a6a6a70",
           "destination": "engine/tests/unit/service/test_core_encryption_startup.py",
-          "integration_sha256": "9f6a85d7edf71ab95b7e03df30a2e8845992950a2436b2b558b01f4c8470a1ea"
+          "integration_sha256": "eca90c12dadf0b9c94bf6f92c80379030fb52680ecfea8acbc2cd443a03b9832"
         },
         {
           "path": "tests/unit/service/test_session_auto_commit.py",
@@ -32959,6 +33013,48 @@
       "engine/tests/misc/test_rust_cli.py",
       "engine/tests/server/test_context_gateway_proxy.py",
       "service/frontmatter.js"
+    ]
+  },
+  "ragfs_pr2_removal": {
+    "deleted_files": [
+      "engine/crates/ragfs/include/openviking_cache_provider_v1.h",
+      "engine/crates/ragfs/src/cache/envelope.rs",
+      "engine/crates/ragfs/src/cache/metrics.rs",
+      "engine/crates/ragfs/src/cache/mod.rs",
+      "engine/crates/ragfs/src/cache/policy.rs",
+      "engine/crates/ragfs/src/cache/wrapper.rs",
+      "engine/crates/ragfs/src/cache_runtime/api.rs",
+      "engine/crates/ragfs/src/cache_runtime/dynamic/abi.rs",
+      "engine/crates/ragfs/src/cache_runtime/dynamic/config.rs",
+      "engine/crates/ragfs/src/cache_runtime/dynamic/loader.rs",
+      "engine/crates/ragfs/src/cache_runtime/dynamic/mod.rs",
+      "engine/crates/ragfs/src/cache_runtime/dynamic/provider.rs",
+      "engine/crates/ragfs/src/cache_runtime/error.rs",
+      "engine/crates/ragfs/src/cache_runtime/executor.rs",
+      "engine/crates/ragfs/src/cache_runtime/memory.rs",
+      "engine/crates/ragfs/src/cache_runtime/mod.rs",
+      "engine/crates/ragfs/src/cache_runtime/provider.rs",
+      "engine/crates/ragfs/src/cache_runtime/redis/client.rs",
+      "engine/crates/ragfs/src/cache_runtime/redis/config.rs",
+      "engine/crates/ragfs/src/cache_runtime/redis/mod.rs",
+      "engine/crates/ragfs/src/cache_runtime/redis/provider.rs",
+      "engine/crates/ragfs/src/cache_runtime/script.rs",
+      "engine/crates/ragfs/src/git/backends/s3.rs",
+      "engine/crates/ragfs/src/lock/cache_provder.rs",
+      "engine/crates/ragfs/src/plugins/queuefs/cache_backend.rs",
+      "engine/crates/ragfs/src/plugins/queuefs/cache_protocol.rs",
+      "engine/crates/ragfs/src/plugins/s3fs/cache.rs",
+      "engine/crates/ragfs/src/plugins/s3fs/client.rs",
+      "engine/crates/ragfs/src/plugins/s3fs/mod.rs",
+      "engine/crates/ragfs/src/plugins/s3fs/tree.rs",
+      "engine/crates/ragfs/tests/cache_runtime.rs",
+      "engine/crates/ragfs/tests/cache_wrapper.rs",
+      "engine/crates/ragfs/tests/dynamic_provider.rs",
+      "engine/crates/ragfs/tests/fixtures/dynamic_provider_fixture.c",
+      "engine/crates/ragfs/tests/git_s3_integration.rs",
+      "engine/crates/ragfs/tests/redis_runtime.rs",
+      "engine/tests/agfs/test_fs_binding_s3.py",
+      "engine/tests/agfs/test_git_binding_s3.py"
     ]
   }
 }
