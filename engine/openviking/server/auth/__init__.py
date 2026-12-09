@@ -4,7 +4,7 @@
 
 from typing import Optional
 
-from fastapi import Depends, Header, HTTPException, Query, Request
+from fastapi import Depends, Header, Request
 
 from openviking.core.peer_id import normalize_peer_id
 from openviking.server.identity import (
@@ -13,7 +13,6 @@ from openviking.server.identity import (
     ResolvedIdentity,
     Role,
 )
-from openviking.server.upload_token_store import UploadTokenError, upload_token_store
 from openviking.telemetry.span_models import update_root_span_identity
 from openviking_cli.exceptions import (
     FailedPreconditionError,
@@ -58,13 +57,6 @@ def _normalize_header_value(value: Optional[str]) -> Optional[str]:
     return None
 
 
-def _normalize_request_value(value: object) -> Optional[str]:
-    if isinstance(value, str):
-        normalized = value.strip()
-        return normalized or None
-    return None
-
-
 def normalize_actor_peer_header(value: Optional[str]) -> Optional[str]:
     normalized = _normalize_header_value(value)
     if normalized and ("/" in normalized or "\\" in normalized):
@@ -73,21 +65,6 @@ def normalize_actor_peer_header(value: Optional[str]) -> Optional[str]:
         return normalize_peer_id(normalized)
     except ValueError as exc:
         raise InvalidArgumentError(str(exc)) from exc
-
-
-def _explicit_identity_from_request(request: Request) -> tuple[Optional[str], Optional[str]]:
-    path_params = getattr(request, "path_params", {}) or {}
-    query_params = request.query_params
-
-    account_id = _normalize_request_value(path_params.get("account_id"))
-    if account_id is None:
-        account_id = _normalize_request_value(query_params.get("account_id"))
-
-    user_id = _normalize_request_value(path_params.get("user_id"))
-    if user_id is None:
-        user_id = _normalize_request_value(query_params.get("user_id"))
-
-    return account_id, user_id
 
 
 def _get_plugin(request: Request):
@@ -201,78 +178,6 @@ async def get_session_request_context(
     )
 
 
-async def get_upload_request_context(
-    request: Request,
-    token: Optional[str] = Query(None),
-    x_api_key: Optional[str] = Header(None),
-    authorization: Optional[str] = Header(None),
-    x_openviking_account: Optional[str] = Header(None, alias="X-OpenViking-Account"),
-    x_openviking_user: Optional[str] = Header(None, alias="X-OpenViking-User"),
-    x_openviking_actor_peer: Optional[str] = Header(None, alias="X-OpenViking-Actor-Peer"),
-) -> RequestContext:
-    """Two-layer auth for the ``temp_upload`` route: API key first, else a signed token.
-
-    When an API key (``X-API-Key`` / ``Authorization: Bearer``) is present, resolve identity
-    normally — an authenticated caller is never downgraded to the token path. Otherwise, if a
-    ``?token=`` is present, consume it (single-use) and rebuild the bound identity/business
-    params. In API-key mode the issuing role is retained only while the account user
-    exists and has not been downgraded. Other auth modes retain their USER token context.
-    Spoofed identity headers are ignored. The consumed token is stashed on
-    ``request.state.signed_upload`` so the handler can finish ingestion.
-    """
-    api_key = _extract_api_key(x_api_key, authorization)
-    if token and not api_key:
-        try:
-            consumed = upload_token_store.consume(token)
-        except UploadTokenError as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
-        request.state.signed_upload = consumed
-        if _auth_mode(request) == AuthMode.API_KEY:
-            manager = get_api_key_manager_or_raise(request)
-            if not manager.has_user(consumed.account_id, consumed.user_id):
-                raise UnauthenticatedError("Upload token's user no longer exists")
-            current_role = Role(manager.get_user_role(consumed.account_id, consumed.user_id))
-            if Role(consumed.role).rank > current_role.rank:
-                raise UnauthenticatedError(
-                    "Upload token's role exceeds the user's current role; request a new upload"
-                )
-            return _build_request_context(
-                request,
-                ResolvedIdentity(
-                    role=consumed.role,
-                    account_id=consumed.account_id,
-                    user_id=consumed.user_id,
-                    from_oauth=consumed.from_oauth,
-                ),
-                actor_peer_id=consumed.actor_peer_id or None,
-            )
-        try:
-            ctx = RequestContext(
-                user=UserIdentifier(consumed.account_id, consumed.user_id),
-                role=Role.USER,
-                group_ids=resolve_group_ids(request, consumed.account_id, consumed.user_id),
-                # Actor peer comes from the token (bound at mint time from the trusted MCP
-                # context), never from this upload request's headers, so server-side
-                # auto-ingest keeps the caller's peer scope for reason-memory routing.
-                actor_peer_id=consumed.actor_peer_id or None,
-            )
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=400, detail=f"invalid identity in token: {exc}"
-            ) from exc
-        update_root_span_identity(
-            request_state=request.state,
-            account_id=consumed.account_id,
-            user_id=consumed.user_id,
-        )
-        return ctx
-
-    identity = await resolve_identity(
-        request, x_api_key, authorization, x_openviking_account, x_openviking_user
-    )
-    return await get_request_context(request, identity, x_openviking_actor_peer)
-
-
 def require_role(*allowed_roles: Role):
     """Dependency factory that checks role permission.
 
@@ -296,12 +201,6 @@ def require_role(*allowed_roles: Role):
 require_root = require_role(Role.ROOT)
 require_admin = require_role(Role.ADMIN)
 require_user = require_role(Role.USER)
-
-
-_DEV_MODE_ADMIN_API_MESSAGE = (
-    "Admin API requires api_key mode with root_api_key configured. Development mode does not "
-    'support account or user management. You should set server.auth_mode = "api_key" in ov.conf'
-)
 
 
 def require_auth_role(*allowed_roles: Role):
@@ -337,9 +236,8 @@ def require_auth_role(*allowed_roles: Role):
                     "Admin API authentication failed: unable to resolve request context."
                 )
 
-            manager = getattr(request.app.state, "api_key_manager", None)
-            if manager is None:
-                raise PermissionDeniedError(_DEV_MODE_ADMIN_API_MESSAGE)
+            if _auth_mode(request) != "trusted" or not _configured_root_api_key(request):
+                raise PermissionDeniedError("This operation requires trusted mode with a root API key")
 
             if ctx.role not in allowed_roles:
                 raise PermissionDeniedError(
@@ -372,31 +270,3 @@ def require_auth_user(func):
 def require_auth_root_or_admin(func):
     """Decorator to require ROOT or ADMIN role for Admin API."""
     return require_auth_role(Role.ROOT, Role.ADMIN)(func)
-
-
-def get_api_key_manager_or_raise(request: Request):
-    """Get APIKeyManager from app state or raise appropriate error.
-
-    Raises:
-        PermissionDeniedError: When no APIKeyManager is available.
-    """
-    manager = getattr(request.app.state, "api_key_manager", None)
-    if manager is None:
-        raise PermissionDeniedError(_DEV_MODE_ADMIN_API_MESSAGE)
-    return manager
-
-
-def should_expose_user_key(request: Request) -> bool:
-    """Trusted gateways own credentials; never expose server keys in that mode."""
-    from openviking.server.config import ServerConfig
-
-    config = getattr(request.app.state, "config", None)
-    if not isinstance(config, ServerConfig):
-        return True
-    return config.get_effective_auth_mode() != "trusted"
-
-
-def registry_watcher_running(request: Request) -> bool:
-    plugin = getattr(request.app.state, "auth_plugin", None)
-    watch_task = getattr(plugin, "_watch_task", None)
-    return watch_task is not None and not watch_task.done()

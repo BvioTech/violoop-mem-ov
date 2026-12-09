@@ -4,6 +4,9 @@
 
 from typing import Optional
 
+from openviking.storage.queuefs import get_queue_manager
+from openviking_cli.exceptions import DeadlineExceededError
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -216,8 +219,20 @@ async def wait_processed(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Wait for all processing to complete."""
-    service = get_service()
-    result = await service.resources.wait_processed(timeout=request.timeout)
+    qm = get_queue_manager()
+    try:
+        status = await qm.wait_complete(timeout=request.timeout)
+    except TimeoutError as exc:
+        raise DeadlineExceededError("queue processing", request.timeout) from exc
+    result = {
+        name: {
+            "processed": s.processed,
+            "requeue_count": getattr(s, "requeue_count", 0),
+            "error_count": s.error_count,
+            "errors": [{"message": e.message} for e in s.errors],
+        }
+        for name, s in status.items()
+    }
     return Response(status="ok", result=result)
 
 

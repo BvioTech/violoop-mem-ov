@@ -255,13 +255,6 @@ class SemanticProcessor(DequeueHandlerBase):
             if file_name_lower.endswith(ext):
                 return FILE_TYPE_DOCUMENTATION
 
-        from openviking.parse.parsers.code.ast.providers import supports_code_skeleton
-
-        if supports_code_skeleton(file_name):
-            return FILE_TYPE_CODE
-
-        # Keep legacy extension-based routing for code-like text formats not
-        # covered by tags queries or tree-sitter-language-pack.
         for ext in CODE_EXTENSIONS:
             if file_name_lower.endswith(ext):
                 return FILE_TYPE_CODE
@@ -1281,15 +1274,6 @@ class SemanticProcessor(DequeueHandlerBase):
         file_type = self._detect_file_type(file_name)
 
         if file_type == FILE_TYPE_CODE:
-            from openviking.parse.parsers.code.ast import extract_skeleton_result
-
-            extraction = extract_skeleton_result(file_name, content)
-            if extraction.text:
-                skeleton_text = extraction.text
-                max_skeleton_chars = config.semantic.max_skeleton_chars
-                if len(skeleton_text) > max_skeleton_chars:
-                    skeleton_text = skeleton_text[:max_skeleton_chars]
-                return result(skeleton_text)
             prompt_id = "semantic.code_summary"
         elif file_type == FILE_TYPE_DOCUMENTATION:
             prompt_id = "semantic.document_summary"

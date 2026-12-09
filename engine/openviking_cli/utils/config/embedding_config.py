@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-from typing import Any, ClassVar, List, Literal, Optional, Tuple, cast
+from typing import Any, ClassVar, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -67,17 +67,9 @@ class EmbeddingModelConfig(BaseModel):
         ),
     )
     provider: Optional[str] = Field(
-        default="volcengine",
-        description=(
-            "Provider type: 'openai', 'volcengine', 'vikingdb', 'jina', 'voyage', 'dashscope', 'minimax', 'cohere', 'litellm', 'local'. "
-            "For OpenRouter or other OpenAI-compatible providers, use 'litellm' with "
-            "api_base and api_key, or 'openai' with api_base and extra_headers."
-        ),
+        default="openai", description="OpenAI-compatible embedding provider ('openai' or 'azure')"
     )
-    backend: Optional[str] = Field(
-        default="volcengine",
-        description="Backend type (Deprecated, use 'provider' instead): 'openai', 'volcengine', 'vikingdb', 'voyage', 'local'",
-    )
+    backend: Optional[str] = Field(default=None, description="Deprecated alias for provider")
     version: Optional[str] = Field(default=None, description="Model version")
     ak: Optional[str] = Field(default=None, description="Access Key ID for VikingDB API")
     sk: Optional[str] = Field(default=None, description="Access Key Secretfor VikingDB API")
@@ -164,19 +156,7 @@ class EmbeddingModelConfig(BaseModel):
                     data[key] = value.lower()
         return data
 
-    _VALID_PROVIDERS: ClassVar[Tuple[str, ...]] = (
-        "openai",
-        "azure",
-        "volcengine",
-        "vikingdb",
-        "jina",
-        "voyage",
-        "dashscope",
-        "minimax",
-        "cohere",
-        "litellm",
-        "local",
-    )
+    _VALID_PROVIDERS: ClassVar[Tuple[str, ...]] = ("openai", "azure")
 
     @classmethod
     def _validate_provider_auth(
@@ -186,9 +166,6 @@ class EmbeddingModelConfig(BaseModel):
         provider: Optional[str],
         api_key: Optional[str],
         api_base: Optional[str],
-        ak: Optional[str],
-        sk: Optional[str],
-        region: Optional[str],
     ) -> None:
         """Validate provider name and provider-specific auth requirements.
 
@@ -199,7 +176,7 @@ class EmbeddingModelConfig(BaseModel):
             label: Prefix used in error messages, e.g. "Embedding" or
                 "credentials[ark-primary]".
             provider: Provider name (already lowercased / normalized).
-            api_key, api_base, ak, sk, region: Resolved auth fields, with
+            api_key, api_base: Resolved auth fields, with
                 credential values taking precedence over parent fallbacks
                 in multi-credential mode.
         """
@@ -222,32 +199,6 @@ class EmbeddingModelConfig(BaseModel):
                 raise ValueError(
                     f"{label}: Azure provider requires 'api_base' (Azure endpoint) to be set"
                 )
-        elif provider in {
-            "volcengine",
-            "jina",
-                "voyage",
-            "minimax",
-            "cohere",
-            "dashscope",
-        }:
-            if not api_key:
-                provider_label = {
-                    "volcengine": "Volcengine",
-                    "jina": "Jina",
-                    "voyage": "Voyage",
-                    "minimax": "MiniMax",
-                    "cohere": "Cohere",
-                    "dashscope": "DashScope",
-                }[provider]
-                raise ValueError(f"{label}: {provider_label} provider requires 'api_key' to be set")
-        elif provider == "vikingdb":
-            missing = [n for n, v in (("ak", ak), ("sk", sk), ("region", region)) if not v]
-            if missing:
-                raise ValueError(
-                    f"{label}: VikingDB provider requires the following fields: "
-                    f"{', '.join(missing)}"
-                )
-        # litellm / local: no auth requirement enforced here
 
     @model_validator(mode="after")
     def validate_config(self):
@@ -255,6 +206,8 @@ class EmbeddingModelConfig(BaseModel):
         if self.backend and not self.provider:
             self.provider = self.backend
 
+        if self.provider and self.provider not in self._VALID_PROVIDERS:
+            raise ValueError(f"Embedding provider {self.provider!r} is not supported")
         if not self.model and not any(c.model for c in self.credentials):
             raise ValueError("Embedding model name is required")
 
@@ -271,89 +224,25 @@ class EmbeddingModelConfig(BaseModel):
             provider=self.provider,
             api_key=self.api_key,
             api_base=self.api_base,
-            ak=self.ak,
-            sk=self.sk,
-            region=self.region,
-        )
-
-        self._validate_provider_specific_options(
-            label="Embedding",
-            provider=self.provider,
-            model=self.model,
         )
 
         return self
-
-    def _validate_provider_specific_options(
-        self, *, label: str, provider: Optional[str], model: Optional[str]
-    ) -> None:
-        """Validate provider-specific options that go beyond auth.
-
-        These rules depend on the provider/model pair and on parent-level
-        fields (``query_param``, ``document_param``, ``input``, ``dimension``,
-        ``enable_fusion``, etc.) that are shared across all credentials. They
-        must run for both the single-credential path (using ``self.provider``)
-        and the multi-credential path (using each credential's resolved
-        provider/model), otherwise invalid configurations slip past startup
-        validation and surface only at runtime — after collection schema and
-        embedding metadata may already have been written.
-        """
-        if not provider:
-            return
-
-        if provider == "dashscope":
-            if self.input == "text" and (
-                self.enable_fusion is not None
-                or self.res_level is not None
-                or self.max_video_frames is not None
-            ):
-                raise ValueError(
-                    f"{label}: parameters enable_fusion, res_level, and max_video_frames "
-                    "only apply to multimodal input mode"
-                )
-
-        elif provider == "litellm":
-            # litellm handles auth via env vars or explicit api_key; no strict requirement
-            if not self.dimension:
-                raise ValueError(
-                    f"{label}: LiteLLM provider requires 'dimension' to be set explicitly. "
-                    "Check your embedding model's documentation for the correct dimension."
-                )
-
-        elif provider == "local":
-            from openviking.models.embedder.local_embedders import get_local_model_spec
-
-            get_local_model_spec(model)
 
     def _validate_credentials(self) -> None:
         """Validate each credential when credentials list is non-empty.
 
         Each credential must resolve a provider (from itself or the parent) and
-        meet that provider's required fields. The parent-level provider/api_key
-        are used as fallbacks where appropriate. Provider-specific options that
-        depend on parent-level fields (e.g. LiteLLM dimension, provider task
-        types, DashScope multimodal-only params) are also re-checked per
-        resolved credential so the credentials path enforces the same invariants
-        as the single-credential path.
+        meet that provider's required fields, with parent values as fallbacks.
         """
         for idx, cred in enumerate(self.credentials):
             cred_id = cred.id or f"credential-{idx}"
             label = f"credentials[{cred_id}]"
             resolved_provider = (cred.provider or self.provider or "").lower() or None
-            resolved_model = cred.model or self.model
             self._validate_provider_auth(
                 label=label,
                 provider=resolved_provider,
                 api_key=cred.api_key or self.api_key,
                 api_base=cred.api_base or self.api_base,
-                ak=cred.ak or self.ak,
-                sk=cred.sk or self.sk,
-                region=cred.region or self.region,
-            )
-            self._validate_provider_specific_options(
-                label=label,
-                provider=resolved_provider,
-                model=resolved_model,
             )
 
     def _validate_credential_dimensions(self) -> None:
@@ -415,63 +304,10 @@ class EmbeddingModelConfig(BaseModel):
             }
             return mapping.get((model or "").lower())
 
-        if provider == "voyage":
-            from openviking.models.embedder.voyage_embedders import (
-                get_voyage_model_default_dimension,
-            )
-
-            return get_voyage_model_default_dimension(model)
-
-        if provider == "cohere":
-            from openviking.models.embedder.cohere_embedders import (
-                get_cohere_model_default_dimension,
-            )
-
-            return get_cohere_model_default_dimension(model)
-
-        if provider == "jina":
-            from openviking.models.embedder.jina_embedders import (
-                get_jina_model_default_dimension,
-            )
-
-            return get_jina_model_default_dimension(model)
-
-
-        if provider == "local":
-            from openviking.models.embedder.local_embedders import (
-                get_local_model_default_dimension,
-            )
-
-            return get_local_model_default_dimension(model)
-
-        if provider == "dashscope":
-            try:
-                from openviking.models.embedder.dashscope_embedders import (
-                    get_dashscope_model_default_dimension,
-                )
-
-                return get_dashscope_model_default_dimension(model)
-            except ImportError:
-                return 1024
-
-        # Providers without a known dimension lookup (volcengine,
-        # vikingdb and unlisted models, etc.) cannot be cross-checked
-        # here without an explicit dimension. Return None so validation skips
-        # them; same-provider credentials are typically dimension-compatible
-        # by construction, and any real mismatch will surface at write time.
         return None
 
     def _effective_provider(self) -> Optional[str]:
-        """Resolve the provider that actually drives this config.
-
-        When credentials are configured, the first credential's provider takes
-        precedence over the parent's (which may still hold its default value of
-        ``volcengine``). Without this fallback, credential-only configurations
-        targeting a non-default provider would silently use the parent's
-        default for dimension/metadata resolution and produce a vector-space
-        mismatch (e.g. parent volcengine -> 2048 dim while the actual OpenAI
-        embedder returns 1536).
-        """
+        """Use the first credential when resolving vector metadata."""
         if self.credentials and self.credentials[0].provider:
             return self.credentials[0].provider
         return self.provider
@@ -492,58 +328,8 @@ class EmbeddingModelConfig(BaseModel):
         if self.dimension is not None:
             return self.dimension
 
-        provider = (self._effective_provider() or "").lower()
-        effective_model = self._effective_model()
-        if provider in {"openai", "azure"}:
-            openai_model_dimensions = {
-                "text-embedding-ada-002": 1536,
-                "text-embedding-3-small": 1536,
-                "text-embedding-3-large": 3072,
-            }
-            model_lower = (effective_model or "").lower()
-            if model_lower in openai_model_dimensions:
-                return openai_model_dimensions[model_lower]
-
-        if provider == "voyage":
-            from openviking.models.embedder.voyage_embedders import (
-                get_voyage_model_default_dimension,
-            )
-
-            return get_voyage_model_default_dimension(effective_model)
-
-        if provider == "cohere":
-            from openviking.models.embedder.cohere_embedders import (
-                get_cohere_model_default_dimension,
-            )
-
-            return get_cohere_model_default_dimension(effective_model)
-
-        if provider == "jina":
-            from openviking.models.embedder.jina_embedders import (
-                get_jina_model_default_dimension,
-            )
-
-            return get_jina_model_default_dimension(effective_model)
-
-
-
-        if provider == "local":
-            from openviking.models.embedder.local_embedders import get_local_model_default_dimension
-
-            return get_local_model_default_dimension(effective_model)
-
-        if provider == "dashscope":
-            try:
-                from openviking.models.embedder.dashscope_embedders import (
-                    get_dashscope_model_default_dimension,
-                )
-
-                return get_dashscope_model_default_dimension(effective_model)
-            except ImportError:
-                # Fallback dimension if dashscope_embedders module doesn't exist yet
-                return 1024
-
-        return 2048
+        dimension = self._resolve_dimension_for(self._effective_provider(), self._effective_model())
+        return dimension if dimension is not None else 2048
 
 
 class EmbeddingCircuitBreakerConfig(BaseModel):
@@ -621,29 +407,12 @@ class EmbeddingConfig(BaseModel):
         ),
     )
 
-    @model_validator(mode="before")
-    @classmethod
-    def apply_default_local_dense(cls, data: Any) -> Any:
-        if data is None:
-            data = {}
-        if not isinstance(data, dict):
-            return data
-
-        if not data.get("dense") and not data.get("sparse") and not data.get("hybrid"):
-            data = dict(data)
-            data["dense"] = {
-                "provider": "local",
-                "model": "bge-small-zh-v1.5-f16",
-            }
-        return data
 
     @model_validator(mode="after")
     def validate_config(self):
         """Validate configuration completeness and consistency"""
-        if not self.dense and not self.sparse and not self.hybrid:
-            raise ValueError(
-                "At least one embedding configuration (dense, sparse, or hybrid) is required"
-            )
+        if self.sparse or self.hybrid:
+            raise ValueError("OpenAI-compatible providers support only dense embeddings")
         if self.text_source == "summary_only":
             logger.warning(
                 "embedding.text_source=summary_only is deprecated; use summary_first instead. "
@@ -660,277 +429,38 @@ class EmbeddingConfig(BaseModel):
         embedder_type: str,
         config: EmbeddingModelConfig,
     ):
-        """Factory method to create embedder instance based on provider and type.
+        """Create a dense embedder with the provider's request options."""
+        from openviking.models.embedder import OpenAIDenseEmbedder
 
-        Args:
-            provider: Provider type ('openai', 'volcengine', 'vikingdb', 'jina', 'voyage', 'litellm')
-            embedder_type: Embedder type ('dense', 'sparse', 'hybrid')
-            config: EmbeddingModelConfig instance
+        if provider not in ("openai", "azure") or embedder_type != "dense":
+            raise ValueError(f"Unsupported embedding provider or type: {provider}/{embedder_type}")
 
-        Returns:
-            Embedder instance
-
-        Raises:
-            ValueError: If provider/type combination is not supported
-        """
-        from openviking.models.embedder import (
-            CohereDenseEmbedder,
-            DashScopeDenseEmbedder,
-            JinaDenseEmbedder,
-            LiteLLMDenseEmbedder,
-            LocalDenseEmbedder,
-            MinimaxDenseEmbedder,
-            OpenAIDenseEmbedder,
-            VikingDBDenseEmbedder,
-            VikingDBHybridEmbedder,
-            VikingDBSparseEmbedder,
-            VolcengineDenseEmbedder,
-            VolcengineHybridEmbedder,
-            VolcengineSparseEmbedder,
-            VoyageDenseEmbedder,
-        )
-
-        if provider == "litellm" and LiteLLMDenseEmbedder is None:
-            raise ValueError("LiteLLM is not installed. Install it with: pip install litellm")
-
-        # Factory registry: (provider, type) -> (embedder_class, param_builder)
         runtime_config = {
             "max_retries": self.max_retries,
             "max_concurrent": self.max_concurrent,
             "max_input_tokens": self.max_input_tokens,
         }
 
-        factory_registry = {
-            ("openai", "dense"): (
-                OpenAIDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key
-                    or "no-key",  # Placeholder for local OpenAI-compatible servers
-                    "api_base": cfg.api_base,
-                    "api_version": cfg.api_version,
-                    "dimension": cfg.dimension,
-                    "provider": "openai",
-                    "configured_provider": "openai",
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                    **(
-                        {"encoding_format": cfg.encoding_format}
-                        if cfg.encoding_format is not None
-                        else {}
-                    ),
-                    **(
-                        {"input_type": "multimodal"}
-                        if "input" in cfg.model_fields_set and cfg.input == "multimodal"
-                        else {}
-                    ),
-                    **({"extra_body": cfg.extra_body} if cfg.extra_body else {}),
-                },
-            ),
-            ("azure", "dense"): (
-                OpenAIDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "api_version": cfg.api_version,
-                    "dimension": cfg.dimension,
-                    "provider": "azure",
-                    "configured_provider": "azure",
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                    **(
-                        {"encoding_format": cfg.encoding_format}
-                        if cfg.encoding_format is not None
-                        else {}
-                    ),
-                    **({"extra_body": cfg.extra_body} if cfg.extra_body else {}),
-                },
-            ),
-            ("volcengine", "dense"): (
-                VolcengineDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "input_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                },
-            ),
-            ("volcengine", "sparse"): (
-                VolcengineSparseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "config": dict(runtime_config),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                },
-            ),
-            ("volcengine", "hybrid"): (
-                VolcengineHybridEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "input_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                },
-            ),
-            ("vikingdb", "dense"): (
-                VikingDBDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_version": cfg.version,
-                    "ak": cfg.ak,
-                    "sk": cfg.sk,
-                    "region": cfg.region,
-                    "host": cfg.host,
-                    "dimension": cfg.dimension,
-                    "input_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                },
-            ),
-            ("vikingdb", "sparse"): (
-                VikingDBSparseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_version": cfg.version,
-                    "ak": cfg.ak,
-                    "sk": cfg.sk,
-                    "region": cfg.region,
-                    "host": cfg.host,
-                    "config": dict(runtime_config),
-                },
-            ),
-            ("vikingdb", "hybrid"): (
-                VikingDBHybridEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_version": cfg.version,
-                    "ak": cfg.ak,
-                    "sk": cfg.sk,
-                    "region": cfg.region,
-                    "host": cfg.host,
-                    "dimension": cfg.dimension,
-                    "input_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                },
-            ),
-            ("jina", "dense"): (
-                JinaDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                },
-            ),
-            ("voyage", "dense"): (
-                VoyageDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "config": dict(runtime_config),
-                },
-            ),
-            ("minimax", "dense"): (
-                MinimaxDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                },
-            ),
-            ("dashscope", "dense"): (
-                DashScopeDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "input_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **(
-                        {"enable_fusion": cfg.enable_fusion}
-                        if cfg.enable_fusion is not None
-                        else {}
-                    ),
-                    **({"res_level": cfg.res_level} if cfg.res_level is not None else {}),
-                    **(
-                        {"max_video_frames": cfg.max_video_frames}
-                        if cfg.max_video_frames is not None
-                        else {}
-                    ),
-                },
-            ),
-            ("cohere", "dense"): (
-                CohereDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "config": dict(runtime_config),
-                },
-            ),
-            ("litellm", "dense"): (
-                LiteLLMDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "api_key": cfg.api_key,
-                    "api_base": cfg.api_base,
-                    "dimension": cfg.dimension,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                    **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                },
-            ),
-            ("local", "dense"): (
-                LocalDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_path": cfg.model_path,
-                    "cache_dir": cfg.cache_dir,
-                    "dimension": cfg.dimension,
-                    "config": dict(runtime_config),
-                },
-            ),
-        }
-
-        key = (provider, embedder_type)
-        if key not in factory_registry:
-            raise ValueError(
-                f"Unsupported combination: provider='{provider}', type='{embedder_type}'. "
-                f"Supported combinations: {list(factory_registry.keys())}"
-            )
-
-        embedder_class, param_builder = factory_registry[key]
-        params = param_builder(config)
-        return embedder_class(**params)
+        options = {}
+        if config.encoding_format is not None:
+            options["encoding_format"] = config.encoding_format
+        if provider == "openai" and "input" in config.model_fields_set and config.input == "multimodal":
+            options["input_type"] = "multimodal"
+        for name in ("query_param", "document_param", "extra_headers", "extra_body"):
+            value = getattr(config, name)
+            if value:
+                options[name] = value
+        return OpenAIDenseEmbedder(
+            model_name=config.model,
+            api_key=config.api_key or "no-key",
+            api_base=config.api_base,
+            api_version=config.api_version,
+            dimension=config.dimension,
+            provider=provider,
+            configured_provider=provider,
+            config=runtime_config,
+            **options,
+        )
 
     def get_embedder(self):
         """Get embedder instance based on configuration.
@@ -941,31 +471,9 @@ class EmbeddingConfig(BaseModel):
         Raises:
             ValueError: If configuration is invalid or unsupported
         """
-        from openviking.models.embedder import CompositeHybridEmbedder
-        from openviking.models.embedder.base import DenseEmbedderBase, SparseEmbedderBase
-
-        if self.hybrid:
-            if self.hybrid.credentials:
-                return self._create_failover_embedder("hybrid", self.hybrid)
-            provider = self._require_provider(self.hybrid.provider)
-            return self._create_embedder(provider, "hybrid", self.hybrid)
-
-        if self.dense and self.sparse:
-            # Handle failover for both dense and sparse if credentials are configured
-            dense_embedder = self._create_single_or_failover_embedder("dense", self.dense)
-            sparse_embedder = self._create_single_or_failover_embedder("sparse", self.sparse)
-            return CompositeHybridEmbedder(
-                cast(DenseEmbedderBase, dense_embedder),
-                cast(SparseEmbedderBase, sparse_embedder),
-            )
-
-        if self.dense:
-            return self._create_single_or_failover_embedder("dense", self.dense)
-
-        if self.sparse:
-            return self._create_single_or_failover_embedder("sparse", self.sparse)
-
-        raise ValueError("No embedding configuration found (dense, sparse, or hybrid)")
+        if self.dense is None:
+            raise ValueError("A dense OpenAI-compatible embedding configuration is required")
+        return self._create_single_or_failover_embedder("dense", self.dense)
 
     def _create_single_or_failover_embedder(
         self, embedder_type: str, config: "EmbeddingModelConfig"

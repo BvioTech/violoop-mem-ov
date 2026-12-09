@@ -22,25 +22,9 @@ _REMOTE_SOURCE_PREFIXES = _NETWORK_SOURCE_PREFIXES + _PRIVATE_SOURCE_PREFIXES
 TEMP_FILE_ID_RE = re.compile(r"^(upload_|shared_)[a-zA-Z0-9]+(\.[^/\\]+)?$")
 
 
-def _is_configured_connector_source(source: str) -> bool:
-    """Return whether Connector is enabled for the detected source type."""
-    try:
-        from openviking.connector.routing import detect_connector_add_type
-        from openviking_cli.utils.config.open_viking_config import get_openviking_config
-
-        config = get_openviking_config().connector
-        if not config.enable:
-            return False
-        detected = detect_connector_add_type(source)
-    except Exception:
-        return False
-
-    return detected is not None and detected[0] in config.allowed_add_types
-
-
 def is_remote_resource_source(source: str) -> bool:
     """Return True if *source* is a remotely fetchable resource location."""
-    return source.startswith(_REMOTE_SOURCE_PREFIXES) or _is_configured_connector_source(source)
+    return source.startswith(_REMOTE_SOURCE_PREFIXES)
 
 
 def looks_like_local_path(value: str) -> bool:

@@ -24,8 +24,8 @@ from openviking.privacy import (
     get_skill_name_from_uri,
     restore_skill_content,
 )
-from openviking.resource.uri_mutation_coordinator import UriMutationCoordinator
 from openviking.resource.watch_storage import is_watch_task_control_uri
+from openviking.resource.uri_mutation_coordinator import UriMutationCoordinator
 from openviking.server.identity import RequestContext
 from openviking.session.memory.memory_updater import MemoryUpdater
 from openviking.session.memory.utils.content_visibility import visible_content
@@ -86,8 +86,6 @@ def _visible_grep_content(content: str, uri: str) -> str:
 
 
 if TYPE_CHECKING:
-    from openviking.resource.watch_manager import WatchManager
-    from openviking.resource.watch_scheduler import WatchScheduler
     from openviking.service.resource_memory_link_service import ResourceMemoryLinkService
     from openviking.storage import VikingDBManager
 
@@ -101,14 +99,12 @@ class FSService:
         vikingdb: Optional["VikingDBManager"] = None,
         privacy_config_service: Optional[UserPrivacyConfigService] = None,
         resource_memory_link_service: Optional["ResourceMemoryLinkService"] = None,
-        watch_scheduler: Optional["WatchScheduler"] = None,
         uri_mutation_coordinator: Optional[UriMutationCoordinator] = None,
     ):
         self._viking_fs = viking_fs
         self._vikingdb = vikingdb
         self._privacy_config_service = privacy_config_service
         self._resource_memory_link_service = resource_memory_link_service
-        self._watch_scheduler = watch_scheduler
         self._uri_mutation_coordinator = uri_mutation_coordinator or UriMutationCoordinator()
 
     def set_dependencies(
@@ -117,7 +113,6 @@ class FSService:
         vikingdb: Optional["VikingDBManager"] = None,
         privacy_config_service: Optional[UserPrivacyConfigService] = None,
         resource_memory_link_service: Optional["ResourceMemoryLinkService"] = None,
-        watch_scheduler: Optional["WatchScheduler"] = None,
         uri_mutation_coordinator: Optional[UriMutationCoordinator] = None,
     ) -> None:
         """Set service dependencies (for deferred initialization)."""
@@ -125,7 +120,6 @@ class FSService:
         self._vikingdb = vikingdb
         self._privacy_config_service = privacy_config_service
         self._resource_memory_link_service = resource_memory_link_service
-        self._watch_scheduler = watch_scheduler
         if uri_mutation_coordinator is not None:
             self._uri_mutation_coordinator = uri_mutation_coordinator
 
@@ -146,10 +140,6 @@ class FSService:
         viking_fs = self._ensure_initialized()
         return await viking_fs.resolve_uri(uri_or_id, ctx=ctx)
 
-    def _get_watch_manager(self) -> Optional["WatchManager"]:
-        if not self._watch_scheduler:
-            return None
-        return self._watch_scheduler.watch_manager
 
     async def _attach_and_filter_tags(
         self,
@@ -465,7 +455,6 @@ class FSService:
         refresh_parent_uri = self._semantic_refresh_parent_uri(uri, context_type)
         memory_overview_uri = self._memory_overview_parent_uri(uri, context_type)
         result = await viking_fs.rm(uri, recursive=recursive, ctx=ctx)
-        await self._sync_watch_after_rm(uri, account_id=ctx.account_id, context_type=context_type)
         # A refresh on a parent that no longer exists would lock its sidecar
         # paths and thereby recreate the deleted directory. Nothing to
         # summarize there; skip it.
@@ -815,27 +804,9 @@ class FSService:
         *,
         ctx: RequestContext,
     ) -> None:
-        """Commit move/watch state and enqueue all affected parent refreshes."""
+        """Commit the move and enqueue all affected parent refreshes."""
         viking_fs = self._ensure_initialized()
-        watch_manager = self._get_watch_manager()
-        use_watch_transaction = (
-            watch_manager is not None
-            and context_type_for_uri(from_uri) == "resource"
-            and context_type_for_uri(to_uri) == "resource"
-            and not is_watch_task_control_uri(from_uri)
-            and not is_watch_task_control_uri(to_uri)
-        )
-        if not use_watch_transaction:
-            await viking_fs.mv(from_uri, to_uri, ctx=ctx)
-        else:
-            assert watch_manager is not None
-            await self._move_resource_with_watch_transaction(
-                viking_fs,
-                watch_manager,
-                from_uri,
-                to_uri,
-                ctx,
-            )
+        await viking_fs.mv(from_uri, to_uri, ctx=ctx)
         await self._refresh_move_parents(from_uri=from_uri, to_uri=to_uri, ctx=ctx)
 
     async def _finish_transfer_after_caller_cancel(
@@ -908,58 +879,6 @@ class FSService:
                     exc,
                 )
 
-    async def _move_resource_with_watch_transaction(
-        self,
-        viking_fs: VikingFS,
-        watch_manager: "WatchManager",
-        from_uri: str,
-        to_uri: str,
-        ctx: RequestContext,
-    ) -> None:
-        async with self._uri_mutation_coordinator.mutation(
-            ctx.account_id,
-            [from_uri, to_uri],
-        ):
-            await watch_manager.validate_target_prefix_rewrite_internal(
-                from_uri,
-                to_uri,
-                account_id=ctx.account_id,
-            )
-            await viking_fs.mv(from_uri, to_uri, ctx=ctx)
-            try:
-                await watch_manager.rewrite_target_prefix_internal(
-                    from_uri,
-                    to_uri,
-                    account_id=ctx.account_id,
-                )
-            except Exception as commit_error:
-                try:
-                    await viking_fs.mv(to_uri, from_uri, ctx=ctx)
-                except Exception as rollback_error:
-                    logger.error(
-                        "Failed to roll back resource move from %s to %s",
-                        to_uri,
-                        from_uri,
-                        exc_info=True,
-                    )
-                    raise rollback_error from commit_error
-                raise
-
-    async def _sync_watch_after_rm(self, uri: str, *, account_id: str, context_type: str) -> None:
-        if context_type != "resource":
-            return
-        if is_watch_task_control_uri(uri):
-            return
-        watch_manager = self._get_watch_manager()
-        if not watch_manager:
-            return
-        deactivated = await watch_manager.deactivate_tasks_under_uri_internal(uri, account_id)
-        if deactivated:
-            logger.info(
-                "Deactivated %d watch task(s) after deleting %s",
-                len(deactivated),
-                uri,
-            )
 
     async def tree(
         self,

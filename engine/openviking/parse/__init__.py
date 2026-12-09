@@ -13,9 +13,7 @@ from openviking.parse.directory_scan import (
 )
 from openviking.parse.mode import ParseMode, ParseModeInput
 from openviking.parse.parsers.base_parser import BaseParser
-from openviking.parse.parsers.html import HTMLParser
 from openviking.parse.parsers.markdown import MarkdownParser
-from openviking.parse.parsers.pdf import PDFParser
 from openviking.parse.parsers.text import TextParser
 from openviking.parse.tree_builder import TreeBuilder
 from openviking.parse.vlm import VLMProcessor
@@ -30,8 +28,6 @@ __all__ = [
     # Document parsers (core)
     "TextParser",
     "MarkdownParser",
-    "PDFParser",
-    "HTMLParser",
     # Tree builder
     "TreeBuilder",
     "BuildingTree",

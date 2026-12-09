@@ -52,45 +52,9 @@ class AccessorRegistry:
 
     def _register_defaults(self) -> None:
         """Register default accessors."""
-        # GitAccessor - handles git repositories
-        try:
-            from .git_accessor import GitAccessor
+        from .local_accessor import LocalAccessor
 
-            self.register(GitAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register GitAccessor: {e}")
-
-        # WebFeedAccessor - handles sitemap / RSS / Atom URLs (whole-site ingest)
-        try:
-            from .web_feed_accessor import WebFeedAccessor
-
-            self.register(WebFeedAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register WebFeedAccessor: {e}")
-
-        # HTTPAccessor - handles HTTP/HTTPS URLs
-        try:
-            from .http_accessor import HTTPAccessor
-
-            self.register(HTTPAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register HTTPAccessor: {e}")
-
-        # FeishuAccessor - handles Feishu/Lark documents
-        try:
-            from .feishu_accessor import FeishuAccessor
-
-            self.register(FeishuAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register FeishuAccessor: {e}")
-
-        # LocalAccessor - handles local files (lowest priority)
-        try:
-            from .local_accessor import LocalAccessor
-
-            self.register(LocalAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register LocalAccessor: {e}")
+        self.register(LocalAccessor())
 
     def register(self, accessor: DataAccessor) -> None:
         """

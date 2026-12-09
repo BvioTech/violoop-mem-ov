@@ -8,8 +8,6 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 # Import auth plugin registry for config validation
-from openviking.server.auth.ldap_config import LDAPConfig
-from openviking.server.auth.oidc_config import OIDCConfig
 from openviking.server.auth.registry import get_registry
 from openviking.server.identity import AuthMode
 from openviking_cli.utils import get_logger
@@ -323,21 +321,8 @@ class ServerConfig(BaseModel):
     timeout_keep_alive: int = 5
     auth_mode: Optional[str] = None  # If None, auto-detect based on root_api_key
     root_api_key: Optional[str] = None
-    # OIDC/LDAP authentication configuration
-    oidc: Optional[OIDCConfig] = None
-    ldap: Optional[LDAPConfig] = None
     profile_enabled: bool = False
     cors_origins: List[str] = Field(default_factory=lambda: ["*"])
-    encryption_enabled: bool = False  # Whether file-level AES encryption is enabled
-    api_key_hashing_enabled: bool = False  # Whether API key Argon2id hashing is enabled (default: false, rely on file encryption)
-    # When true, poll the shared key store and reload the in-memory index on change so
-    # read replicas pick up writer-side user add/rotate/remove. Default off (single writer).
-    api_key_watch_enabled: bool = False
-    # Poll interval; each check only stats registry files and reads fully on change.
-    api_key_watch_interval_seconds: float = 30.0
-    # Trusted-mode identity registration is batched in memory; 0 disables it.
-    trusted_identity_flush_interval_seconds: float = Field(300.0, ge=0)
-    trusted_identity_pending_max_size: int = Field(10_000, gt=0)
     observability: ObservabilityConfig = Field(default_factory=ObservabilityConfig)
     usage_reporter: UsageReporterConfig = Field(default_factory=UsageReporterConfig)
     # Public-facing base URL emitted in MCP-issued upload instructions. See
@@ -458,27 +443,6 @@ def load_server_config(config_path: Optional[str] = None) -> ServerConfig:
             # Custom auth mode — keep as string for plugin registration
             pass
 
-    # Get encryption enabled from config data directly (for test compatibility)
-    encryption_enabled = data.get("encryption", {}).get("enabled", False)
-    # Get API key hashing enabled from config data directly (under encryption namespace)
-    # Default: false - rely on file-level encryption for API key protection
-    api_key_hashing_enabled = (
-        data.get("encryption", {}).get("api_key_hashing", {}).get("enabled", False)
-    )
-
-    # BREAKING CHANGE: Previously, encryption.enabled=true implicitly enabled API key Argon2id hashing.
-    # Now, you must explicitly configure encryption.api_key_hashing.enabled=true to enable hashing.
-    # When encryption.enabled=true but api_key_hashing.enabled=false (default),
-    # API keys will be stored in plaintext within AES-GCM encrypted files.
-    if encryption_enabled and not api_key_hashing_enabled:
-        logger.info(
-            "API key hashing is disabled while file encryption is enabled. "
-            "Previously, encryption.enabled=true implicitly enabled API key Argon2id hashing. "
-            "Now, API keys will be stored in plaintext within AES-GCM encrypted files. "
-            "To maintain the previous behavior, set encryption.api_key_hashing.enabled=true. "
-            "See documentation for more details."
-        )
-
     warn_unknown_config_fields(
         data=server_data,
         model=ServerConfig,
@@ -494,12 +458,7 @@ def load_server_config(config_path: Optional[str] = None) -> ServerConfig:
             f"{format_validation_error(root_model=ServerConfig, error=e, path_prefix='server')}"
         ) from e
 
-    return config.model_copy(
-        update={
-            "encryption_enabled": encryption_enabled,
-            "api_key_hashing_enabled": api_key_hashing_enabled,
-        }
-    )
+    return config
 
 
 _LOCALHOST_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -537,12 +496,11 @@ def validate_server_config(config: ServerConfig) -> None:
     # Ensure built-in plugins are registered before validation.
     # If a non-built-in plugin has already claimed a built-in mode name,
     # log a security warning and forcefully override it.
-    from openviking.server.auth.plugins import ApiKeyAuthPlugin, DevAuthPlugin, TrustedAuthPlugin
+    from openviking.server.auth.plugins import DevAuthPlugin, TrustedAuthPlugin
 
     registry = get_registry()
     _BUILTIN_PLUGINS = {
         "dev": DevAuthPlugin,
-        "api_key": ApiKeyAuthPlugin,
         "trusted": TrustedAuthPlugin,
     }
     for mode, plugin_cls in _BUILTIN_PLUGINS.items():

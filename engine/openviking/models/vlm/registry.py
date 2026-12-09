@@ -6,15 +6,7 @@ Provider Registry — single source of truth for canonical LLM provider metadata
 
 from __future__ import annotations
 
-VALID_PROVIDERS: tuple[str, ...] = (
-    "volcengine",
-    "openai",
-    "azure",
-    "kimi",
-    "glm",
-    "litellm",
-    "openai-codex",
-)
+VALID_PROVIDERS: tuple[str, ...] = ("openai", "azure")
 
 DEFAULT_AZURE_API_VERSION: str = "2025-01-01-preview"
 

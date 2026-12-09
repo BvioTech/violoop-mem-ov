@@ -781,8 +781,9 @@ class ReindexExecutor:
         elif plan.file_refresh is not None:
             service_processor = getattr(service, "_resource_processor", None)
             if service_processor is None:
-                service_processor = ResourceProcessor(service.vikingdb_manager)
-            await service_processor._get_summarizer().refresh_file_parent(
+                service_processor = ResourceProcessor(service.vikingdb_manager, service.vlm_resolver)
+            summarizer = await service_processor.summarizer_for(run.ctx)
+            await summarizer.refresh_file_parent(
                 file_uri=plan.file_refresh.file_uri,
                 ctx=run.ctx,
                 ingest_options=run.ingest_options,

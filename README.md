@@ -82,9 +82,9 @@ Release 发布后无需通知 APT 服务：它每 5 分钟轮询 GitHub Release�
 
 详细接口见 `docs/agent-memory.md`、`docs/legacy-memory-migration.md`。来源及许可见 `NOTICE.md` 和 `engine/LICENSE`。
 
-VikingBot is omitted from this service: no Bot channels, interactive chat command, Bot proxy, or Bot feedback collector is packaged. Memory extraction, retrieval, graph projection, and native memory consolidation remain available.
+The device engine uses local CPU vector storage and OpenAI-compatible model endpoints. It retains memory extraction, retrieval and consolidation, Agent Evolution, telemetry, local log ingestion, snapshots and pack backup/export.
 
-This service omits standalone HTML graph export, RAGAS evaluation, Gemini embeddings, NVIDIA cuVS, and Ollama integration. CPU vector storage, OpenAI-compatible model endpoints, persistent memory links, and Agent Evolution remain supported.
+Omitted upstream features include VikingBot, standalone HTML graph export, RAGAS, remote vector stores, cuVS, alternative embedding and VLM backends, resource crawlers and watches, document/media and tree-sitter importers, Feishu/Lark connectors, MCP, WebDAV, console and skill-management APIs, multi-tenant administration, OAuth, API-key management, encryption and CLI setup wizards.
 
 ## 设备待机
 

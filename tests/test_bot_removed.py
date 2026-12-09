@@ -28,14 +28,12 @@ from openviking.server.app import create_app
 from openviking.server.config import ServerConfig
 from openviking.server import bootstrap
 from openviking.metrics.bootstrap import create_default_collector_manager
-from openviking_cli.doctor import _CHECKS
 app = create_app(ServerConfig(), service=object())
 routes = {route.path for route in app.routes}
 assert '/api/v1/search/find' in routes
 assert '/api/v1/compile' in routes
 assert not any(path.startswith('/bot/') for path in routes)
 assert not any('Feedback' in type(c).__name__ for c in create_default_collector_manager()._collectors)
-assert not any('Bot' in name for name, _ in _CHECKS)
 """
     subprocess.run([sys.executable, '-c', code], cwd=ROOT / 'engine', check=True)
 

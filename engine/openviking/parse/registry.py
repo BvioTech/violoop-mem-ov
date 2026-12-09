@@ -10,19 +10,12 @@ from pathlib import Path
 from typing import Dict, List, Optional, Union
 
 from openviking.parse.base import ParseResult
-from openviking.parse.parsers.anydoc import AnyDocParser
 from openviking.parse.parsers.base_parser import BaseParser
 from openviking.parse.parsers.constants import TYPESCRIPT_MPEG_TS_EXTENSION
-from openviking.parse.parsers.directory import DirectoryParser
 
-# Import will be handled dynamically to avoid dependency issues
-from openviking.parse.parsers.html import HTMLParser
 from openviking.parse.parsers.markdown import MarkdownParser
-from openviking.parse.parsers.media import AudioParser, ImageParser, VideoParser
 from openviking.parse.parsers.media.utils import is_mpeg_ts, read_mpeg_ts_probe
-from openviking.parse.parsers.pdf import PDFParser
 from openviking.parse.parsers.text import TextParser
-from openviking.parse.parsers.zip_parser import ZipParser
 from openviking_cli.utils.config.parser_config import ParserConfig
 
 
@@ -50,23 +43,6 @@ class ParserRegistry:
         # Register core parsers
         self._register("text", TextParser(config=self._parser_configs.get("text")))
         self._register("markdown", MarkdownParser(config=self._parser_configs.get("markdown")))
-        self._register("pdf", PDFParser(config=self._parser_configs.get("pdf")))
-        self._register("html", HTMLParser(config=self._parser_configs.get("html")))
-
-        # Register Office/EPUB through the unified AnyDoc parser.
-        self._register(
-            "anydoc",
-            AnyDocParser(
-                config=self._parser_configs.get("markdown"),
-                anydoc_config=self._parser_configs.get("anydoc"),
-            ),
-        )
-        self._register("zip", ZipParser())
-        self._register("directory", DirectoryParser())
-
-        self._register("image", ImageParser(config=self._parser_configs.get("image")))
-        self._register("audio", AudioParser())
-        self._register("video", VideoParser())
 
     def _register(self, name: str, parser: BaseParser) -> None:
         self._parsers[name] = parser
@@ -168,10 +144,6 @@ def get_registry() -> ParserRegistry:
             parser_configs = {
                 "text": config.text,
                 "markdown": config.markdown,
-                "pdf": config.pdf,
-                "html": config.html,
-                "anydoc": getattr(config, "anydoc", None),
-                "image": config.image,
             }
         except Exception:
             parser_configs = None

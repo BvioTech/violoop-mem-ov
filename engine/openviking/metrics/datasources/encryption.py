@@ -113,28 +113,4 @@ class EncryptionProbeDataSource(ProbeMetricDataSource):
         self._config_provider = config_provider
 
     def read_probe_state(self) -> ReadEnvelope[tuple[bool, str]]:
-        """
-        Check whether encryption bootstrap succeeds and report the configured provider name.
-
-        Returns:
-            A tuple of `(ok_component, provider)` where `ok_component` indicates whether the
-            encryption subsystem could be initialized successfully.
-        """
-        from openviking.crypto.config import bootstrap_encryption
-
-        def _read() -> tuple[bool, str]:
-            cfg = self._config_provider()
-            provider = str(getattr(getattr(cfg, "encryption", None), "provider", "") or "unknown")
-            bootstrap_encryption()
-            return True, provider
-
-        default_provider = "unknown"
-        try:
-            cfg = self._config_provider()
-            default_provider = str(
-                getattr(getattr(cfg, "encryption", None), "provider", "") or "unknown"
-            )
-        except Exception:
-            default_provider = "unknown"
-
-        return self.safe_value_probe(_read, default=(False, default_provider))
+        return ReadEnvelope(ok=True, value=(False, "disabled"))

@@ -256,8 +256,6 @@ class OpenGaussConfig(OpenGaussIndexConfig):
         return self
 
 
-
-
 class VectorDBBackendConfig(BaseModel):
     """
     Configuration for VectorDB backend.
@@ -268,11 +266,7 @@ class VectorDBBackendConfig(BaseModel):
 
     backend: str = Field(
         default="local",
-        description=(
-            "VectorDB backend type: 'local', 'http', "
-            "'volcengine' (AK/SK signed or API key data-plane only), "
-            "'vikingdb' (private deployment), or 'opengauss'"
-        ),
+        description="Local vector storage or a custom adapter class path.",
     )
 
     name: Optional[str] = Field(default=COLLECTION_NAME, description="Collection name for VectorDB")
@@ -339,13 +333,7 @@ class VectorDBBackendConfig(BaseModel):
     @model_validator(mode="after")
     def validate_config(self):
         """Validate configuration completeness and consistency"""
-        standard_backends = [
-            "local",
-            "http",
-            "volcengine",
-            "vikingdb",
-            "opengauss",
-        ]
+        standard_backends = ["local"]
 
         # Allow custom backend classes (containing dot) without standard validation
         if "." in self.backend:
@@ -356,60 +344,6 @@ class VectorDBBackendConfig(BaseModel):
             raise ValueError(
                 f"Invalid VectorDB backend: '{self.backend}'. Must be one of: {standard_backends} "
                 "or a valid Python class path."
-            )
-
-        if self.backend in {"local"}:
-            pass
-
-        elif self.backend == "http":
-            if not self.url:
-                raise ValueError("VectorDB http backend requires 'url' to be set")
-
-        elif self.backend == "volcengine":
-            if self.volcengine and self.volcengine.host:
-                self.volcengine.host = self.volcengine.host.strip().rstrip("/")
-
-            uses_api_key = bool(self.volcengine and self.volcengine.api_key)
-            if uses_api_key:
-                if not self.volcengine or not (self.volcengine.host or self.volcengine.region):
-                    raise ValueError(
-                        "VectorDB volcengine backend with 'api_key' requires 'host' or 'region' to be set"
-                    )
-            else:
-                if not self.volcengine or not self.volcengine.ak or not self.volcengine.sk:
-                    raise ValueError(
-                        "VectorDB volcengine backend requires 'ak' and 'sk' to be set "
-                        "when 'api_key' is not configured"
-                    )
-                if not self.volcengine.region:
-                    raise ValueError("VectorDB volcengine backend requires 'region' to be set")
-            if self.volcengine and self.volcengine.host and not uses_api_key:
-                logger.warning(
-                    "VectorDB volcengine backend: 'volcengine.host' is ignored in AK/SK mode. "
-                    "Using region-based console/data hosts for region='%s'.",
-                    self.volcengine.region or "",
-                )
-
-        elif self.backend == "vikingdb":
-            if not self.vikingdb or not self.vikingdb.host:
-                raise ValueError("VectorDB vikingdb backend requires 'host' to be set")
-
-        elif self.backend == "opengauss":
-            if not self.opengauss:
-                raise ValueError("VectorDB opengauss backend requires 'opengauss' config")
-            if not self.opengauss.host:
-                raise ValueError("VectorDB opengauss backend requires 'opengauss.host' to be set")
-            if self.sparse_weight > 0.0:
-                raise ValueError("VectorDB opengauss backend does not support sparse_weight > 0")
-            distance = (self.distance_metric or "cosine").lower()
-            if distance not in _OPENGAUSS_DISTANCE_METRICS:
-                raise ValueError(
-                    "VectorDB opengauss backend supports distance_metric values: "
-                    + ", ".join(sorted(_OPENGAUSS_DISTANCE_METRICS))
-                )
-            self.distance_metric = distance
-            self.opengauss.validate_capabilities(
-                distributed=self.opengauss.is_distributed, distance=distance
             )
 
         return self
