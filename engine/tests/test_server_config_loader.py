@@ -10,6 +10,7 @@ from openviking.server.config import (
     get_server_url_from_server_data,
     load_server_config,
     map_bind_host_to_loopback,
+    validate_server_config,
 )
 
 
@@ -62,7 +63,6 @@ def test_load_server_config_preserves_supported_fields(tmp_path):
                     "observability": {"metrics": {"exporters": {"prometheus": {"enabled": True}}}},
                 },
                 "storage": {"agfs": {"queuefs": {"mode": "worker"}}},
-                "encryption": {"enabled": True},
             }
         )
     )
@@ -76,7 +76,6 @@ def test_load_server_config_preserves_supported_fields(tmp_path):
     assert config.timeout_keep_alive == 120
     assert config.auth_mode == "trusted"
     assert config.observability.metrics.exporters.prometheus.enabled is True
-    assert config.encryption_enabled is True
 
 
 def test_load_server_config_defaults_timeout_keep_alive(tmp_path):
@@ -102,8 +101,10 @@ def test_load_server_config_rejects_negative_default_executor_size(tmp_path):
 
 def test_server_config_get_effective_auth_mode():
     assert ServerConfig(auth_mode="trusted").get_effective_auth_mode() == "trusted"
-    assert ServerConfig(root_api_key="root-key").get_effective_auth_mode() == "api_key"
+    assert ServerConfig(root_api_key="root-key").get_effective_auth_mode() == "trusted"
     assert ServerConfig().get_effective_auth_mode() == "dev"
+    # Root API key without explicit auth_mode must validate cleanly with the retained trusted plugin.
+    validate_server_config(ServerConfig(host="0.0.0.0", root_api_key="root-key"))
 
 
 def test_get_server_url_from_server_data_uses_server_host_and_port():

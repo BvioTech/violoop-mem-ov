@@ -6,7 +6,7 @@ import os
 import tempfile
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.background import BackgroundTask
@@ -22,9 +22,11 @@ from openviking.server.dependencies import get_service
 from openviking.server.error_mapping import map_exception
 from openviking.server.identity import RequestContext, Role
 from openviking.server.models import Response
+from openviking.server.responses import response_from_result
+from openviking.server.telemetry import run_operation
 from openviking.server.temp_upload_store import TempUploadStore
 
-router = APIRouter(prefix="/api/v1/pack", tags=["pack"])
+router = APIRouter(prefix="/api/v1", tags=["pack"])
 
 
 class ExportRequest(BaseModel):
@@ -71,7 +73,26 @@ class RestoreRequest(BaseModel):
     vector_mode: Optional[Literal["auto", "recompute", "require"]] = None
 
 
-@router.post("/export")
+@router.post("/resources/temp_upload")
+@require_auth_role(Role.ROOT, Role.ADMIN, Role.USER)
+async def temp_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    telemetry: bool = Form(False),
+    upload_mode: Optional[Literal["local", "shared"]] = Form(None),
+    ctx: RequestContext = Depends(get_request_context),
+):
+    """Stage an archive for the SDK's pack import and restore operations."""
+    async def save():
+        store = TempUploadStore.build(request.app.state.config)
+        mode = upload_mode or request.app.state.config.temp_upload.default_mode
+        return {"temp_file_id": await store.save_upload(file, mode, ctx)}
+
+    execution = await run_operation(operation="resources.temp_upload", telemetry=telemetry, fn=save)
+    return response_from_result(execution.result, telemetry=execution.telemetry)
+
+
+@router.post("/pack/export")
 @require_auth_role(Role.ROOT, Role.ADMIN, Role.USER)
 async def export_ovpack(
     request: Request,
@@ -125,7 +146,7 @@ async def export_ovpack(
         raise
 
 
-@router.post("/backup")
+@router.post("/pack/backup")
 @require_auth_root_or_admin
 async def backup_ovpack(
     request: Request,
@@ -163,7 +184,7 @@ async def backup_ovpack(
         raise
 
 
-@router.post("/import")
+@router.post("/pack/import")
 @require_auth_role(Role.ROOT, Role.ADMIN, Role.USER)
 async def import_ovpack(
     request: Request,
@@ -196,7 +217,7 @@ async def import_ovpack(
     return Response(status="ok", result={"uri": result})
 
 
-@router.post("/restore")
+@router.post("/pack/restore")
 @require_auth_root_or_admin
 async def restore_ovpack(
     request: Request,

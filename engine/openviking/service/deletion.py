@@ -68,13 +68,11 @@ class DeletionService:
         service: Any,
         manager: Any,
         service_loop: asyncio.AbstractEventLoop,
-        oauth_store: Any = None,
         usage_audit_runtime: Any = None,
     ) -> None:
         self._service = service
         self._manager = manager
         self._service_loop = service_loop
-        self._oauth_store = oauth_store
         self._usage_audit_runtime = usage_audit_runtime
         self._request_lock = asyncio.Lock()
 
@@ -304,9 +302,6 @@ class DeletionService:
         try:
             # Settle each started operation before propagating cancellation;
             # the durable message can then resume cleanup after restart.
-            scheduler = self._service.watch_scheduler
-            if scheduler is not None:
-                await run_to_completion(lambda: scheduler.delete_tasks(account_id, user_id))
             await run_to_completion(lambda: self._cancel_tasks(account_id, user_id))
             if user_id is not None:
                 await run_to_completion(lambda: tracker.delete_user_tasks(account_id, user_id))
@@ -321,10 +316,6 @@ class DeletionService:
                     await run_to_completion(
                         lambda: vectors.delete_user_data(account_id, user_id, ctx=ctx)
                     )
-            if self._oauth_store is not None:
-                await run_to_completion(
-                    lambda: self._oauth_store.revoke_tokens(account_id=account_id, user_id=user_id)
-                )
             if self._usage_audit_runtime is not None:
                 await run_to_completion(
                     lambda: self._usage_audit_runtime.delete_data(
@@ -491,7 +482,6 @@ async def setup_deletion(
     *,
     service: Any,
     manager: Any,
-    oauth_store: Any = None,
     usage_audit_runtime: Any = None,
 ) -> Optional[DeletionService]:
     """Create the deletion service after storage and authentication are ready."""
@@ -501,7 +491,6 @@ async def setup_deletion(
         service=service,
         manager=manager,
         service_loop=asyncio.get_running_loop(),
-        oauth_store=oauth_store,
         usage_audit_runtime=usage_audit_runtime,
     )
     await deletion_service.initialize()

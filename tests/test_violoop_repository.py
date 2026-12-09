@@ -32,6 +32,7 @@ def test_retained_engine_files_match_manifest_and_documented_omissions_are_absen
                     *manifest.get('test_cleanup', {}).get('deleted_files', []),
                     *manifest.get('service_scope_removal', {}).get('deleted_files', []),
                     *manifest.get('peripheral_pr1_removal', {}).get('deleted_files', []),
+                    *manifest.get('python_pr3_removal', {}).get('deleted_files', []),
                     *manifest.get('ragfs_pr2_removal', {}).get('deleted_files', [])}
                 assert not p.exists() and not p.is_symlink(), relative
                 if entry.get('preserved_at'):
@@ -132,6 +133,25 @@ def test_retained_tests_do_not_import_retired_applications():
         "openviking.service.context_gateway_deletion",
         "openviking_cli.utils.config.context_gateway_config",
         "openviking_cli.rust_cli",
+        "openviking.crypto",
+        "openviking.connector",
+        "openviking.server.oauth",
+        "openviking.server.mcp_endpoint",
+        "openviking.server.api_keys",
+        "openviking.server.routers.skills",
+        "openviking.server.routers.webdav",
+        "openviking.server.routers.resources",
+        "openviking.server.routers.watches",
+        "openviking.server.routers.console",
+        "openviking.server.routers.debug",
+        "openviking.server.routers.observer",
+        "openviking.parse.accessors.feishu",
+        "openviking.parse.accessors.web_crawler",
+        "openviking.storage.vectordb_adapters.opengauss_adapter",
+        "openviking_cli.doctor",
+        "openviking_cli.setup_wizard",
+        "openviking.models.vlm.backends.litellm_vlm",
+        "openviking.models.embedder.litellm_embedders",
     }
     retired_prefixes = tuple(name + "." for name in retired)
     for path in (ROOT / "engine/tests").rglob("*.py"):

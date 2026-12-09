@@ -4,6 +4,9 @@
 
 from typing import Optional
 
+from openviking.storage.queuefs import get_queue_manager
+from openviking_cli.exceptions import DeadlineExceededError
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -63,7 +66,7 @@ async def health_check(request: Request):
 
     try:
         config = getattr(request.app.state, "config", None)
-        effective_auth_mode = AuthMode.API_KEY.value
+        effective_auth_mode = AuthMode.DEV.value
         if config is not None and hasattr(config, "get_effective_auth_mode"):
             effective_auth_mode = config.get_effective_auth_mode()
         result["auth_mode"] = effective_auth_mode
@@ -129,8 +132,9 @@ async def readiness_check(request: Request):
     # 1. AGFS: probe filesystem access and multi-write sync health
     try:
         checks["agfs"] = await _probe_agfs_readiness()
-    except Exception as e:
-        checks["agfs"] = {"status": "error", "checks": {"filesystem": f"error: {e}"}}
+    except Exception:
+        logger.warning("Readiness check failed for AGFS", exc_info=True)
+        checks["agfs"] = {"status": "error", "checks": {"filesystem": "error"}}
 
     # 2. VectorDB: health_check()
     try:
@@ -141,8 +145,9 @@ async def readiness_check(request: Request):
             checks["vectordb"] = "ok" if healthy else "unhealthy"
         else:
             checks["vectordb"] = "not_configured"
-    except Exception as e:
-        checks["vectordb"] = f"error: {e}"
+    except Exception:
+        logger.warning("Readiness check failed for VectorDB", exc_info=True)
+        checks["vectordb"] = "error"
 
     # 3. APIKeyManager: check if loaded
     try:
@@ -151,8 +156,9 @@ async def readiness_check(request: Request):
             checks["api_key_manager"] = "ok"
         else:
             checks["api_key_manager"] = "not_configured"
-    except Exception as e:
-        checks["api_key_manager"] = f"error: {e}"
+    except Exception:
+        logger.warning("Readiness check failed for APIKeyManager", exc_info=True)
+        checks["api_key_manager"] = "error"
 
     # 4. Embedding: the provider is initialized by the service startup path.
     # There is no Account context on an unauthenticated readiness probe, so do
@@ -160,8 +166,9 @@ async def readiness_check(request: Request):
     try:
         embedding_provider = getattr(service, "embedding_provider", None)
         checks["embedding"] = "ok" if embedding_provider is not None else "not_initialized"
-    except Exception as e:
-        checks["embedding"] = f"error: {e}"
+    except Exception:
+        logger.warning("Readiness check failed for embedding provider", exc_info=True)
+        checks["embedding"] = "error"
 
     all_ok = all(_is_ready_check_ok(v) for v in checks.values())
     status_code = 200 if all_ok else 503
@@ -216,8 +223,20 @@ async def wait_processed(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Wait for all processing to complete."""
-    service = get_service()
-    result = await service.resources.wait_processed(timeout=request.timeout)
+    qm = get_queue_manager()
+    try:
+        status = await qm.wait_complete(timeout=request.timeout)
+    except TimeoutError as exc:
+        raise DeadlineExceededError("queue processing", request.timeout) from exc
+    result = {
+        name: {
+            "processed": s.processed,
+            "requeue_count": getattr(s, "requeue_count", 0),
+            "error_count": s.error_count,
+            "errors": [{"message": e.message} for e in s.errors],
+        }
+        for name, s in status.items()
+    }
     return Response(status="ok", result=result)
 
 

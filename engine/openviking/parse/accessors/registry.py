@@ -51,46 +51,16 @@ class AccessorRegistry:
             self._register_defaults()
 
     def _register_defaults(self) -> None:
-        """Register default accessors."""
-        # GitAccessor - handles git repositories
-        try:
-            from .git_accessor import GitAccessor
+        """Register default local-only accessors.
 
-            self.register(GitAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register GitAccessor: {e}")
+        Remote URL/HTTP/Git/crawler accessors have been intentionally removed
+        from this slimmed memory engine; only local filesystem paths are handled
+        by default (``openviking.ingest`` reads local log files directly without
+        using ``AccessorRegistry``).
+        """
+        from .local_accessor import LocalAccessor
 
-        # WebFeedAccessor - handles sitemap / RSS / Atom URLs (whole-site ingest)
-        try:
-            from .web_feed_accessor import WebFeedAccessor
-
-            self.register(WebFeedAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register WebFeedAccessor: {e}")
-
-        # HTTPAccessor - handles HTTP/HTTPS URLs
-        try:
-            from .http_accessor import HTTPAccessor
-
-            self.register(HTTPAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register HTTPAccessor: {e}")
-
-        # FeishuAccessor - handles Feishu/Lark documents
-        try:
-            from .feishu_accessor import FeishuAccessor
-
-            self.register(FeishuAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register FeishuAccessor: {e}")
-
-        # LocalAccessor - handles local files (lowest priority)
-        try:
-            from .local_accessor import LocalAccessor
-
-            self.register(LocalAccessor())
-        except Exception as e:
-            logger.debug(f"[AccessorRegistry] Failed to register LocalAccessor: {e}")
+        self.register(LocalAccessor())
 
     def register(self, accessor: DataAccessor) -> None:
         """
@@ -176,10 +146,11 @@ class AccessorRegistry:
             )
             return await accessor.access(source, **kwargs)
 
-        # This should not happen if LocalAccessor is registered
+        # Remote URL sources are intentionally unsupported in the local-only build.
         raise RuntimeError(
             f"No accessor found for source: {source_str}. "
-            "LocalAccessor should be registered as a fallback."
+            "Only local filesystem paths are supported by default; remote URL/Git "
+            "resource accessors have been removed."
         )
 
     def clear(self) -> None:

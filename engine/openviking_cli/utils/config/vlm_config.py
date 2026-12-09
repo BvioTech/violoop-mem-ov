@@ -1,20 +1,14 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 import asyncio
-import importlib
 import threading
 import weakref
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Union
 
-from pydantic import BaseModel, Field, PrivateAttr, ValidationInfo, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 from openviking_cli.utils.config.runtime_field import RuntimeField
-
-
-def _load_codex_auth_module():
-    importlib.import_module("openviking.models.vlm")
-    return importlib.import_module("openviking.models.vlm.backends.codex_auth")
 
 
 def _normalize_provider_name(name: Optional[str]) -> Optional[str]:
@@ -280,7 +274,7 @@ class VLMConfig(BaseModel):
         return data
 
     @model_validator(mode="after")
-    def validate_config(self, info: ValidationInfo):
+    def validate_config(self):
         """Validate configuration completeness and consistency"""
         # Validate recursive backup BEFORE normalizing credentials (which clears backup)
         self._validate_no_recursive_backup()
@@ -288,9 +282,15 @@ class VLMConfig(BaseModel):
         self._migrate_legacy_config()
         self._normalize_credentials()
 
-        skip_codex_auth_availability = bool(
-            info.context and info.context.get("skip_codex_auth_availability")
-        )
+        provider_names = [
+            self.provider,
+            self.default_provider,
+            *self.providers,
+            *(cred.provider for cred in self.credentials),
+        ]
+        for name in provider_names:
+            if name and name not in ("openai", "azure"):
+                raise ValueError(f"VLM provider {name!r} is not supported")
 
         if self._has_any_config():
             if not self.model:
@@ -299,19 +299,7 @@ class VLMConfig(BaseModel):
             if self.credentials:
                 for i, cred in enumerate(self.credentials):
                     provider_name = cred.provider or self.provider
-                    if provider_name == "openai-codex":
-                        has_codex_auth_available = (
-                            _load_codex_auth_module().has_codex_auth_available
-                        )
-                        if (
-                            not cred.api_key
-                            and not skip_codex_auth_availability
-                            and not has_codex_auth_available()
-                        ):
-                            raise ValueError(
-                                f"Credential {i} ({cred.id or 'unnamed'}): requires Codex OAuth credentials in ~/.openviking/codex_auth.json"
-                            )
-                    elif provider_name not in ("litellm", None) and not cred.api_key:
+                    if provider_name and not cred.api_key:
                         # Also check providers dict for fallback
                         if not self._get_credential_api_key(cred):
                             raise ValueError(
@@ -319,18 +307,7 @@ class VLMConfig(BaseModel):
                             )
             else:
                 # Legacy validation
-                provider_name = self._resolve_provider_name()
-                if provider_name == "openai-codex":
-                    has_codex_auth_available = _load_codex_auth_module().has_codex_auth_available
-                    if (
-                        not self._get_effective_api_key()
-                        and not skip_codex_auth_availability
-                        and not has_codex_auth_available()
-                    ):
-                        raise ValueError(
-                            "VLM configuration requires Codex OAuth credentials in ~/.openviking/codex_auth.json or an importable Codex CLI auth file"
-                        )
-                elif provider_name != "litellm" and not self._get_effective_api_key():
+                if not self._get_effective_api_key():
                     raise ValueError("VLM configuration requires 'api_key' to be set")
         return self
 
@@ -584,12 +561,6 @@ class VLMConfig(BaseModel):
     def _provider_has_usable_credentials(self, provider_name: str, config: Dict[str, Any]) -> bool:
         if config.get("api_key"):
             return True
-        if provider_name == "litellm":
-            return True
-        if provider_name == "openai-codex":
-            has_codex_auth_available = _load_codex_auth_module().has_codex_auth_available
-
-            return has_codex_auth_available()
         return False
 
     def _get_provider_config_from_credential(self, cred: VLMCredential) -> Dict[str, Any]:
@@ -830,12 +801,6 @@ class VLMConfig(BaseModel):
 
     def is_available(self) -> bool:
         """Check if LLM is configured."""
-        if self._resolve_provider_name() == "openai-codex":
-            has_codex_auth_available = _load_codex_auth_module().has_codex_auth_available
-
-            return bool(self._get_effective_api_key() or has_codex_auth_available())
-        if self._resolve_provider_name() == "litellm":
-            return bool(self.model)
         return self._get_effective_api_key() is not None
 
     def get_vision_completion(

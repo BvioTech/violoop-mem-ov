@@ -6,11 +6,11 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class RerankConfig(BaseModel):
-    """Configuration for rerank API. Supports VikingDB, Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers."""
+    """Configuration for rerank API. Supports Cohere, OpenAI-compatible and Jev providers."""
 
     provider: Optional[str] = Field(
         default=None,
-        description="Rerank provider: 'vikingdb', 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
+        description="Rerank provider: 'cohere', 'openai', or 'jev'. Auto-detected from config if omitted.",
     )
 
     # VikingDB fields
@@ -28,7 +28,7 @@ class RerankConfig(BaseModel):
     )
     api_base: Optional[str] = Field(default=None, description="Custom endpoint URL")
     model: Optional[str] = Field(
-        default=None, description="Model name for OpenAI-compatible, LiteLLM, or Jev providers"
+        default=None, description="Model name for OpenAI-compatible or Jev providers"
     )
     mode: Optional[str] = Field(
         default="noul",
@@ -93,33 +93,17 @@ class RerankConfig(BaseModel):
             if self.mode not in ("noul", "choice"):
                 raise ValueError("Jev rerank mode must be one of ['noul', 'choice']")
 
-        if provider and provider not in [
-            "vikingdb",
-            "cohere",
-            "openai",
-            "litellm",
-            "jev",
-        ]:
-            raise ValueError(
-                "Rerank provider must be one of "
-                "['vikingdb', 'cohere', 'openai', 'litellm', 'jev'], got "
-                f"'{provider}'"
-            )
+        if provider and provider not in ("openai", "cohere", "jev"):
+            raise ValueError(f"Rerank provider {provider!r} is not supported")
         if provider == "openai":
             if not self.api_key or not self.api_base:
                 raise ValueError(
                     "OpenAI-compatible rerank provider requires 'api_key' and 'api_base'"
                 )
-        if provider == "litellm":
-            if not self.model:
-                raise ValueError("LiteLLM rerank provider requires 'model'")
         if provider in ("cohere", "jev"):
             if not self.api_key:
                 label = "Cohere" if provider == "cohere" else "Jev"
                 raise ValueError(f"{label} rerank provider requires 'api_key'")
-        if provider == "vikingdb":
-            if not self.ak or not self.sk:
-                raise ValueError("VikingDB rerank provider requires 'ak' and 'sk'")
         return self
 
     def is_available(self) -> bool:
@@ -129,8 +113,4 @@ class RerankConfig(BaseModel):
             return self.api_key is not None
         if p == "openai":
             return self.api_key is not None and self.api_base is not None
-        if p == "litellm":
-            return self.model is not None
-        if p == "vikingdb":
-            return self.ak is not None and self.sk is not None
         return False
