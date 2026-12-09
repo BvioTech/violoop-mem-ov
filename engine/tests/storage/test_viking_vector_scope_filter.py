@@ -2,18 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import threading
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 
 from openviking.server.identity import RequestContext, Role
+from openviking.storage.acl import AclManager
+from openviking.storage.collection_schemas import CollectionSchemas
 from openviking.storage.expr import And, Eq, In, Or, PathScope, RawDSL
 from openviking.storage.viking_vector_index_backend import (
     VikingVectorIndexBackend,
     _SingleAccountBackend,
 )
 from openviking_cli.session.user_id import UserIdentifier
+from openviking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 
 
 def _ctx(*, role: Role = Role.USER, actor_peer_id: str | None = None) -> RequestContext:
@@ -49,6 +53,24 @@ def _tenant_filter(ctx: RequestContext, *, acl_enabled: bool = False):
     backend = object.__new__(VikingVectorIndexBackend)
     backend.acl_manager = None
     return backend._tenant_filter(ctx, acl_enabled=acl_enabled)
+
+
+def _local_vector_backend(config: VectorDBBackendConfig) -> VikingVectorIndexBackend:
+    backend = VikingVectorIndexBackend(config)
+    settings = SimpleNamespace(vectordb=config, dedicated_vectordb=False)
+    backend.set_vector_config_resolver(
+        SimpleNamespace(resolve=AsyncMock(return_value=settings))
+    )
+    return backend
+
+
+class _AclConfigReader:
+    def __init__(self, enabled: bool):
+        self.enabled = enabled
+
+    async def get_account(self, account_id: str, field: str):
+        del account_id, field
+        return SimpleNamespace(enabled=self.enabled)
 
 
 class _FailingAsyncAdapter:
@@ -184,6 +206,214 @@ async def test_keywords_tenant_search_reuses_scope_filter_and_sets_bm25_fields(a
     )
     backend._acl_enabled.assert_awaited_once_with(ctx)
     backend._get_backend_for_context.assert_awaited_once_with(ctx)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("legacy_mode", [{}, {"acl_mode": None}, {"acl_mode": "none"}])
+async def test_tenant_search_enforces_visible_roots_and_shared_acl(tmp_path, legacy_mode):
+    ctx = _ctx()
+    own_uri = "viking://user/alice/resources/notes"
+    cross_user_uri = "viking://user/bob/resources/notes"
+    records = [
+        {
+            "id": "own",
+            "uri": own_uri,
+            "account_id": "acct",
+            "context_type": "resource",
+            "search_tags": ["memory_type=events"],
+        },
+        {
+            "id": "cross-user",
+            "uri": cross_user_uri,
+            "account_id": "acct",
+            "context_type": "resource",
+            "search_tags": ["memory_type=events"],
+        },
+        {
+            **legacy_mode,
+            "id": "legacy-shared",
+            "uri": "viking://agent/workflows/daily.md",
+            "account_id": "acct",
+            "context_type": "resource",
+        },
+        {
+            **legacy_mode,
+            "id": "default-shared",
+            "uri": "viking://resources/default.md",
+            "account_id": "acct",
+            "context_type": "resource",
+        },
+        {
+            "id": "direct-shared",
+            "uri": "viking://resources/direct.md",
+            "account_id": "acct",
+            "context_type": "resource",
+            "acl_mode": "inherit",
+            "search_tags": ["memory_type=events"],
+            "acl_direct_grants": ["1:user:alice"],
+        },
+        {
+            "id": "inherited-shared",
+            "uri": "viking://resources/inherited.md",
+            "account_id": "acct",
+            "context_type": "resource",
+            "acl_mode": "inherit",
+            "acl_inherited_grants": ["7:user:*"],
+        },
+        {
+            "id": "restricted-inherited-shared",
+            "uri": "viking://resources/restricted-inherited.md",
+            "account_id": "acct",
+            "context_type": "resource",
+            "acl_mode": "restricted",
+            "acl_inherited_grants": ["7:user:*"],
+        },
+        {
+            "id": "restricted-direct-shared",
+            "uri": "viking://resources/restricted-direct.md",
+            "account_id": "acct",
+            "context_type": "resource",
+            "acl_mode": "restricted",
+            "search_tags": ["memory_type=events"],
+            "acl_direct_grants": ["1:user:alice"],
+            "acl_inherited_grants": ["7:user:bob"],
+        },
+        {
+            "id": "denied-shared",
+            "uri": "viking://resources/finance/denied.md",
+            "account_id": "acct",
+            "context_type": "resource",
+            "acl_mode": "inherit",
+            "search_tags": ["memory_type=events"],
+            "acl_direct_grants": [],
+            "acl_inherited_grants": ["3:group:finance"],
+        },
+        {
+            "id": "foreign-account",
+            "uri": "viking://resources/foreign.md",
+            "account_id": "other",
+            "context_type": "resource",
+        },
+    ]
+
+    backend = _local_vector_backend(
+        config=VectorDBBackendConfig(
+            backend="local", name="context", dimension=4, path=str(tmp_path / "vectors")
+        )
+    )
+    try:
+        schema = CollectionSchemas.context_collection("context", 4)
+        # Exercise genuinely absent/null fields without a schema default filling them in.
+        next(field for field in schema["Fields"] if field["FieldName"] == "acl_mode").pop(
+            "DefaultValue"
+        )
+        assert await backend.create_collection("context", schema)
+        acl_config = _AclConfigReader(True)
+        backend.acl_manager = AclManager(backend, acl_config)
+        for record in records:
+            record_ctx = RequestContext(
+                user=UserIdentifier(record["account_id"], ctx.user.user_id), role=Role.ADMIN
+            )
+            await backend._upsert_many_raw(
+                [
+                    {
+                        **record,
+                        "level": 2,
+                        "updated_at": "2026-01-01T00:00:00Z",
+                        "vector": [1.0, 0.0, 0.0, 0.0],
+                    }
+                ],
+                ctx=record_ctx,
+            )
+
+        decay = {
+            "events_time_decay_protection": "0",
+            "request_now": datetime(2026, 1, 8, tzinfo=timezone.utc),
+        }
+        visible = await backend.search_in_tenant(
+            ctx=ctx,
+            query_vector=[1.0, 0.0, 0.0, 0.0],
+            context_type="resource",
+            **decay,
+        )
+        cross_user_only = await backend.search_in_tenant(
+            ctx=ctx,
+            query_vector=[1.0, 0.0, 0.0, 0.0],
+            context_type="resource",
+            **decay,
+            target_directories=[cross_user_uri],
+        )
+        internal = await backend.search_in_tenant(
+            ctx=RequestContext(
+                user=ctx.user,
+                role=ctx.role,
+                bypass_acl=True,
+            ),
+            query_vector=[1.0, 0.0, 0.0, 0.0],
+            context_type="resource",
+            **decay,
+        )
+        finance = await backend.search_in_tenant(
+            ctx=RequestContext(user=ctx.user, role=ctx.role, group_ids=("finance",)),
+            query_vector=[1.0, 0.0, 0.0, 0.0],
+            context_type="resource",
+            **decay,
+            target_directories=["viking://resources/finance"],
+        )
+        assert [record["id"] for record in finance] == ["denied-shared"]
+
+        assert sorted(record["id"] for record in visible) == sorted(
+            [
+                "own",
+                "legacy-shared",
+                "default-shared",
+                "direct-shared",
+                "inherited-shared",
+                "restricted-direct-shared",
+            ]
+        )
+        by_id = {record["id"]: record for record in visible}
+        assert by_id["own"]["_score"] == pytest.approx(0.5)
+        assert by_id["own"]["_origin_score"] == pytest.approx(1.0)
+        assert by_id["legacy-shared"]["_score"] == pytest.approx(1.0)
+        assert "_time_score" not in by_id["legacy-shared"]
+        assert cross_user_only == []
+        assert sorted(record["id"] for record in internal) == sorted(
+            [
+                "own",
+                "cross-user",
+                "legacy-shared",
+                "default-shared",
+                "direct-shared",
+                "inherited-shared",
+                "restricted-inherited-shared",
+                "restricted-direct-shared",
+                "denied-shared",
+            ]
+        )
+
+        acl_config.enabled = False
+        shared = await backend.search_in_tenant(
+            ctx=ctx,
+            query_vector=[1.0, 0.0, 0.0, 0.0],
+            context_type="resource",
+            **decay,
+        )
+        assert sorted(record["id"] for record in shared) == sorted(
+            [
+                "own",
+                "legacy-shared",
+                "default-shared",
+                "direct-shared",
+                "inherited-shared",
+                "restricted-inherited-shared",
+                "restricted-direct-shared",
+                "denied-shared",
+            ]
+        )
+
+    finally:
+        await backend.close()
 
 
 def test_segment_prefix_and_visible_root_ancestor_do_not_elide_tenant_filter():

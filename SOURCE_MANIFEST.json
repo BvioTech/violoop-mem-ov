@@ -25165,7 +25165,7 @@
           "path": "tests/storage/test_viking_vector_scope_filter.py",
           "sha256": "9dad3161627740e890df401ceb2d94a2ed49cee39d82f5daf0bd8f6fae137783",
           "destination": "engine/tests/storage/test_viking_vector_scope_filter.py",
-          "integration_sha256": "49a85ddb034503f7bdf92f93ee7369cb489140a42b9474d13f020d5630f5138a"
+          "integration_sha256": "ffd1d7e753c36d36d67f21bef26f2f4ce81f0d48756b6a4e475e86f45658cb42"
         },
         {
           "path": "tests/storage/test_volcengine_clients.py",
