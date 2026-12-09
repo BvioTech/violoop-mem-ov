@@ -1031,7 +1031,8 @@ impl RAGFSBindingClient {
 impl RAGFSBindingClient {
     /// Create a new RAGFS binding client.
     ///
-    /// `config_path` loads the canonical ov.conf schema. Removed cache schemas are rejected.
+    /// When inline `pathlock` or `path_lock` is absent, `config_path` loads pathlock from
+    /// the canonical ov.conf and validates its backend settings.
     /// `config` is an optional sectioned dict produced by the Python runtime. The `encryption`
     /// section carries `root_key` (32 bytes) and `provider_type` for per-backend encryption.
     #[new]
@@ -1047,7 +1048,7 @@ impl RAGFSBindingClient {
 
         // Phase A (holding GIL): parse the sectioned config into an owned RagfsConfig.
         let mut ragfs_cfg = RagfsConfig::default();
-        let mut pathlock = config_path.map(pathlock_from_file).transpose()?.flatten();
+        let mut pathlock: Option<serde_json::Value> = None;
 
         let mut inline_git_cfg: Option<ragfs::git::GitConfig> = None;
         if let Some(cfg) = config {
@@ -1104,6 +1105,11 @@ impl RAGFSBindingClient {
             }
         }
 
+        if pathlock.is_none() {
+            if let Some(path) = config_path {
+                pathlock = pathlock_from_file(path)?;
+            }
+        }
         if let Some(pathlock) = pathlock {
             ragfs_cfg.pathlock = pathlock_config_from_value(&pathlock).map_err(PyValueError::new_err)?;
         }
@@ -2679,6 +2685,43 @@ mod tests {
             assert!(instance.is_ok());
         });
 
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn constructor_checks_removed_file_backends_only_without_inline_pathlock() {
+        Python::initialize();
+        let path = std::env::temp_dir().join(format!(
+            "openviking-pathlock-file-fallback-{}.json",
+            std::process::id()
+        ));
+        Python::attach(|py| {
+            let client_type = py.get_type::<RAGFSBindingClient>();
+            let pathlock = PyDict::new(py);
+            pathlock.set_item("provider", "filesystem").unwrap();
+            let config = PyDict::new(py);
+            config.set_item("pathlock", pathlock).unwrap();
+            let kwargs = PyDict::new(py);
+            kwargs.set_item("config_path", path.to_str().unwrap()).unwrap();
+
+            for (file_config, expected) in [
+                (r#"{"cache":{}}"#, CACHE_UNSUPPORTED),
+                (r#"{"git":{"backend":"s3"}}"#, S3_UNSUPPORTED),
+                (r#"{"storage":{"agfs":{"backend":"s3"}}}"#, S3_UNSUPPORTED),
+                (r#"{"storage":{"agfs":{"pathlock":{"provider":"cache"}}}}"#, CACHE_UNSUPPORTED),
+                (r#"{"storage":{"agfs":{"queuefs":{"backend":"cache"}}}}"#, CACHE_UNSUPPORTED),
+                (r#"{"storage":{"agfs":{"cachefs":{"backend":"cache"}}}}"#, CACHE_UNSUPPORTED),
+            ] {
+                fs::write(&path, file_config).unwrap();
+                kwargs.set_item("config", &config).unwrap();
+                client_type.call((), Some(&kwargs)).unwrap();
+
+                kwargs.set_item("config", py.None()).unwrap();
+                let err = client_type.call((), Some(&kwargs)).unwrap_err();
+                assert!(err.is_instance_of::<PyValueError>(py), "{file_config}");
+                assert_eq!(err.value(py).to_string(), expected, "{file_config}");
+            }
+        });
         fs::remove_file(path).unwrap();
     }
 

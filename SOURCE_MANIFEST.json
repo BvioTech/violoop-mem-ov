@@ -4487,7 +4487,7 @@
           "path": "crates/ragfs-python/src/lib.rs",
           "sha256": "fa784a163252a14b3ab0effac3ed9601bceea5b768f32786d2175eda2949c920",
           "destination": "engine/crates/ragfs-python/src/lib.rs",
-          "integration_sha256": "70425b17d81ed666209b25e9020334c6bc020795c15ad6ef1915958aa4c4ed16"
+          "integration_sha256": "de5202a4113ad6cb2e25726f65b2cb073c975479599fb16977685510e80c9b71"
         },
         {
           "path": "crates/ragfs/Cargo.toml",
