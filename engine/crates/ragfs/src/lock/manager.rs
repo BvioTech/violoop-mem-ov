@@ -28,9 +28,9 @@ use super::types::{
 /// Configuration for the PathLockManager.
 #[derive(Debug, Clone)]
 pub struct PathLockConfig {
-    /// Built-in provider name: `filesystem`, `memory`, or `cache`.
+    /// Built-in provider name: `filesystem` or `memory`.
     pub provider: String,
-    /// OpenViking instance name used by the cache-backed provider.
+    /// Optional OpenViking instance namespace from the binding configuration.
     pub namespace: Option<String>,
     /// Default wait timeout for auto-acquired locks.
     pub lock_timeout_secs: f64,

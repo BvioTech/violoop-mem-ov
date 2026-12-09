@@ -40,34 +40,12 @@ class RagfsBindingConfig:
         cachefs = getattr(self.agfs, "cachefs", None)
         cachefs_backend = getattr(cachefs, "backend", "local")
         pathlock = self.agfs.pathlock.model_dump(mode="json", exclude_none=True)
-        pathlock_uses_cache = pathlock.get("provider") == "cache"
-        uses_runtime = cachefs_backend == "cache" or queue_backend == "cache" or pathlock_uses_cache
-        if (
-            pathlock_uses_cache
-            and self.cache is not None
-            and self.cache.provider.strip() != "redis"
+        if self.cache is not None or any(
+            backend in ("cache", "redis")
+            for backend in (cachefs_backend, queue_backend, pathlock.get("provider"))
         ):
-            raise ValueError("cache-backed PathLock requires top-level cache.provider=redis")
-        if self.cache is not None and uses_runtime:
-            cache_config = _build_provider_cache_config(
-                self.cache,
-                cachefs,
-                cachefs_backend == "cache",
-                uses_runtime,
-            )
-        elif self.cache is not None:
-            cache_config = _disabled_cache_config(cachefs)
-        else:
-            if uses_runtime:
-                raise ValueError(
-                    "top-level cache config is required when CacheFS, QueueFS, or cache-backed PathLock "
-                    "uses the shared Runtime"
-                )
-            cache_config = _disabled_cache_config(cachefs)
-        binding_config: Dict[str, Any] = {
-            "cache": cache_config,
-            "pathlock": pathlock,
-        }
+            raise ValueError("Redis cache backend is not supported in this build")
+        binding_config: Dict[str, Any] = {"pathlock": pathlock}
 
         if self.log is not None:
             binding_config["log"] = self.log
@@ -83,46 +61,6 @@ class RagfsBindingConfig:
             }
 
         return binding_config
-
-
-def _disabled_cache_config(cachefs_model: Any) -> Dict[str, Any]:
-    traversal_mode = getattr(cachefs_model, "traversal_mode", "backend")
-    return {
-        "enabled": False,
-        "runtime_enabled": False,
-        "provider": "redis",
-        "namespace": getattr(cachefs_model, "namespace", "openviking"),
-        "max_file_size_bytes": getattr(cachefs_model, "max_file_size_bytes", 1024 * 1024),
-        "traversal_mode": getattr(traversal_mode, "value", traversal_mode),
-        "bypass_prefixes": list(getattr(cachefs_model, "bypass_prefixes", [])),
-    }
-
-
-def _build_provider_cache_config(
-    provider_config: Any,
-    cachefs_model: Any,
-    cachefs_enabled: bool,
-    runtime_enabled: bool,
-) -> Dict[str, Any]:
-    provider = provider_config.provider.strip()
-    params = dict(provider_config.params)
-    cache_config = _disabled_cache_config(cachefs_model)
-    cache_config.update(
-        {
-            "enabled": cachefs_enabled,
-            "runtime_enabled": runtime_enabled,
-            "provider": provider,
-        }
-    )
-    if provider == "redis":
-        from openviking_cli.utils.config.agfs_config import RedisCacheConfig
-
-        redis = RedisCacheConfig.model_validate(params)
-        cache_config["redis"] = redis.model_dump(mode="json")
-        return cache_config
-    if provider == "dynamic":
-        cache_config["dynamic"] = params
-    return cache_config
 
 
 def _run_coro_blocking(coro: Any) -> Any:

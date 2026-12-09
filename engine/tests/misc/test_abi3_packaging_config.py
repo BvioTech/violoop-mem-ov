@@ -96,7 +96,7 @@ def test_root_build_system_includes_maturin_for_isolated_builds():
     assert '"build",' in setup_py
     assert '"--release",' in setup_py
     cargo_toml = _read_text("crates/ragfs-python/Cargo.toml")
-    assert 'default = ["extension-module", "s3"]' in cargo_toml
+    assert 'default = ["extension-module"]' in cargo_toml
     assert '"--out",' in setup_py
     assert "tmpdir," in setup_py
     assert 'shutil.which("maturin")' not in setup_py

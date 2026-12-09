@@ -31,7 +31,8 @@ def test_retained_engine_files_match_manifest_and_documented_omissions_are_absen
                     *manifest.get('bot_removal', {}).get('deleted_files', []),
                     *manifest.get('test_cleanup', {}).get('deleted_files', []),
                     *manifest.get('service_scope_removal', {}).get('deleted_files', []),
-                    *manifest.get('peripheral_pr1_removal', {}).get('deleted_files', [])}
+                    *manifest.get('peripheral_pr1_removal', {}).get('deleted_files', []),
+                    *manifest.get('ragfs_pr2_removal', {}).get('deleted_files', [])}
                 assert not p.exists() and not p.is_symlink(), relative
                 if entry.get('preserved_at'):
                     preserved = ROOT / entry['preserved_at']
@@ -41,6 +42,10 @@ def test_retained_engine_files_match_manifest_and_documented_omissions_are_absen
             if entry['destination'].startswith('engine/') and entry['destination'] not in edited:
                 data = str(p.readlink()).encode() if p.is_symlink() else p.read_bytes()
                 assert hashlib.sha256(data).hexdigest() == entry.get('integration_sha256', entry['sha256']), str(p)
+    for path in ('plugins/s3fs', 'cache', 'cache_runtime', 'git/backends/s3.rs'):
+        assert not (ROOT / 'engine/crates/ragfs/src' / path).exists(), path
+
+
 def test_service_is_self_contained_and_packaging_has_no_retired_sources():
     import re
     for f in (ROOT / 'service').glob('*.js'):

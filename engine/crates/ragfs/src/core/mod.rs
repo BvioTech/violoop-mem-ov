@@ -24,10 +24,6 @@ pub mod types;
 
 // Re-export commonly used types
 pub use crate::multibackend::{FsContextResolver, MetaStateStore};
-#[cfg(feature = "cache")]
-pub use builder::{
-    build_configured_stack, CacheFsConfig, CacheRuntimeProviderConfig, CacheStackConfig,
-};
 pub use builder::{
     build_default_stack, build_stack_with_mountable, register_builtin_plugins,
     EncryptionConfig as BuilderEncryptionConfig, RagfsConfig, RagfsStack,
