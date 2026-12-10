@@ -40,7 +40,8 @@ function nativeConfig(config, gatewayUrl, token, engineKey) {
   return {
     // api_key mode restricts ROOT to admin routes. The native gateway mode
     // validates this secret and uses our fixed account/user headers.
-    server: { host: '127.0.0.1', port, workers: 1, auth_mode: 'trusted', root_api_key: engineKey },
+    server: { host: '127.0.0.1', port, workers: 1, auth_mode: 'trusted', root_api_key: engineKey,
+      agent_evolution: { enabled: false } },
     storage: { workspace: path.join(config.dataDir, 'openviking'), vectordb: { backend: 'local' }, agfs: { backend: 'local' } },
     embedding: { dense: { provider: 'openai', api_base: gatewayUrl, api_key: token,
       model: 'bge-m3', dimension: 1024, input: 'text', encoding_format: 'float',
@@ -49,7 +50,12 @@ function nativeConfig(config, gatewayUrl, token, engineKey) {
       max_concurrent: 4, max_retries: 1 },
     vlm: { provider: 'openai', api_base: gatewayUrl, api_key: token, model: 'violoop-memory',
       temperature: 0, max_tokens: config.openviking.llmMaxTokens, max_concurrent: 2, max_retries: 1 },
-    memory: { link_enabled: true, custom_templates_dir: path.join(config.openviking.runtimeDir, 'memory-templates') },
+    memory: {
+      link_enabled: true,
+      custom_templates_dir: path.join(config.openviking.runtimeDir, 'memory-templates'),
+      session_skill_extraction_enabled: false,
+    },
+    agent_evolution: { enabled: false },
     output_language_override: config.openviking.outputLanguage || '',
     queue_workers: { session_commit: { max_concurrent: 1 }, add_resource: { max_concurrent: 1 },
       external_parse: { max_concurrent: 1 }, reindex: { max_concurrent: 1 }, external_task: { max_concurrent: 1 } },
