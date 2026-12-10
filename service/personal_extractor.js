@@ -886,6 +886,7 @@ class PersonalIngestJournal {
           if (!anyCommitted || strictEvidence) {
             throw Object.assign(new Error('Extraction model returned invalid JSON output'), { status: 502, retryable: true })
           }
+          finished = true
           break
         }
 
@@ -922,7 +923,8 @@ class PersonalIngestJournal {
               !upsertNodes.length && !patchNodes.length && !deleteNodes.length && !mergeNodes.length &&
               !upsertRelations.length && !patchRelations.length && !deleteRelations.length
             ) {
-              if (strictEvidence) throw fail('invalid_input', 'The edit contained no graph operations. Edit the graph or explicitly skip.')
+              if (strictEvidence || !anyCommitted) throw fail('invalid_input', 'The edit contained no graph operations. Edit the graph or explicitly skip.')
+              finished = true
               break
             }
 
@@ -977,11 +979,20 @@ class PersonalIngestJournal {
             continue
           }
         }
-        if (strictEvidence) throw fail('invalid_extraction_action', 'Working-memory analysis returned an unknown action', 502)
+        if (strictEvidence || !anyCommitted) throw fail('invalid_extraction_action', 'Extraction returned an unknown action', 502)
+        finished = true
         break
       }
 
-      if (strictEvidence && !finished) throw fail('extraction_incomplete', 'Working-memory analysis did not complete within its turn budget', 502)
+      if (!finished) {
+        throw fail(
+          'extraction_incomplete',
+          strictEvidence
+            ? 'Working-memory analysis did not complete within its turn budget'
+            : 'Memory extraction did not complete within its turn budget',
+          502
+        )
+      }
       record.status = 'completed'
       record.retryable = false
       record.completedAt = new Date().toISOString()
@@ -991,7 +1002,7 @@ class PersonalIngestJournal {
       }
       this.save(record)
     } catch (err) {
-      const partial = anyCommitted && strictEvidence
+      const partial = anyCommitted
       record.status = 'failed'
       record.retryable = err.retryable !== false && !partial
       record.error = err.message || 'Extraction failed'

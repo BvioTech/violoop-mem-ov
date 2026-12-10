@@ -40,7 +40,8 @@ function safeRealpath(p) {
 }
 
 function isCoreMarkdown(relPosix, text) {
-  if (/(^|\/)(core|profile|preferences)(\/|$)/i.test(relPosix)) return true
+  const normalized = relPosix.replace(/\.md$/i, '')
+  if (/(^|\/)(core|profile|preferences)(\/|$)/i.test(normalized)) return true
   const fm = /^---\r?\n([\s\S]{0,1500}?)\r?\n---/.exec(text)
   if (fm && /(^|\n)\s*core\s*:\s*true\b/i.test(fm[1])) return true
   return false

@@ -3291,6 +3291,7 @@ test('GET /v2/legacy/snapshot reads legacy graph.db and OpenViking markdown as r
   fs.mkdirSync(path.join(ovDir, 'preferences'), { recursive: true })
   fs.mkdirSync(path.join(ovDir, 'events'), { recursive: true })
   fs.writeFileSync(path.join(ovDir, '.abstract.md'), 'directory abstract should be skipped')
+  fs.writeFileSync(path.join(ovDir, 'profile.md'), '我是前端架构师，常驻上海')
   fs.writeFileSync(path.join(ovDir, 'preferences', 'deploy.md'), '生产发布一律先跑单测')
   fs.writeFileSync(path.join(ovDir, 'events', 'trip.md'), '四月去过深圳出差')
 
@@ -3298,38 +3299,200 @@ test('GET /v2/legacy/snapshot reads legacy graph.db and OpenViking markdown as r
   const summary = await f.call('GET', '/v2/legacy/snapshot?summary_only=1')
   assert.equal(summary.status, 200)
   assert.equal(summary.body.available, true)
-  assert.equal(summary.body.counts.total, 7)
+  assert.equal(summary.body.counts.total, 8)
   assert.equal(summary.body.counts.curated, 1)
-  assert.equal(summary.body.counts.core, 2)
+  assert.equal(summary.body.counts.core, 3)
   assert.equal(summary.body.counts.normal, 4)
   assert.deepEqual(summary.body.items, [])
   assert.equal(summary.body.sources.length, 2)
 
   // 4) Full paginated read orders curated -> core -> normal
-  const page1 = await f.call('GET', '/v2/legacy/snapshot?limit=3&offset=0')
+  const page1 = await f.call('GET', '/v2/legacy/snapshot?limit=4&offset=0')
   assert.equal(page1.status, 200)
   assert.equal(page1.body.has_more, true)
-  assert.equal(page1.body.items.length, 3)
+  assert.equal(page1.body.items.length, 4)
   assert.equal(page1.body.items[0].priority, 'curated')
   assert.match(page1.body.items[0].text, /老王/)
   assert.equal(page1.body.items[1].priority, 'core')
   assert.equal(page1.body.items[2].priority, 'core')
+  assert.equal(page1.body.items[3].priority, 'core')
+  assert.ok(page1.body.items.some(i => i.origin_id.endsWith('profile.md') && i.priority === 'core'))
   assert.ok(page1.body.items.every(i => !/\.abstract\.md/.test(i.origin_id)))
 
-  // 5) priority_only filters strictly to curated + core
+  // 5) priority_only filters strictly to curated + core (including standalone profile.md)
   const prio = await f.call('GET', '/v2/legacy/snapshot?priority_only=1')
   assert.equal(prio.status, 200)
-  assert.equal(prio.body.total, 3)
+  assert.equal(prio.body.total, 4)
   assert.ok(prio.body.items.every(i => ['curated', 'core'].includes(i.priority)))
+  assert.ok(prio.body.items.some(i => i.origin_id.endsWith('profile.md')))
 
   // 6) kind filter isolates OpenViking markdown only
   const ovOnly = await f.call('GET', '/v2/legacy/snapshot?kind=legacy_openviking')
   assert.equal(ovOnly.status, 200)
-  assert.equal(ovOnly.body.total, 2)
+  assert.equal(ovOnly.body.total, 3)
   assert.ok(ovOnly.body.items.every(i => i.source_kind === 'legacy_openviking'))
 
   // 7) Personal store remains untouched (legacy is read-only clue source, never auto-dumped)
   const graphSummary = await f.call('POST', '/v2/memory/read', { action: 'summary' })
   assert.equal(graphSummary.status, 200)
   assert.equal(graphSummary.body.node_count, 0)
+})
+
+test('PR review security & reliability regressions: brief revocation on facet tightening, cross-field recipient ambiguity, explore-exhausted ingest retryability, and YAML external mode', async t => {
+  // 1) F1: Tightening facet A from public -> private revokes its derived public brief even while facet B remains public
+  const f = await createServiceFixture(t)
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    reason: 'create two public facets without explicit brief',
+    upsert_nodes: [
+      {
+        id: 'topic:compensation',
+        type: 'topic',
+        label: '团队薪酬方案',
+        facets: [
+          { facet_id: 'a_secret', summary: '机密底薪代号ALPHABETA', content: '机密底薪代号ALPHABETA 详述', privacy: 'public', sharing_basis: 'public_fact' },
+          { facet_id: 'b_public', summary: '团队采用季度绩效评估', content: '团队采用季度绩效评估制度', privacy: 'public', sharing_basis: 'public_fact' },
+        ],
+      },
+    ],
+  })
+  assert.equal(seed.status, 200)
+  const beforePub = await f.call('POST', '/v2/memory/read', { action: 'get', id: 'topic:compensation', level: 0, audience: { mode: 'public' } })
+  assert.ok(beforePub.body.brief.includes('ALPHABETA'))
+
+  const tighten = await f.call('POST', '/v2/memory/edit', {
+    reason: 'downgrade facet a_secret to private',
+    patch_nodes: [{ id: 'topic:compensation', facets: [{ facet_id: 'a_secret', privacy: 'private' }] }],
+  })
+  assert.equal(tighten.status, 200)
+
+  const afterPub = await f.call('POST', '/v2/memory/read', { action: 'get', id: 'topic:compensation', level: 0, audience: { mode: 'public' } })
+  assert.equal(afterPub.body.brief.includes('ALPHABETA'), false, 'Revoked facet summary must not leak through public brief')
+  assert.match(afterPub.body.brief, /季度绩效评估/)
+
+  const pubSearch = await f.call('POST', '/v1/search', {
+    query: 'ALPHABETA',
+    keywords: ['ALPHABETA'],
+    minScore: 0.95,
+    audience: { mode: 'public' },
+  })
+  assert.equal(pubSearch.body.results.length, 0, 'Revoked facet brief must not be matchable in public search')
+
+  const composeAfter = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    isGroup: false,
+    recipientCandidates: ['Unknown'],
+    text: 'ALPHABETA 团队薪酬方案',
+    includePersona: false,
+  })
+  assert.equal(composeAfter.status, 200)
+  assert.equal(JSON.stringify(composeAfter.body.memories).includes('ALPHABETA'), false)
+
+  // 2) F2: Recipient name resolution checks ambiguity across canonical label, aliases, and contacts.name
+  const seedPeople = await f.call('POST', '/v2/memory/edit', {
+    reason: 'seed cross-field homonyms',
+    upsert_nodes: [
+      {
+        id: 'person:zhangsan-a',
+        type: 'person',
+        label: '张三',
+        facets: [{ facet_id: 'main', summary: '张三A 一对一秘密', content: '张三A 一对一秘密 TOKEN_ZA', privacy: 'shared', share_with: ['person:zhangsan-a'], sharing_basis: 'explicit' }],
+      },
+      {
+        id: 'person:zhangsan-b',
+        type: 'person',
+        label: '张伟',
+        aliases: ['张三'],
+        facets: [{ facet_id: 'main', summary: '张伟别名张三', content: '张伟公开信息', privacy: 'public', sharing_basis: 'public_fact' }],
+      },
+      {
+        id: 'person:lisi-a',
+        type: 'person',
+        label: '李四',
+        facets: [{ facet_id: 'main', summary: '李四A 一对一秘密', content: '李四A 一对一秘密 TOKEN_LA', privacy: 'shared', share_with: ['person:lisi-a'], sharing_basis: 'explicit' }],
+      },
+      {
+        id: 'person:lisi-b',
+        type: 'person',
+        label: '李明',
+        contacts: [{ channel: 'wechat', account: 'wxid_liming', name: '李四' }],
+        facets: [{ facet_id: 'main', summary: '李明联系人名李四', content: '李明公开信息', privacy: 'public', sharing_basis: 'public_fact' }],
+      },
+    ],
+  })
+  assert.equal(seedPeople.status, 200)
+  assert.throws(() => f.service.app.store._resolveRecipientRow('张三'), err => err.code === 'ambiguous_recipient')
+  assert.throws(() => f.service.app.store._resolveRecipientRow('李四'), err => err.code === 'ambiguous_recipient')
+
+  const ambigCompose = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    isGroup: false,
+    recipientCandidates: ['张三'],
+    text: 'TOKEN_ZA',
+    includePersona: false,
+  })
+  assert.equal(ambigCompose.status, 200)
+  assert.equal(ambigCompose.body.recipientStatus, 'ambiguous')
+  assert.deepEqual(ambigCompose.body.audience, { mode: 'public' })
+  assert.equal(JSON.stringify(ambigCompose.body.memories).includes('TOKEN_ZA'), false)
+
+  // 3) F3: Ordinary ingest exhausting explore turns without edit/skip/done fails as retryable instead of completed
+  let llmMode = 'explore_forever'
+  let commitCalls = 0
+  const f3 = await createServiceFixture(t, {
+    callLlm: async () => {
+      if (llmMode === 'explore_forever') {
+        return JSON.stringify({ action: 'explore', ops: [{ op: 'summary' }] })
+      }
+      commitCalls++
+      if (commitCalls > 1) return JSON.stringify({ action: 'done' })
+      return JSON.stringify({
+        action: 'edit',
+        final: true,
+        reason: 'retry succeeded',
+        upsert_nodes: [{ id: 'topic:retry-ok', type: 'topic', label: 'RetryOK', content: '重试后成功提取', privacy: 'private' }],
+      })
+    },
+  })
+  const ingestPayload = {
+    episode: {
+      sessionId: 'sess-explore-exhaust',
+      messages: [{ id: 'm1', role: 'user', content: '记住 RetryOK 这件事', createdAt: 1730000000000 }],
+    },
+  }
+  const firstIngest = await f3.call('POST', '/v2/ingest', ingestPayload)
+  assert.equal(firstIngest.status, 202)
+  await f3.service.app.drainSubmissions()
+  const firstDone = (await f3.call('GET', `/v2/ingests/${firstIngest.body.ingestId}`)).body
+  assert.equal(firstDone.status, 'failed')
+  assert.equal(firstDone.retryable, true)
+  assert.match(firstDone.error, /turn budget/i)
+
+  // Retry of identical ingest must not return duplicate and must succeed once model edits
+  llmMode = 'commit'
+  const retryIngest = await f3.call('POST', '/v2/ingest', ingestPayload)
+  assert.equal(retryIngest.status, 202)
+  assert.notEqual(retryIngest.body.status, 'duplicate')
+  await f3.service.app.drainSubmissions()
+  const retryDone = (await f3.call('GET', `/v2/ingests/${retryIngest.body.ingestId}`)).body
+  assert.equal(retryDone.status, 'completed')
+  assert.equal(retryDone.retryable, false)
+
+  // 4) F4: YAML openviking.mode: external without engine field is preserved
+  const { loadConfig } = require('../config')
+  const extYaml = path.join(f.root, 'external.yaml')
+  fs.writeFileSync(extYaml, 'backend: openviking\nopenviking:\n  mode: external\n  url: http://10.0.0.9:1933\n')
+  const extCfg = loadConfig(['--config', extYaml], {})
+  assert.equal(extCfg.engine, 'openviking')
+  assert.equal(extCfg.openviking.mode, 'external')
+  assert.equal(extCfg.openviking.url, 'http://10.0.0.9:1933')
+
+  const overrideCfg = loadConfig(['--config', extYaml, '--engine', 'personal'], {})
+  assert.equal(overrideCfg.engine, 'personal')
+  assert.equal(overrideCfg.openviking.mode, 'personal')
+
+  const managedYaml = path.join(f.root, 'managed.yaml')
+  fs.writeFileSync(managedYaml, 'backend: openviking\nopenviking:\n  mode: managed\n')
+  const managedCfg = loadConfig(['--config', managedYaml], {})
+  assert.equal(managedCfg.engine, 'personal')
+  assert.equal(managedCfg.openviking.mode, 'personal')
 })

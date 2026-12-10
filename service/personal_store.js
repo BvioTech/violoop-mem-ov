@@ -1603,21 +1603,41 @@ class PersonalMemoryStore {
         if (!remainingFacets.length) throw fail('invalid_input', `Node ${existingNode.id} must retain at least one facet`)
         const anyRemainingPublic = remainingFacets.some(f => f.privacy === 'public')
         const allRemainingPublic = remainingFacets.every(f => f.privacy === 'public')
-        const oldAutoBrief120 = existingFacets.length === 1 ? firstSentence(existingFacets[0].summary, 120) : null
-        const oldAutoBrief160 = existingFacets.length === 1 ? firstSentence(existingFacets[0].summary, 160) : null
-        const briefWasAuto = !existingNode.brief || existingNode.brief === oldAutoBrief120 || existingNode.brief === oldAutoBrief160
-        if (patch.brief === undefined && anyFacetTextPatched && remainingFacets.length === 1 && remainingFacets[0].summary && briefWasAuto) {
+        const matchesAutoBrief = (brief, facet) => Boolean(brief) && (
+          brief === firstSentence(facet.summary, 120) || brief === firstSentence(facet.summary, 160)
+        )
+        const remainingById = new Map(remainingFacets.map(f => [f.facet_id, f]))
+        const derivedFromFacets = existingFacets.filter(f => matchesAutoBrief(existingNode.brief, f))
+        const briefWasAuto = !existingNode.brief || derivedFromFacets.length > 0
+        const publicFacetRevoked = existingFacets.some(f => {
+          if (f.privacy !== 'public') return false
+          const rem = remainingById.get(f.facet_id)
+          return !rem || rem.privacy !== 'public'
+        })
+        const derivedSourceRevokedOrChanged = derivedFromFacets.some(f => {
+          const rem = remainingById.get(f.facet_id)
+          return !rem || (f.privacy === 'public' && rem.privacy !== 'public') || rem.summary !== f.summary
+        })
+        const stillBackedByPublicFacet = remainingFacets.some(f => f.privacy === 'public' && matchesAutoBrief(existingNode.brief, f))
+        if (
+          patch.brief === undefined
+          && briefWasAuto
+          && ((derivedSourceRevokedOrChanged && !stillBackedByPublicFacet) || (!existingNode.brief && anyFacetTextPatched))
+        ) {
+          const sourceFacet = remainingFacets.find(f => f.privacy === 'public') || remainingFacets[0]
           const derivedPriv = !anyRemainingPublic
             ? 'private'
-            : (rawPatchBriefPriv || (remainingFacets[0].privacy === 'public' ? 'public' : 'private'))
+            : (rawPatchBriefPriv || (sourceFacet.privacy === 'public' ? 'public' : 'private'))
           this.db.prepare('UPDATE nodes SET brief = ?, brief_privacy = ? WHERE id = ?')
-            .run(firstSentence(remainingFacets[0].summary, 120), derivedPriv, existingNode.id)
+            .run(firstSentence(sourceFacet.summary, 120), derivedPriv, existingNode.id)
         } else {
           const nextBriefPriv = !anyRemainingPublic
             ? 'private'
             : rawPatchBriefPriv
               ? rawPatchBriefPriv
-              : (patch.brief !== undefined ? (allRemainingPublic ? 'public' : 'private') : existingNode.brief_privacy)
+              : patch.brief !== undefined
+                ? (allRemainingPublic ? 'public' : 'private')
+                : (publicFacetRevoked ? 'private' : existingNode.brief_privacy)
           this.db.prepare('UPDATE nodes SET brief_privacy = ? WHERE id = ?').run(nextBriefPriv, existingNode.id)
         }
         this._reindexNodeFts(existingNode.id, { endpointsChanged: labelChanged })
@@ -1993,32 +2013,30 @@ class PersonalMemoryStore {
     const trimmed = rawEntry.trim()
     const byId = this.resolveNodeRow(trimmed)
     if (byId) return byId
-    const byLabel = this.db.prepare('SELECT * FROM nodes WHERE lower(label) = lower(?) ORDER BY id').all(trimmed)
-    if (byLabel.length > 1) {
-      const desc = byLabel.slice(0, 5).map(r => `${r.id} ("${r.label}"${r.brief ? ` — ${r.brief}` : ''})`).join(', ')
-      throw fail('ambiguous_recipient', `Ambiguous recipient "${trimmed}" matches multiple nodes: [${desc}]. Pass the exact node ID.`)
-    }
-    if (byLabel.length === 1) return byLabel[0]
-    const candidates = this.db.prepare("SELECT * FROM nodes WHERE aliases_json != '[]' OR contacts_json != '[]' ORDER BY id").all()
     const lower = trimmed.toLowerCase()
-    const byAlias = candidates.filter(r => parseJson(r.aliases_json, []).some(a => String(a).toLowerCase() === lower))
-    if (byAlias.length > 1) {
-      const desc = byAlias.slice(0, 5).map(r => `${r.id} ("${r.label}"${r.brief ? ` — ${r.brief}` : ''})`).join(', ')
-      throw fail('ambiguous_recipient', `Ambiguous recipient alias "${trimmed}" matches multiple nodes: [${desc}]. Pass the exact node ID.`)
+    const matched = new Map()
+    const matchedKinds = new Set()
+    const addMatches = (rows, kind) => {
+      if (!rows.length) return
+      matchedKinds.add(kind)
+      for (const row of rows) {
+        if (!matched.has(row.id)) matched.set(row.id, row)
+      }
     }
-    if (byAlias.length === 1) return byAlias[0]
-    const byContactAccount = candidates.filter(r => parseJson(r.contacts_json, []).some(c => c && c.account && String(c.account).toLowerCase() === lower))
-    if (byContactAccount.length > 1) {
-      const desc = byContactAccount.slice(0, 5).map(r => `${r.id} ("${r.label}"${r.brief ? ` — ${r.brief}` : ''})`).join(', ')
-      throw fail('ambiguous_recipient', `Ambiguous recipient contact account "${trimmed}" matches multiple nodes: [${desc}]. Pass the exact node ID.`)
+    addMatches(this.db.prepare('SELECT * FROM nodes WHERE lower(label) = lower(?) ORDER BY id').all(trimmed), 'label')
+    const candidates = this.db.prepare("SELECT * FROM nodes WHERE aliases_json != '[]' OR contacts_json != '[]' ORDER BY id").all()
+    addMatches(candidates.filter(r => parseJson(r.aliases_json, []).some(a => String(a).toLowerCase() === lower)), 'alias')
+    addMatches(candidates.filter(r => parseJson(r.contacts_json, []).some(c => c && c.account && String(c.account).toLowerCase() === lower)), 'contact account')
+    addMatches(candidates.filter(r => parseJson(r.contacts_json, []).some(c => c && c.name && String(c.name).toLowerCase() === lower)), 'contact name')
+    if (matched.size > 1) {
+      const rows = [...matched.values()].sort((a, b) => a.id.localeCompare(b.id))
+      const desc = rows.slice(0, 5).map(r => `${r.id} ("${r.label}"${r.brief ? ` — ${r.brief}` : ''})`).join(', ')
+      const kindLabel = matchedKinds.size === 1 && !matchedKinds.has('label')
+        ? ` ${[...matchedKinds][0]}`
+        : ''
+      throw fail('ambiguous_recipient', `Ambiguous recipient${kindLabel} "${trimmed}" matches multiple nodes: [${desc}]. Pass the exact node ID.`)
     }
-    if (byContactAccount.length === 1) return byContactAccount[0]
-    const byContactName = candidates.filter(r => parseJson(r.contacts_json, []).some(c => c && c.name && String(c.name).toLowerCase() === lower))
-    if (byContactName.length > 1) {
-      const desc = byContactName.slice(0, 5).map(r => `${r.id} ("${r.label}"${r.brief ? ` — ${r.brief}` : ''})`).join(', ')
-      throw fail('ambiguous_recipient', `Ambiguous recipient contact name "${trimmed}" matches multiple nodes: [${desc}]. Pass the exact node ID.`)
-    }
-    return byContactName[0] || null
+    return matched.size === 1 ? [...matched.values()][0] : null
   }
 
   _collectRecipientCircles(nodeId) {
