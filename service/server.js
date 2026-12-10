@@ -57,6 +57,7 @@ async function start(config, { runtimeOptions } = {}) {
     }
     app = require('./personal_adapter').createPersonalApp({
       dataDir: config.dataDir,
+      legacyMemoryDir: config.legacyMemoryDir || null,
       ...config.openviking,
       runtime,
       callLlm: runtimeOptions?.callLlm,

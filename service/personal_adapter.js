@@ -3,6 +3,7 @@
 const { createHash } = require('crypto')
 const { PersonalMemoryStore, DEFAULT_RECALL_BUDGET_CHARS, normalizeAudience } = require('./personal_store')
 const { PersonalIngestJournal, defaultCallDeviceLlm } = require('./personal_extractor')
+const { collectLegacySnapshot } = require('./personal_legacy')
 const { validateVikingUri } = require('./openviking_uri')
 const { previewBudget } = require('./retrieval_budget')
 const manual = require('./openviking_manual')
@@ -135,6 +136,8 @@ function createPersonalApp({
   account = 'default',
   actorPeer = 'violoop',
   runtime = null,
+  legacySourceFile = null,
+  legacyMemoryDir = null,
   deviceModelUrl = 'http://127.0.0.1:9090/internal/memory/chat/completions',
   llmMaxTokens = 4096,
   callLlm,
@@ -564,6 +567,25 @@ function createPersonalApp({
         }
         if (p === '/v2/migration/status') {
           return json(res, 200, { phase: 'activated', running: false, activated: true, pendingCount: 0, completedCount: 0, failedCount: 0 })
+        }
+        if (p === '/v2/legacy/snapshot') {
+          const offset = queryInt(url.searchParams, 'offset', 0, 1000000, 0)
+          const limit = queryInt(url.searchParams, 'limit', 50, 100, 1)
+          const priorityRaw = url.searchParams.get('priority_only')
+          const summaryRaw = url.searchParams.get('summary_only')
+          const kind = url.searchParams.get('kind') || null
+          return json(res, 200, collectLegacySnapshot({
+            dataDir,
+            account,
+            user,
+            legacySourceFile,
+            legacyMemoryDir,
+            kind,
+            priorityOnly: priorityRaw === '1' || priorityRaw === 'true',
+            summaryOnly: summaryRaw === '1' || summaryRaw === 'true',
+            offset,
+            limit,
+          }))
         }
         if (p === '/v1/memory-entries') {
           return json(res, 200, { backend: 'openviking', items: listFlatPanelEntries() })

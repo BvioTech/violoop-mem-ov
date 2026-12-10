@@ -3249,3 +3249,87 @@ test('/v2/compose/context enforces fail-closed circle isolation, preserves expre
   assert.equal(trivialCjk.status, 200)
   assert.deepEqual(trivialCjk.body.results, [])
 })
+
+test('GET /v2/legacy/snapshot reads legacy graph.db and OpenViking markdown as read-only prioritized clues without mutating stores', async t => {
+  const f = await createServiceFixture(t)
+
+  // 1) Clean dataDir with no legacy files returns available: false
+  const empty = await f.call('GET', '/v2/legacy/snapshot')
+  assert.equal(empty.status, 200)
+  assert.equal(empty.body.available, false)
+  assert.deepEqual(empty.body.sources, [])
+  assert.deepEqual(empty.body.items, [])
+
+  // 2) Populate legacy graph.db + legacy OpenViking workspace under dataDir
+  const { openSqlite } = require('../sqlite_driver')
+  const legacyDbPath = path.join(f.root, 'graph.db')
+  const db = openSqlite(legacyDbPath)
+  db.exec(`
+    CREATE TABLE memories (id TEXT PRIMARY KEY, key TEXT, title TEXT, content TEXT, type TEXT, tags TEXT, created_at TEXT, updated_at TEXT);
+    CREATE TABLE entities (id TEXT PRIMARY KEY, name TEXT, type TEXT, aliases TEXT, observations TEXT, properties TEXT, domains TEXT, curated INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
+    CREATE TABLE relations (id TEXT PRIMARY KEY, source TEXT, target TEXT, relation_type TEXT, properties TEXT, confidence REAL, valid_until TEXT, decay REAL, created_at TEXT, updated_at TEXT);
+    CREATE TABLE episodes (id TEXT PRIMARY KEY, session_id TEXT, status TEXT);
+  `)
+  db.prepare('INSERT INTO memories VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+    'm1', 'core.reply_style', '回复偏好', '给客户发消息前必须先给我确认', 'core', 'core,rule', '2026-08-01T10:00:00Z', '2026-09-01T10:00:00Z'
+  )
+  db.prepare('INSERT INTO memories VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+    'm2', 'work.old_note', '旧项目笔记', '去年做过的历史调研', 'archival', 'work', '2026-01-01T10:00:00Z', '2026-01-02T10:00:00Z'
+  )
+  db.prepare('INSERT INTO entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+    'e1', '老王', 'person', '["王哥"]', '["负责硬件供应链"]', '{"city":"深圳"}', '["work"]', 1, '2026-08-01T10:00:00Z', '2026-09-10T10:00:00Z'
+  )
+  db.prepare('INSERT INTO entities VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+    'e2', '旧项目X', 'project', '[]', '["已暂停"]', '{}', '["work"]', 0, '2026-02-01T10:00:00Z', '2026-02-02T10:00:00Z'
+  )
+  db.prepare('INSERT INTO relations VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+    'r1', 'e1', 'e2', 'leads', '{"note":"旧负责人"}', 0.9, '', 0, '2026-02-01T10:00:00Z', '2026-02-02T10:00:00Z'
+  )
+  db.close()
+
+  const ovDir = path.join(f.root, 'openviking', 'viking', 'default', 'user', 'default', 'memories')
+  fs.mkdirSync(path.join(ovDir, 'preferences'), { recursive: true })
+  fs.mkdirSync(path.join(ovDir, 'events'), { recursive: true })
+  fs.writeFileSync(path.join(ovDir, '.abstract.md'), 'directory abstract should be skipped')
+  fs.writeFileSync(path.join(ovDir, 'preferences', 'deploy.md'), '生产发布一律先跑单测')
+  fs.writeFileSync(path.join(ovDir, 'events', 'trip.md'), '四月去过深圳出差')
+
+  // 3) Summary-only probe returns counts without items
+  const summary = await f.call('GET', '/v2/legacy/snapshot?summary_only=1')
+  assert.equal(summary.status, 200)
+  assert.equal(summary.body.available, true)
+  assert.equal(summary.body.counts.total, 7)
+  assert.equal(summary.body.counts.curated, 1)
+  assert.equal(summary.body.counts.core, 2)
+  assert.equal(summary.body.counts.normal, 4)
+  assert.deepEqual(summary.body.items, [])
+  assert.equal(summary.body.sources.length, 2)
+
+  // 4) Full paginated read orders curated -> core -> normal
+  const page1 = await f.call('GET', '/v2/legacy/snapshot?limit=3&offset=0')
+  assert.equal(page1.status, 200)
+  assert.equal(page1.body.has_more, true)
+  assert.equal(page1.body.items.length, 3)
+  assert.equal(page1.body.items[0].priority, 'curated')
+  assert.match(page1.body.items[0].text, /老王/)
+  assert.equal(page1.body.items[1].priority, 'core')
+  assert.equal(page1.body.items[2].priority, 'core')
+  assert.ok(page1.body.items.every(i => !/\.abstract\.md/.test(i.origin_id)))
+
+  // 5) priority_only filters strictly to curated + core
+  const prio = await f.call('GET', '/v2/legacy/snapshot?priority_only=1')
+  assert.equal(prio.status, 200)
+  assert.equal(prio.body.total, 3)
+  assert.ok(prio.body.items.every(i => ['curated', 'core'].includes(i.priority)))
+
+  // 6) kind filter isolates OpenViking markdown only
+  const ovOnly = await f.call('GET', '/v2/legacy/snapshot?kind=legacy_openviking')
+  assert.equal(ovOnly.status, 200)
+  assert.equal(ovOnly.body.total, 2)
+  assert.ok(ovOnly.body.items.every(i => i.source_kind === 'legacy_openviking'))
+
+  // 7) Personal store remains untouched (legacy is read-only clue source, never auto-dumped)
+  const graphSummary = await f.call('POST', '/v2/memory/read', { action: 'summary' })
+  assert.equal(graphSummary.status, 200)
+  assert.equal(graphSummary.body.node_count, 0)
+})
