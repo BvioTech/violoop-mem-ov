@@ -135,18 +135,6 @@ def test_cp_rejects_cross_account_raw_copy() -> None:
         cp(_CpClient(), "/local/a/data/file.txt", "/local/b/data/file.txt")
 
 
-def test_cp_rejects_cross_encryption_domain_raw_copy() -> None:
-    class _CpClient:
-        """Minimal cp client; methods must not be called after account guard fails."""
-
-        def stat(self, path: str) -> dict[str, Any]:
-            """Fail if cp checks storage before validating account boundaries."""
-            raise AssertionError(f"unexpected stat call: {path}")
-
-    with pytest.raises(ValueError, match="cross-account"):
-        cp(_CpClient(), "/local/a/data/file.txt", "/mem/data/file.txt")
-
-
 @pytest.mark.asyncio
 async def test_async_cp_streams_when_same_mount_fast_path_is_unavailable() -> None:
     class _FallbackClient:

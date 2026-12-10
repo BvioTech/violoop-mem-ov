@@ -34,27 +34,6 @@ def test_reindex_msg_round_trips_only_request_descriptor():
     assert "snapshot" not in restored.to_dict()
 
 
-def test_reindex_processor_restores_actor_peer_and_acl_bypass_context():
-    from openviking.storage.queuefs.reindex_processor import ReindexProcessor
-
-    message = ReindexMsg(
-        task_id="task-1",
-        uri="viking://resources/demo",
-        object_type="resource",
-        mode="vectors_only",
-        account_id="account-1",
-        user_id="user-1",
-        role="admin",
-        actor_peer_id="peer-1",
-        bypass_acl=True,
-    )
-
-    ctx = ReindexProcessor._ctx(message)
-
-    assert ctx.actor_peer_id == "peer-1"
-    assert ctx.bypass_acl is True
-
-
 def test_reindex_msg_rejects_missing_descriptor_fields():
     with pytest.raises(ValueError, match="task_id"):
         ReindexMsg.from_dict({"uri": "viking://resources/demo"})

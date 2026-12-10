@@ -15,9 +15,8 @@ def test_engine_version_is_independent_of_root_git_tags():
 def test_retained_engine_files_match_manifest_and_documented_omissions_are_absent():
     manifest = json.loads((ROOT / 'SOURCE_MANIFEST.json').read_text())
     import hashlib
-    edited = {'engine/pyproject.toml', 'engine/scripts/build_support/versioning.py',
-              'engine/openviking/session/memory/extraction_output_protocol/python_protocol.py',
-              'engine/tests/session/memory/test_extraction_output_protocol.py'}
+    edited = {'engine/scripts/build_support/versioning.py',
+              'engine/openviking/session/memory/extraction_output_protocol/python_protocol.py'}
     for source in manifest['sources']:
         for entry in source['files']:
             p = ROOT / entry['destination']
@@ -30,6 +29,7 @@ def test_retained_engine_files_match_manifest_and_documented_omissions_are_absen
                     'engine/.pr_agent.toml', 'engine/Dockerfile', 'engine/docker-compose.yml', 'engine/Caddyfile',
                     *manifest.get('bot_removal', {}).get('deleted_files', []),
                     *manifest.get('test_cleanup', {}).get('deleted_files', []),
+                    *manifest.get('test_pr4_cleanup', {}).get('deleted_files', []),
                     *manifest.get('service_scope_removal', {}).get('deleted_files', []),
                     *manifest.get('peripheral_pr1_removal', {}).get('deleted_files', []),
                     *manifest.get('python_pr3_removal', {}).get('deleted_files', []),

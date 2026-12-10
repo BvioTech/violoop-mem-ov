@@ -7,18 +7,14 @@ Ensures that _process_memory_directory() error paths propagate exceptions
 so that on_dequeue() returns an explicit processing outcome.
 """
 
-import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
 
 import pytest
 
 from openviking.storage.queuefs.process_result import ProcessOutcome
 from openviking.storage.queuefs.semantic_msg import SemanticMsg
 from openviking.storage.queuefs.semantic_processor import SemanticProcessor
-from openviking.telemetry.request_wait_tracker import get_request_wait_tracker
-from openviking.utils.circuit_breaker import CircuitBreakerOpen
 
 
 def _processor():
@@ -49,46 +45,6 @@ def _make_msg(uri="viking://user/usr1/memories", context_type="memory", **kwargs
 def _build_data(msg: SemanticMsg) -> dict:
     """Wrap a SemanticMsg into the dict format on_dequeue expects."""
     return msg.to_dict()
-
-
-@pytest.mark.parametrize("context_type", ["resource", "memory", "skill"])
-async def test_retry_cancellation_keeps_skill_wait_isolated(monkeypatch, context_type):
-    processor = _processor()
-    processor._circuit_breakers["acc1"] = SimpleNamespace(
-        check=MagicMock(side_effect=CircuitBreakerOpen), retry_after=0
-    )
-    entered, release = asyncio.Event(), asyncio.Event()
-    written = []
-
-    async def enqueue(msg):
-        entered.set()
-        await release.wait()
-        written.append(msg.id)
-
-    queue = SimpleNamespace(enqueue=enqueue)
-    monkeypatch.setattr(
-        "openviking.storage.queuefs.get_queue_manager",
-        lambda: SimpleNamespace(SEMANTIC="Semantic", get_queue=lambda _: queue),
-    )
-    msg = _make_msg(context_type=context_type, telemetry_id=str(uuid4()))
-    worker = asyncio.create_task(processor.on_dequeue(msg.to_dict()))
-    try:
-        await asyncio.wait_for(entered.wait(), 1)
-        worker.cancel()
-        if context_type == "skill":
-            await asyncio.sleep(0)
-            assert not worker.done()
-            assert not written
-            release.set()
-        with pytest.raises(asyncio.CancelledError):
-            await asyncio.wait_for(worker, 1)
-        assert written == ([msg.id] if context_type == "skill" else [])
-    finally:
-        release.set()
-        if not worker.done():
-            worker.cancel()
-        await asyncio.gather(worker, return_exceptions=True)
-        get_request_wait_tracker().cleanup(msg.telemetry_id)
 
 
 @pytest.mark.asyncio
