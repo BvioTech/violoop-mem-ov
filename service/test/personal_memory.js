@@ -3025,3 +3025,227 @@ test('recipient resolution rejects contact accounts shared by multiple nodes as 
   assert.equal(store._resolveRecipientRow('ou_solo_1').id, 'person:solo')
   assert.equal(store._resolveRecipientRow('person:sam-gh').id, 'person:sam-gh')
 })
+
+test('/v2/compose/context enforces fail-closed circle isolation, preserves expression-first persona, and /v1/search recall accepts short CJK queries', async t => {
+  const f = await createServiceFixture(t)
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    reason: 'seed personal graph for TabTab compose context',
+    origin: 'verified',
+    upsert_nodes: [
+      {
+        id: 'group:apollo',
+        type: 'group',
+        label: 'Apollo 项目组',
+        brief: 'Apollo 核心项目组',
+        facets: [
+          { facet_id: 'main', privacy: 'shared', share_with: ['group:apollo'], sharing_basis: '项目群共识', content: 'Apollo 项目组每周二同步版本节奏。' },
+        ],
+        source_ids: [],
+      },
+      {
+        id: 'person:alice',
+        type: 'person',
+        label: 'Alice',
+        brief: '产品经理',
+        aliases: ['小丽丽'],
+        contacts: [{ channel: 'wechat', account: 'wxid_alice', name: 'Alice微信' }],
+        facets: [
+          { facet_id: 'pub', privacy: 'public', sharing_basis: '公开职务', content: 'Alice 负责 Apollo 产品规划。' },
+          { facet_id: 'shared_alice', privacy: 'shared', share_with: ['person:alice'], sharing_basis: '和 Alice 私聊约定', content: '和 Alice 约了周五一起复盘原型。' },
+          { facet_id: 'priv', privacy: 'private', content: '绝密备注：千万别提预算缩减。' },
+        ],
+        source_ids: [],
+      },
+      {
+        id: 'person:bob',
+        type: 'person',
+        label: 'Bob',
+        brief: '外部顾问',
+        aliases: ['重名昵称'],
+        facets: [
+          { facet_id: 'shared_bob', privacy: 'shared', share_with: ['person:bob'], sharing_basis: '和 Bob 私聊沟通', content: '只告诉过 Bob 的报价方案。' },
+        ],
+        source_ids: [],
+      },
+      {
+        id: 'person:charlie',
+        type: 'person',
+        label: 'Charlie',
+        brief: '另一位朋友',
+        aliases: ['重名昵称'],
+        facets: [
+          { facet_id: 'pub', privacy: 'public', sharing_basis: '公开身份', content: 'Charlie 是设计师。' },
+        ],
+        source_ids: [],
+      },
+      {
+        id: 'proj:apollo',
+        type: 'project',
+        label: '阿波罗',
+        brief: 'Apollo 桌面端项目',
+        facets: [
+          { facet_id: 'circle_info', privacy: 'shared', share_with: ['group:apollo'], sharing_basis: '项目组内同步计划', content: '阿波罗定于下周二发布灰度版本。' },
+          { facet_id: 'secret_cost', privacy: 'private', content: '内部底价五万元绝不外泄。' },
+        ],
+        source_ids: [],
+      },
+    ],
+    upsert_relations: [
+      {
+        id: 'rel:alice_in_apollo',
+        source: 'person:alice',
+        target: 'group:apollo',
+        type: 'member_of',
+        privacy: 'shared',
+        share_with: ['group:apollo'],
+        sharing_basis: '群成员名单可见',
+        circle_member: true,
+        content: 'Alice 是 Apollo 项目组成员',
+        source_ids: [],
+      },
+      {
+        id: 'rel:alice_owns_proj',
+        source: 'person:alice',
+        target: 'proj:apollo',
+        type: 'owns',
+        privacy: 'shared',
+        share_with: ['group:apollo'],
+        sharing_basis: '项目组内职责分工',
+        content: 'Alice 负责阿波罗项目排期',
+        source_ids: [],
+      },
+    ],
+  })
+  assert.equal(seed.status, 200)
+
+  const longBehavior = '## 判断与取舍\n\n' + '### 复杂决策\n' + '先看核心证据再给出克制回复。'.repeat(40)
+  const exprSection = '## 表达方式\n\n### 微信短句\n回复简短口语，不堆感叹号，直奔重点。'
+  const verifiedPersona = `# 个人行为与表达指导\n\n${longBehavior}\n\n${exprSection}`
+  assert.equal((await f.call('POST', '/v2/persona', { content: verifiedPersona, origin: 'verified', expected_version: 0 })).status, 201)
+  assert.equal((await f.call('POST', '/v2/persona', { content: '# DRAFT-NEVER-USE', origin: 'draft', expected_version: 1 })).status, 201)
+
+  // 1) 1-on-1 reply resolved by private alias: includes Alice + circle-shared Apollo, strips private facets/aliases, keeps verified expression-first persona
+  const reply1 = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    isGroup: false,
+    recipientCandidates: ['小丽丽'],
+    text: '阿波罗什么时候发灰度？',
+    personaBudgetChars: 220,
+  })
+  assert.equal(reply1.status, 200)
+  assert.equal(reply1.body.recipientStatus, 'resolved')
+  assert.equal(reply1.body.recipient.id, 'person:alice')
+  assert.deepEqual(reply1.body.audience, { mode: 'shared_with', recipient_ids: ['person:alice'] })
+  const blob1 = JSON.stringify(reply1.body.memories)
+  assert.match(blob1, /周五一起复盘原型/)
+  assert.match(blob1, /下周二发布灰度版本/)
+  assert.doesNotMatch(blob1, /绝密备注/)
+  assert.doesNotMatch(blob1, /内部底价五万元/)
+  assert.doesNotMatch(blob1, /小丽丽/)
+  assert.doesNotMatch(blob1, /只告诉过 Bob/)
+  assert.equal(reply1.body.persona.exists, true)
+  assert.equal(reply1.body.persona.version, 1)
+  assert.match(reply1.body.persona.content, /回复简短口语，不堆感叹号/)
+  assert.doesNotMatch(reply1.body.persona.content, /DRAFT-NEVER-USE/)
+
+  // 1b) 1-on-1 reply with a person whose own facets are private still surfaces authorized shared circles without leaking private facets
+  assert.equal((await f.call('POST', '/v2/memory/edit', {
+    reason: 'add private-only person who is a circle member of group:apollo',
+    origin: 'verified',
+    upsert_nodes: [
+      {
+        id: 'person:dave',
+        type: 'person',
+        label: 'Dave',
+        brief: '后端工程师',
+        facets: [{ facet_id: 'priv', privacy: 'private', content: 'Dave 私有评价不可外泄。' }],
+        source_ids: [],
+      },
+    ],
+    upsert_relations: [
+      {
+        id: 'rel:dave_in_apollo',
+        source: 'person:dave',
+        target: 'group:apollo',
+        type: 'member_of',
+        privacy: 'shared',
+        share_with: ['group:apollo'],
+        sharing_basis: '群成员可见',
+        circle_member: true,
+        content: 'Dave 是 Apollo 项目组成员',
+        source_ids: [],
+      },
+    ],
+  })).status, 200)
+  const replyDave = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    isGroup: false,
+    recipientCandidates: ['Dave'],
+    text: '今天进展如何？',
+  })
+  assert.equal(replyDave.status, 200)
+  assert.equal(replyDave.body.recipientStatus, 'resolved')
+  assert.equal(replyDave.body.recipient.id, 'person:dave')
+  assert.ok(replyDave.body.memories.some(m => m.id === 'group:apollo' && m.matched_by === 'recipient_circle'))
+  assert.doesNotMatch(JSON.stringify(replyDave.body.memories), /Dave 私有评价|绝密备注|内部底价/)
+
+  // 2) Known group chat: shares circle facets, never leaks 1-on-1 Alice facet
+  const groupKnown = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    isGroup: true,
+    recipientCandidates: ['Apollo 项目组'],
+    senderCandidates: ['wxid_alice'],
+    text: '阿波罗下周二发吗？',
+  })
+  assert.equal(groupKnown.status, 200)
+  assert.equal(groupKnown.body.recipientStatus, 'resolved')
+  assert.equal(groupKnown.body.recipient.id, 'group:apollo')
+  const groupBlob = JSON.stringify(groupKnown.body.memories)
+  assert.match(groupBlob, /下周二发布灰度版本/)
+  assert.doesNotMatch(groupBlob, /周五一起复盘原型/)
+  assert.doesNotMatch(groupBlob, /内部底价五万元/)
+
+  // 3) Unknown group chat or notification with mismatched conversation label: fail closed to public
+  const groupUnknown = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    recipientCandidates: ['周末聚餐群'],
+    senderCandidates: ['wxid_alice'],
+    text: '阿波罗最近怎样？',
+  })
+  assert.equal(groupUnknown.status, 200)
+  assert.equal(groupUnknown.body.recipientStatus, 'unresolved')
+  assert.deepEqual(groupUnknown.body.audience, { mode: 'public' })
+  assert.doesNotMatch(JSON.stringify(groupUnknown.body.memories), /周五一起复盘原型|下周二发布灰度|绝密备注/)
+
+  // 4) Ambiguous recipient alias: fail closed to public
+  const ambig = await f.call('POST', '/v2/compose/context', {
+    mode: 'reply',
+    isGroup: false,
+    recipientCandidates: ['重名昵称'],
+    text: '你好',
+  })
+  assert.equal(ambig.status, 200)
+  assert.equal(ambig.body.recipientStatus, 'ambiguous')
+  assert.deepEqual(ambig.body.audience, { mode: 'public' })
+
+  // 5) Self mode: private_self audience can see private facts and aliases
+  const selfCtx = await f.call('POST', '/v2/compose/context', {
+    mode: 'self',
+    text: '小丽丽问阿波罗底价',
+    includePersona: false,
+  })
+  assert.equal(selfCtx.status, 200)
+  assert.deepEqual(selfCtx.body.audience, { mode: 'private_self' })
+  assert.equal(selfCtx.body.persona.exists, false)
+  const selfBlob = JSON.stringify(selfCtx.body.memories)
+  assert.match(selfBlob, /绝密备注/)
+  assert.match(selfBlob, /内部底价五万元/)
+
+  // 6) /v1/search recall allows short meaningful CJK queries while still skipping trivial CJK
+  const shortCjk = await f.call('POST', '/v1/search', { query: '阿波罗', mode: 'recall', prefix: 'viking://~/memories', minScore: 0.85 })
+  assert.equal(shortCjk.status, 200)
+  assert.ok(shortCjk.body.results.some(hit => hit.id === 'proj:apollo'))
+  const trivialCjk = await f.call('POST', '/v1/search', { query: '继续', mode: 'recall', prefix: 'viking://~/memories' })
+  assert.equal(trivialCjk.status, 200)
+  assert.deepEqual(trivialCjk.body.results, [])
+})

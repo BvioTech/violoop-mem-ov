@@ -176,7 +176,7 @@ async function start(config, { runtimeOptions } = {}) {
     // Search uses a model, and writes may schedule native work: gate these
     // before acceptance so standby never cancels a partially written request.
     if (background && ['POST', 'PATCH', 'DELETE'].includes(req.method)
-        && !['/v2/ingests/lookup', '/v1/grep', '/v2/memory/read'].includes(route)) {
+        && !['/v2/ingests/lookup', '/v1/grep', '/v2/memory/read', '/v2/compose/context'].includes(route)) {
       try {
         if (mode === 'personal') return await background.run(() => app(req, res))
         return await language.run(() => background.run(() => app(req, res)))

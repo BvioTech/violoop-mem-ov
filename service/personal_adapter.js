@@ -177,7 +177,8 @@ function createPersonalApp({
     const requested = integer(requestedLimit ?? body.limit, 10, 100)
     const limit = automatic ? Math.min(requested, 10) : requested
     if (!limit) return []
-    if (automatic && (q.length < 8 || TRIVIAL_RE.test(q))) return []
+    const hasCjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/u.test(q)
+    if (automatic && (TRIVIAL_RE.test(q) || (!hasCjk && q.length < 8))) return []
     if (body.keywords !== undefined) {
       if (automatic) throw fail('invalid_query', 'keywords are only supported by search')
       if (!Array.isArray(body.keywords) || body.keywords.length > 8 || body.keywords.some(k => typeof k !== 'string' || !k.trim() || k.length > 60)) {
@@ -939,6 +940,10 @@ function createPersonalApp({
       if (req.method === 'POST' && p === '/v2/memory/recent-by-app') {
         const body = await readJson(req)
         return json(res, 200, store.recentByApp(body?.sourceAppId))
+      }
+      if (req.method === 'POST' && p === '/v2/compose/context') {
+        const body = await readJson(req)
+        return json(res, 200, store.composeContext(body))
       }
       if (req.method === 'POST' && p === '/v1/grep') {
         return json(res, 200, store.grep(await readJson(req)))

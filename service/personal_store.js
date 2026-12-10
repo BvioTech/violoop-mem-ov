@@ -3102,6 +3102,263 @@ class PersonalMemoryStore {
     return { results: hits, entities: entityNodes }
   }
 
+  _trimOnBoundary(text, maxChars) {
+    const clean = String(text || '').trim()
+    if (!clean || maxChars <= 0) return { content: '', truncated: false }
+    if (clean.length <= maxChars) return { content: clean, truncated: false }
+    const slice = clean.slice(0, Math.max(1, maxChars - 1))
+    const minKeep = Math.floor(slice.length * 0.6)
+    const paraBreak = slice.lastIndexOf('\n\n')
+    const lineBreak = slice.lastIndexOf('\n')
+    const cut = paraBreak >= minKeep ? paraBreak : (lineBreak >= minKeep ? lineBreak : slice.length)
+    return {
+      content: slice.slice(0, cut).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…',
+      truncated: true,
+    }
+  }
+
+  _compactPersonaForCompose(content, maxChars) {
+    const clean = String(content || '').replace(/\r\n/g, '\n').trim()
+    if (!clean || maxChars <= 0) return { content: '', truncated: false }
+    if (clean.length <= maxChars) return { content: clean, truncated: false }
+    const lines = clean.split('\n')
+    const preamble = []
+    const sections = []
+    let current = null
+    for (const line of lines) {
+      if (/^##\s+/.test(line)) {
+        current = { heading: line, lines: [line] }
+        sections.push(current)
+      } else if (current) {
+        current.lines.push(line)
+      } else {
+        preamble.push(line)
+      }
+    }
+    if (!sections.length) return this._trimOnBoundary(clean, maxChars)
+    const exprRe = /^##\s+(?:表达方式|表达|语气|风格|(?:expression|style|tone)\b)/i
+    const exprSections = sections.filter(s => exprRe.test(s.heading))
+    const otherSections = sections.filter(s => !exprRe.test(s.heading))
+    const titleLine = preamble.find(l => /^#\s+/.test(l)) || ''
+    if (!exprSections.length || !otherSections.length) {
+      return this._trimOnBoundary(clean, maxChars)
+    }
+    const exprText = exprSections.map(s => s.lines.join('\n').trim()).join('\n\n')
+    const otherText = otherSections.map(s => s.lines.join('\n').trim()).join('\n\n')
+    const prefix = titleLine ? `${titleLine}\n\n` : ''
+    const avail = Math.max(100, maxChars - prefix.length)
+    const exprBudget = Math.min(exprText.length, Math.max(Math.floor(avail * 0.65), avail - otherText.length - 2))
+    const exprPart = this._trimOnBoundary(exprText, exprBudget)
+    const remBudget = avail - exprPart.content.length - 2
+    if (remBudget < 80) {
+      return { content: `${prefix}${exprPart.content}`, truncated: true }
+    }
+    const otherPart = this._trimOnBoundary(otherText, remBudget)
+    return {
+      content: `${prefix}${exprPart.content}\n\n${otherPart.content}`,
+      truncated: exprPart.truncated || otherPart.truncated,
+    }
+  }
+
+  _tryResolveCandidate(candidate) {
+    if (typeof candidate !== 'string') return { status: 'skip', row: null }
+    const trimmed = candidate.trim()
+    if (!trimmed || trimmed.length > 256) return { status: 'skip', row: null }
+    try {
+      const row = this._resolveRecipientRow(trimmed)
+      return row ? { status: 'resolved', row } : { status: 'unresolved', row: null }
+    } catch (err) {
+      if (err?.code === 'ambiguous_recipient') return { status: 'ambiguous', row: null }
+      return { status: 'unresolved', row: null }
+    }
+  }
+
+  composeContext({
+    mode = 'reply',
+    text = '',
+    recipientCandidates = [],
+    senderCandidates = [],
+    isGroup,
+    includePersona = true,
+    maxEntities = 4,
+    maxRelations = 4,
+    budgetChars = 1600,
+    personaBudgetChars = 1800,
+  } = {}) {
+    if (!['reply', 'self'].includes(mode)) {
+      throw fail('invalid_query', "compose mode must be 'reply' or 'self'")
+    }
+    const cleanText = typeof text === 'string' ? text.trim().slice(0, 4000) : ''
+    const entLimit = Math.max(0, Math.min(Number(maxEntities) || 0, 10))
+    const relLimit = Math.max(0, Math.min(Number(maxRelations) || 0, 10))
+    const memBudget = Math.max(0, Math.min(Number(budgetChars) || 1600, 4000))
+    const pBudget = Math.max(0, Math.min(Number(personaBudgetChars) || 1800, 4000))
+    const normalizeList = raw => Array.isArray(raw)
+      ? [...new Set(raw.filter(v => typeof v === 'string').map(v => v.trim()).filter(v => v && v.length <= 256))].slice(0, 12)
+      : []
+    const convList = normalizeList(recipientCandidates)
+    const senderList = normalizeList(senderCandidates)
+
+    let effectiveAudience = { mode: 'private_self' }
+    let resolved = null
+    let recipientStatus = 'skipped'
+
+    if (mode === 'reply') {
+      effectiveAudience = { mode: 'public' }
+      recipientStatus = 'unresolved'
+      const matchedRows = new Map()
+      let ambiguous = false
+
+      const inspectCandidates = (list, filterFn) => {
+        for (const item of list) {
+          const outcome = this._tryResolveCandidate(item)
+          if (outcome.status === 'ambiguous') { ambiguous = true; break }
+          if (outcome.status === 'resolved' && outcome.row && filterFn(outcome.row)) {
+            matchedRows.set(outcome.row.id, outcome.row)
+          }
+        }
+      }
+
+      if (isGroup === true) {
+        inspectCandidates(convList, row => !this._isPersonNode(row))
+      } else if (isGroup === false) {
+        inspectCandidates([...convList, ...senderList], row => this._isPersonNode(row))
+      } else {
+        inspectCandidates(convList, () => true)
+        if (!ambiguous && !matchedRows.size && senderList.length) {
+          const normConv = new Set(convList.map(v => v.toLowerCase()))
+          const canUseSender = !convList.length || senderList.every(s => normConv.has(s.toLowerCase()))
+          if (canUseSender) inspectCandidates(senderList, row => this._isPersonNode(row))
+        } else if (!ambiguous && matchedRows.size === 1) {
+          const onlyRow = [...matchedRows.values()][0]
+          if (this._isPersonNode(onlyRow) && senderList.length) {
+            for (const s of senderList) {
+              const out = this._tryResolveCandidate(s)
+              if (out.status === 'ambiguous') { ambiguous = true; break }
+              if (out.status === 'resolved' && out.row && this._isPersonNode(out.row) && out.row.id !== onlyRow.id) {
+                ambiguous = true
+                break
+              }
+            }
+          }
+        }
+      }
+
+      if (ambiguous || matchedRows.size > 1) {
+        recipientStatus = 'ambiguous'
+        effectiveAudience = { mode: 'public' }
+      } else if (matchedRows.size === 1) {
+        resolved = [...matchedRows.values()][0]
+        recipientStatus = 'resolved'
+        effectiveAudience = { mode: 'shared_with', recipient_ids: [resolved.id] }
+      }
+    }
+
+    const memories = []
+    let usedChars = 0
+    const excludeUris = []
+
+    if (resolved && entLimit > 0 && memBudget > 0) {
+      const audienceObj = this._resolveAudience(effectiveAudience)
+      const pushProjected = (nodeId, matchedBy) => {
+        if (memories.length >= entLimit || usedChars >= memBudget) return
+        const projected = this.getNode(nodeId, {
+          level: 1,
+          audience: audienceObj,
+          maxRelations: relLimit,
+          _render: false,
+        })
+        if (!projected || excludeUris.includes(projected.uri)) return
+        const signpost = this._renderRecallSignpost(projected, {
+          matchedTerm: projected.label,
+          isOwnerAudience: false,
+        })
+        const rem = memBudget - usedChars
+        if (rem < 80 && memories.length > 0) return
+        const bounded = this._trimOnBoundary(signpost, Math.max(80, rem))
+        if (!bounded.content) return
+        memories.push({
+          id: projected.id,
+          type: projected.type,
+          uri: projected.uri,
+          title: projected.label,
+          summary: bounded.content,
+          relation_count: projected.relation_count ?? (projected.relations?.length || 0),
+          matched_by: matchedBy,
+        })
+        usedChars += bounded.content.length
+        excludeUris.push(projected.uri)
+      }
+
+      pushProjected(resolved.id, 'recipient')
+      if (this._isPersonNode(resolved) && memories.length < entLimit) {
+        const circles = this._collectRecipientCircles(resolved.id)
+        for (const circle of circles.slice(0, 2)) {
+          if (memories.length >= entLimit) break
+          pushProjected(circle.id, 'recipient_circle')
+        }
+      }
+    }
+
+    const remEntities = entLimit - memories.length
+    const remBudget = memBudget - usedChars
+    if (cleanText && remEntities > 0 && remBudget >= 80) {
+      const recalled = this.recallByLabels({
+        text: cleanText,
+        audience: effectiveAudience,
+        excludeUris,
+        maxEntities: remEntities,
+        maxRelations: relLimit,
+        budgetChars: remBudget,
+      })
+      for (const hit of recalled.results) {
+        const summary = String(hit.abstract || hit.content || hit.preview || '').trim()
+        if (!summary) continue
+        if (usedChars + summary.length > memBudget && memories.length > 0) break
+        const bounded = usedChars + summary.length > memBudget
+          ? this._trimOnBoundary(summary, Math.max(80, memBudget - usedChars))
+          : { content: summary }
+        if (!bounded.content) continue
+        memories.push({
+          id: hit.id,
+          type: hit.type,
+          uri: hit.uri,
+          title: hit.title || hit.label || hit.id,
+          summary: bounded.content,
+          relation_count: hit.relation_count || 0,
+          matched_by: 'label',
+        })
+        usedChars += bounded.content.length
+      }
+    }
+
+    let persona = { exists: false, version: 0, origin: null, content: '', truncated: false }
+    if (includePersona !== false && pBudget > 0) {
+      const saved = this.getPersona({ includeDraft: false })
+      if (saved && saved.content) {
+        const compact = this._compactPersonaForCompose(saved.content, pBudget)
+        persona = {
+          exists: true,
+          version: saved.version,
+          origin: saved.origin,
+          content: compact.content,
+          truncated: compact.truncated,
+        }
+      }
+    }
+
+    return {
+      backend: 'openviking',
+      engine: 'personal-graph',
+      mode,
+      audience: effectiveAudience,
+      recipient: resolved ? { id: resolved.id, label: resolved.label, type: resolved.type } : null,
+      recipientStatus,
+      memories,
+      persona,
+    }
+  }
+
   grep({ pattern, prefix, limit = 10, caseInsensitive = false, budgetChars = 6000, audience: rawAudience } = {}) {
     const audience = this._resolveAudience(rawAudience)
     if (typeof pattern !== 'string' || !pattern.trim() || pattern.length > 1000) {
