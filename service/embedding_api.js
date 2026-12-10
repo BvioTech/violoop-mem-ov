@@ -8,7 +8,7 @@ const { requestAbort } = require('./request_abort')
 const { identity } = require('./model_file_identity')
 
 function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, release() {} }),
-  gatewayUrl, token, pinEmbedder, run = task => task() }) {
+  gatewayUrl, token, pinEmbedder, encode: customEncode, run = task => task() }) {
   let fingerprint = null
   async function describe(embedder) {
     const edge = embedder.backend === 'edge-llm'
@@ -84,7 +84,9 @@ function createEmbeddingApi({ embedder, acquireEmbedder = () => ({ embedder, rel
           body.input.some(text => typeof text !== 'string' || !text.trim() || (!truncate && text.length > profile.maxInputChars)))
         return reply(400, { error: 'invalid_embedding_request_or_revision' })
       pinned = pinEmbedder?.(embedder)
-      const result = await run(() => encode(body.input, signal, truncate, pinned?.id))
+      const result = await run(() => customEncode
+        ? customEncode(body.input, { signal, truncate, embedder })
+        : encode(body.input, signal, truncate, pinned?.id))
       const after = await describe(embedder)
       if (after.revision !== profile.revision || (result.revision != null && result.revision !== profile.revision)) throw Error('embedding_revision_changed')
       return reply(200, { ...result, profile })

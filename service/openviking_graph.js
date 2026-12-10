@@ -3,7 +3,7 @@
 const fs = require('fs')
 const path = require('path')
 const { createHash } = require('crypto')
-const Database = require('better-sqlite3')
+const Database = require('./sqlite_driver')
 const { validateVikingUri } = require('./openviking_uri')
 
 const digest = value => createHash('sha256').update(value).digest('hex')

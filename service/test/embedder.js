@@ -360,7 +360,10 @@ test('managed health contains probe errors and readiness retries a late Edge wit
   t.mock.method(require('../openviking_runtime'), 'startRuntime', async () => runtime)
   t.mock.method(require('../language_sync').LanguageSync.prototype, 'start', () => {})
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-ready-'))
-  const config = loadConfig(['--socket', path.join(dir, 'mem.sock'), '--data-dir', dir], { OPENVIKING_URL: url })
+  const config = loadConfig(['--socket', path.join(dir, 'mem.sock'), '--data-dir', dir], {
+    OPENVIKING_MODE: 'managed',
+    OPENVIKING_URL: url,
+  })
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   const service = await start(config)
   t.after(() => service.shutdown())
