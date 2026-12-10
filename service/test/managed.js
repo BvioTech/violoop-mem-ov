@@ -148,6 +148,7 @@ test('managed lifecycle confines engine and gateway to loopback and terminates c
   assert.equal(conf.memory.custom_templates_dir, path.join(config.openviking.runtimeDir, 'memory-templates'))
   assert.equal(conf.memory.session_skill_extraction_enabled, false)
   assert.equal(conf.agent_evolution.enabled, false)
+  assert.equal(conf.server.agent_evolution.enabled, false)
   for (const type of ['identity', 'soul']) {
     const original = fs.readFileSync(path.join(templateDir, `${type}.yaml`), 'utf8')
     const override = path.join(conf.memory.custom_templates_dir, `${type}.yaml`)
@@ -174,6 +175,7 @@ test('native config preserves workspace ownership and bounded workers', () => {
   assert.equal(conf.memory.custom_templates_dir, '/run/violoop-mem-ov/memory-templates')
   assert.equal(conf.memory.session_skill_extraction_enabled, false)
   assert.equal(conf.agent_evolution.enabled, false)
+  assert.equal(conf.server.agent_evolution.enabled, false)
   assert.equal(conf.queue_workers.session_commit.max_concurrent, 1)
 })
 
