@@ -161,7 +161,7 @@
           "path": "openviking_runtime.js",
           "sha256": "ef94ce946ae077b47f6d8847cc440fef49fa1f97a181e5db1255740280435687",
           "destination": "service/openviking_runtime.js",
-          "integration_sha256": "0e9dd3b3bf69f15b0a22ed8db94378ea1a850938875d4bcd18bef563dd22553e"
+          "integration_sha256": "d75c0c2136960503e2f6259224c25b662e0a3b37f7da773875588ff30d735035"
         },
         {
           "path": "openviking_uri.js",
@@ -273,7 +273,7 @@
           "path": "test/managed.js",
           "sha256": "84ac57b635c32f44078d8e338e40f4d143c45e7211ab03079f89f48749346ba0",
           "destination": "service/test/managed.js",
-          "integration_sha256": "a07af1498f951587942793fda2572e2a45cce8e107dde69cab91520837ff5f7d"
+          "integration_sha256": "526e43544660e369e36b66ea595d4371acc59336ba0a17f40c06bd999df5a2f2"
         },
         {
           "path": "test/migration_embedding.js",
