@@ -109,6 +109,7 @@ test('persisted oversized embeddings drain at startup and during a language swit
 
   const socket = path.join(dir, 'mem.sock')
   const config = loadConfig(['--socket', socket, '--data-dir', dir], {
+    OPENVIKING_MODE: 'managed',
     OPENVIKING_URL: `http://127.0.0.1:${await port()}`,
     OPENVIKING_DEVICE_MODEL_URL: `http://127.0.0.1:${device.address().port}/internal/memory/chat/completions`,
     OPENVIKING_RUNTIME_DIR: path.join(dir, 'run'),
@@ -243,6 +244,7 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   let before = digest(file)
   const socket = path.join(dir, 'mem.sock')
   const config = loadConfig(['--socket', socket, '--data-dir', dir], {
+    OPENVIKING_MODE: 'managed',
     OPENVIKING_URL: `http://127.0.0.1:${await port()}`,
     OPENVIKING_DEVICE_MODEL_URL: `http://127.0.0.1:${model.address().port}/internal/memory/chat/completions`,
     OPENVIKING_RUNTIME_DIR: path.join(dir, 'run'),
