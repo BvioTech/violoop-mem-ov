@@ -1514,13 +1514,26 @@ test('P0 security & consistency guards: brief_privacy, homonym disambiguation, m
   })
   assert.equal(panelMultiPatch.status, 409)
 
-  // Immutable L3 evidence rejects conflicting excerpt on existing source_id
+  // Immutable L3 evidence rejects conflicting excerpt on existing source_id and reports all batch conflicts without partial writes
+  const seedSecond = await f.call('POST', '/v2/memory/edit', {
+    reason: 'seed second immutable evidence for multi-conflict diagnostic check',
+    evidence: [{ source_id: 'ev:immutable-2', excerpt: '第二条不可变原始证据' }],
+  })
+  assert.equal(seedSecond.status, 200)
   const evConflict = await f.call('POST', '/v2/memory/edit', {
     reason: 'attempt to mutate verbatim L3 evidence',
-    evidence: [{ source_id: 'ev:immutable-1', excerpt: '被篡改的不同原文' }],
+    evidence: [
+      { source_id: 'ev:immutable-1', excerpt: '被篡改的不同原文' },
+      { source_id: 'ev:should-rollback-on-conflict', excerpt: '冲突批次里的其他新证据必须回滚' },
+      { source_id: 'ev:immutable-2', excerpt: '第二条也被改写' },
+    ],
   })
   assert.equal(evConflict.status, 409)
   assert.equal(evConflict.body.error.code, 'evidence_conflict')
+  assert.equal(evConflict.body.error.conflict_count, 2)
+  assert.deepEqual(evConflict.body.error.conflicts.map(c => c.source_id), ['ev:immutable-1', 'ev:immutable-2'])
+  assert.equal(evConflict.body.error.conflicts[0].incoming_preview, '被篡改的不同原文')
+  assert.equal(f.service.app.store.hasEvidenceSource('ev:should-rollback-on-conflict'), false)
 
   // Two distinct chat sessions reusing local message id "1" keep separate session-scoped L3 evidence!
   const ing1 = await f.call('POST', '/v2/ingest', {

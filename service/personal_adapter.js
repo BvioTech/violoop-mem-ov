@@ -1018,6 +1018,7 @@ function createPersonalApp({
           code: err.code || 'internal',
           message: err.status ? err.message : 'internal error',
           ...(err.code === 'query_too_long' ? { maxChars: err.maxChars, actualChars: err.actualChars } : {}),
+          ...(Array.isArray(err.conflicts) ? { conflict_count: err.conflict_count ?? err.conflicts.length, conflicts: err.conflicts } : {}),
         },
       })
     }
