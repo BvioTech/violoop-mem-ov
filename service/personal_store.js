@@ -777,6 +777,7 @@ class PersonalMemoryStore {
       WHERE source_id = ?
     `)
     const ids = []
+    const conflicts = []
     for (const item of evidenceList) {
       if (!item || typeof item !== 'object') throw fail('invalid_input', 'evidence item must be an object')
       const sourceId = validateId(item.source_id || item.sourceId || item.id, 'evidence source_id')
@@ -797,16 +798,43 @@ class PersonalMemoryStore {
           const bounds = excerpt.length > existing.excerpt.length ? legacyEvidenceBounds(existing.excerpt) : null
           if (!bounds || !excerpt.startsWith(existing.excerpt.slice(0, bounds.prefixEnd)) ||
               !excerpt.endsWith(existing.excerpt.slice(bounds.suffixStart))) {
-            throw fail('evidence_conflict', `Evidence source_id "${sourceId}" already exists with different verbatim content; L3 evidence is immutable`, 409)
+            conflicts.push({
+              source_id: sourceId,
+              existing_hash: existing.content_hash,
+              incoming_hash: computedHash,
+              existing_length: existing.excerpt.length,
+              incoming_length: excerpt.length,
+              existing_preview: existing.excerpt.slice(0, 120),
+              incoming_preview: excerpt.slice(0, 120),
+            })
+            continue
           }
-          this.db.prepare('UPDATE evidence_sources SET excerpt = ?, content_hash = ? WHERE source_id = ?')
-            .run(excerpt, computedHash, sourceId)
+          if (!conflicts.length) {
+            this.db.prepare('UPDATE evidence_sources SET excerpt = ?, content_hash = ? WHERE source_id = ?')
+              .run(excerpt, computedHash, sourceId)
+          }
         }
-        fillMissingMeta.run(channel, channel, locator, locator, speaker, speaker, recordedAt, sourceId)
-      } else {
+        if (!conflicts.length) {
+          fillMissingMeta.run(channel, channel, locator, locator, speaker, speaker, recordedAt, sourceId)
+        }
+      } else if (!conflicts.length) {
         insertNew.run(sourceId, channel, locator, speaker, recordedAt, excerpt, computedHash, now)
       }
       ids.push(sourceId)
+    }
+    if (conflicts.length) {
+      const first = conflicts[0]
+      const extra = conflicts.length > 1
+        ? ` (${conflicts.length} conflicting source_id(s) in batch: ${conflicts.slice(0, 5).map(c => c.source_id).join(', ')})`
+        : ''
+      const err = fail(
+        'evidence_conflict',
+        `Evidence source_id "${first.source_id}" already exists with different verbatim content; L3 evidence is immutable${extra}`,
+        409,
+      )
+      err.conflict_count = conflicts.length
+      err.conflicts = conflicts.slice(0, 50)
+      throw err
     }
     return ids
   }
