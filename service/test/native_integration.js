@@ -393,6 +393,7 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
     dataDir: dir, legacySourceFile: file, coexistence: true,
   })
   try {
+    await upgraded.migrationDone()
     const store = upgraded.store
     const receipt = JSON.parse(store.db.prepare("SELECT value FROM meta WHERE key='personal_migration_v1'").get()?.value || '{}')
     assert.deepEqual(receipt.sources, ['openviking'])

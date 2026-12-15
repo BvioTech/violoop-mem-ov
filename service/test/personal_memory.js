@@ -3526,11 +3526,13 @@ function migrationFixture(t) {
     fs.writeFileSync(file, text)
   }
   return { dir, folder, uri, write,
-    async boot(extra = {}) {
+    async boot(extra = {}, wait = true) {
       await app?.close()
       app = createPersonalApp({ dataDir: dir, ...extra })
+      if (wait) await app.migrationDone()
       return app.store
     },
+    done: () => app.migrationDone(),
     call: (method, route, body) => invokeInProcess(app, method, route, body),
     status: async () => (await invokeInProcess(app, 'GET', '/v2/migration/status')).body,
   }
@@ -3596,12 +3598,14 @@ test('late receipt failure rolls back nodes, revision and FTS and explicit retry
   f.write('profile.md', 'private test')
   const store = await f.boot()
   assert.equal((await f.status()).phase, 'failed')
-  assert.equal((await f.call('GET', '/readyz')).body.ready, false)
-  assert.equal((await f.call('GET', '/v1/memory-entries')).status, 503)
+  assert.equal((await f.call('GET', '/readyz')).body.ready, true)
+  assert.equal((await f.call('GET', '/v1/memory-entries')).status, 200)
   assert.equal(store.getRevision(), 0)
   assert.equal(store.db.prepare('SELECT count(*) n FROM search_fts').get().n, 0)
   assert.equal(store.db.prepare('SELECT count(*) n FROM nodes').get().n, 0)
   store.db.exec('DROP TRIGGER reject_receipt')
+  assert.ok((await f.call('POST', '/v2/migration/start', {})).body.started)
+  await f.done()
   assert.equal((await f.call('POST', '/v2/migration/start', {})).body.importedNodes, 1)
   assert.equal((await f.call('POST', '/v2/migration/start', {})).body.importedNodes, 1)
   assert.equal(store.getRevision(), 1)
@@ -3622,7 +3626,8 @@ test('coinstalled graph upgrade checks the live revision after the Edge write ba
   const stale = await activate(initial.sourceRevision)
   assert.equal(stale.status, 409)
   assert.equal(store.getRevision(), 0)
-  const result = await activate(stale.body.sourceRevision)
+  await f.done()
+  const result = await activate((await f.status()).sourceRevision)
   assert.equal(result.body.importedNodes, 3)
   assert.equal(result.body.importedRelations, 1)
   assert.equal(result.body.activated, true)
@@ -3638,10 +3643,47 @@ test('missing managed workspace or invalid metadata never activates a stale grap
   const store = await f.boot()
   assert.equal((await f.status()).activated, false)
   f.write('profile.md', 'hello\n\n<!-- MEMORY_FIELDS\nprivate-broken-json\n-->')
-  const failure = await f.call('POST', '/v2/migration/start', {})
-  assert.equal(failure.status, 503)
+  await f.call('POST', '/v2/migration/start', {})
+  await f.done()
+  const failure = await f.status()
+  assert.equal(failure.phase, 'failed')
   assert.doesNotMatch(JSON.stringify(failure), /private-broken-json/)
   assert.equal(store.getRevision(), 0)
   f.write('profile.md', 'hello')
-  assert.equal((await f.call('POST', '/v2/migration/start', {})).body.importedNodes, 1)
+  await f.call('POST', '/v2/migration/start', {})
+  await f.done()
+  assert.equal((await f.status()).importedNodes, 1)
+})
+
+test('live personal edits and reads work while staging and survive an overlapping URI at publish', async t => {
+  const f = migrationFixture(t)
+  f.write('profile.md', 'old text')
+  const store = await f.boot({}, false)
+  assert.ok((await f.status()).running)
+  const node = { id: 'live', uri: f.uri + 'profile.md', label: 'new', type: 'profile', content: 'new text', privacy: 'private' }
+  const write = await f.call('POST', '/v2/memory/edit', { upsert_nodes: [node] })
+  assert.equal(write.status, 200)
+  assert.equal((await f.call('GET', '/v1/memory-entries/' + encodeURIComponent(node.uri))).body.content, node.content)
+  await f.done()
+  assert.equal((await f.status()).conflicts, 1)
+  assert.equal(store.getRevision(), 2)
+  assert.deepEqual(store.db.prepare('SELECT content FROM node_facets ORDER BY content').all().map(r => r.content), ['new text', 'old text'])
+  assert.equal(store.resolveNodeRow(node.uri).id, 'live')
+})
+
+test('shutdown during staging cannot activate a partial graph and startup retries safely', async t => {
+  const f = migrationFixture(t)
+  const graph = require('./fixtures/legacy').linkedLegacyDatabase(path.join(f.dir, 'graph.db'))
+  const before = fs.readFileSync(graph)
+  await f.boot({ coexistence: true }, false)
+  const restarted = await f.boot({ coexistence: true })
+  assert.equal(restarted.getRevision(), 0)
+  const pending = await f.status()
+  assert.equal(pending.activated, false)
+  assert.equal(pending.readyForCutover, true)
+  assert.equal((await f.call('POST', '/v2/memory/edit', {})).status, 503)
+  const result = await f.call('POST', '/v2/migration/activate', { sourceRevision: pending.sourceRevision })
+  assert.equal(result.body.importedNodes, 3)
+  assert.deepEqual(fs.readFileSync(graph), before)
+  assert.equal(fs.readdirSync(f.dir).filter(p => p.startsWith('.personal-import-')).length, 0)
 })

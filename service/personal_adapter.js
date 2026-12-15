@@ -156,8 +156,6 @@ function createPersonalApp({
     embedder: runtime?.embedder || null,
   })
 
-  const migration = createMigration(store, { dataDir, user, account, legacySourceFile, legacyMemoryDir, coexistence })
-
   const effectiveCallLlm = callLlm || (runtime?.token
     ? defaultCallDeviceLlm({ deviceModelUrl, getToken: () => runtime.token, maxTokens: llmMaxTokens })
     : null)
@@ -175,8 +173,19 @@ function createPersonalApp({
   })
 
   let backgroundPaused = false
-  if (!migration.status().activated) journal.setPaused(true)
   const kickIndex = () => runtime?.scheduleEmbeddingPump?.(store)
+
+  const migration = createMigration(store, { dataDir, user, account, legacySourceFile, legacyMemoryDir, coexistence }, () => {
+    if (!backgroundPaused) {
+      if (journal.paused) journal.setPaused(false)
+      kickIndex()
+    }
+  })
+  const awaitingHandoff = () => {
+    const state = migration.status()
+    return coexistence && !state.activated && !state.nativeAuthoritative
+  }
+  if (awaitingHandoff()) journal.setPaused(true)
 
   async function runSearch(body, mode, requestedLimit) {
     if (!['recall', 'find', 'search'].includes(mode)) throw fail('invalid_query', 'mode must be recall, find or search')
@@ -440,14 +449,14 @@ function createPersonalApp({
       if (req.method === 'POST' && (p === '/v2/migration/activate' || p === '/v2/migration/start')) {
         const activate = p.endsWith('/activate')
         const body = await readJson(req)
-        const state = migration.run(activate ? body.sourceRevision : undefined)
-        if (state.activated && !backgroundPaused) {
-          if (journal.paused) journal.setPaused(false)
-          kickIndex()
+        if (!activate) {
+          const started = migration.start()
+          return json(res, 200, { ...migration.status(), started })
         }
-        return json(res, state.lastError ? 503 : activate && !state.activated ? 409 : 200, state)
+        const state = await migration.activate(body.sourceRevision)
+        return json(res, state.activated ? 200 : state.lastError ? 503 : 409, state)
       }
-      if (!migration.status().activated && !['/readyz', '/healthz', '/v2/legacy/snapshot'].includes(p)) {
+      if (awaitingHandoff() && !['/readyz', '/healthz', '/v2/legacy/snapshot'].includes(p)) {
         throw fail('migration_pending', 'Memory upgrade has not committed', 503)
       }
 
@@ -562,7 +571,7 @@ function createPersonalApp({
           })
         }
         if (p === '/readyz') {
-          return json(res, 200, { ready: migration.status().readyForCutover, backend: 'openviking', engine: 'personal-graph' })
+          return json(res, 200, { ready: !awaitingHandoff() || migration.status().readyForCutover, backend: 'openviking', engine: 'personal-graph' })
         }
         if (p === '/v1/core-memories') return json(res, 200, store.listCoreMemories())
         if (p === '/v2/graph/status') {
@@ -1042,11 +1051,13 @@ function createPersonalApp({
   app.journal = journal
   app.setPaused = paused => {
     backgroundPaused = paused
-    journal.setPaused(paused || !migration.status().activated)
+    journal.setPaused(paused || awaitingHandoff())
     if (!journal.paused) kickIndex()
   }
   app.drainSubmissions = ({ isCancelled } = {}) => journal.drain({ isCancelled })
+  app.migrationDone = migration.done
   app.close = async () => {
+    await migration.close()
     await journal.stop()
     store.close()
   }
