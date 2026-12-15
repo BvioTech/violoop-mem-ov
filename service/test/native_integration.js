@@ -347,11 +347,14 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   // Directory summaries are generated asynchronously, including on restart.
   // Compare every user file and verify content and graph state independently.
   const memoryFiles = async () => (await req('GET', '/v1/memory-entries')).items
-    .map(item => item.uri)
-    .filter(uri => !/\/\.(abstract|overview)\.md$/.test(uri))
+    .filter(item => item.level === 2)
+    .map(item => item.key)
     .sort()
+  const graphIds = async () => (await req('GET', '/v2/graph/export?view=memory')).entities.map(e => e.id).sort()
   const listedBefore = await memoryFiles()
-  assert.ok(listedBefore.length)
+  const idsBefore = await graphIds()
+  assert.ok(listedBefore.includes(projectUri))
+  assert.ok(idsBefore.length >= 2)
   await service.shutdown(); service = null
   // Simulate an intervening 0.0.20 startup, then restart without forcing
   // OPENVIKING_MODE. The bundled service must still read the same workspace.
@@ -370,7 +373,7 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   await wait(1000)
   assert.deepEqual(await memoryFiles(), listedBefore)
   assert.equal((await req('GET', projectPath)).content, patchedProjectContent)
-  assert.ok((await req('GET', '/v2/graph/export?view=memory')).entities.some(e => e.id === projectUri))
+  assert.deepEqual(await graphIds(), idsBefore)
   assert.equal(extractionCalls, callsBefore, 'completed migration must not replay on restart')
   assert.equal(digest(file), before, 'old graph.db must remain byte-identical')
   const generated = JSON.stringify(await req('GET', '/v1/memories?prefix=' + encodeURIComponent('viking://user/default/memories')))
