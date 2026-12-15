@@ -36,3 +36,62 @@ test('new and legacy services have distinct debug ports, preserving socket-first
   assert.match(unit, /Environment=VIOLOOP_MEM_EMBEDDING_THREADS=4/)
   assert.ok(unit.includes('EnvironmentFile=-/etc/violoop/board-profile\nEnvironmentFile=-/etc/violoop-mem-ov/openviking.env\n'))
 })
+
+function upgradeFixture(t) {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ov-upgrade-'))
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}))
+  const yaml = path.join(root, 'qmd.yaml')
+  fs.writeFileSync(yaml, 'backend: openviking\nopenviking:\n  mode: managed\n')
+  const options = ['--config', yaml, '--data-dir', root]
+  const read = (env = {}, args = []) => loadConfig([...options, ...args], env)
+  const old = path.join(root, 'openviking', 'viking', 'default', 'user', 'default', 'memories')
+  return { root, yaml, read, seed() {
+    fs.mkdirSync(old, {recursive: true})
+    fs.writeFileSync(path.join(old, 'profile.md'), 'prior memory')
+  }}
+}
+
+test('upgrade retains the managed workspace before and after an empty 0.0.20 boot', t => {
+  const {root, read, seed, yaml} = upgradeFixture(t)
+  assert.equal(read().engine, 'personal')
+  seed()
+  assert.equal(read().openviking.mode, 'managed')
+  assert.equal(read().engine, 'openviking')
+  const {PersonalMemoryStore} = require('../personal_store')
+  new PersonalMemoryStore({dataDir:root}).close()
+  const file = path.join(root, 'personal-memory.db')
+  const before = fs.readFileSync(file)
+  assert.equal(read().openviking.mode, 'managed')
+  assert.deepEqual(fs.readFileSync(file), before)
+  assert.equal(read({OPENVIKING_MODE:'personal'}).openviking.mode, 'personal')
+  assert.equal(read({}, ['--engine','personal']).openviking.mode, 'personal')
+  fs.writeFileSync(yaml, 'engine: personal\n')
+  assert.equal(read().openviking.mode, 'personal')
+  fs.writeFileSync(yaml, '')
+  assert.equal(read().openviking.mode, 'managed')
+  assert.equal(read({OPENVIKING_MODE:'external'}).openviking.mode, 'external')
+})
+
+test('a written, unreadable or unknown personal database is never treated as empty', t => {
+  const {root, read, seed} = upgradeFixture(t)
+  seed()
+  const {PersonalMemoryStore} = require('../personal_store')
+  const store = new PersonalMemoryStore({dataDir:root})
+  try {
+    store.db.prepare("UPDATE meta SET value='4' WHERE key='revision'").run()
+    assert.equal(read().openviking.mode, 'personal')
+    store.db.prepare("UPDATE meta SET value='0' WHERE key='revision'").run()
+    store.db.exec("INSERT INTO nodes(id,uri,type,label,created_at,updated_at) VALUES ('a','u','person','a','1','1')")
+    assert.equal(read().openviking.mode, 'personal')
+  } finally { store.close() }
+  fs.writeFileSync(path.join(root, 'personal-memory.db'), 'unknown format')
+  assert.equal(read().openviking.mode, 'personal')
+})
+
+test('legacy graph and migration state are recognized without scanning unrelated data', t => {
+  const {root, read} = upgradeFixture(t)
+  fs.mkdirSync(path.join(root, 'legacy-migration'))
+  fs.writeFileSync(path.join(root, 'legacy-migration', 'state.json'), '{}')
+  assert.equal(read().openviking.mode, 'managed')
+  assert.equal(read({VIOLOOP_MEM_ENGINE:'personal'}).openviking.mode, 'personal')
+})

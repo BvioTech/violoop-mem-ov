@@ -26,6 +26,36 @@ function edgeBaseUrl(value) {
   return url.href.replace(/\/+$/, '')
 }
 
+// 0.0.20 opened a fresh personal store even on upgrades. Do not infer a
+// successful migration from that file's existence, or replay old records over
+// an active personal store. Probe once at startup, including committed WAL rows.
+function retainManagedWorkspace(dataDir, legacySourceFile) {
+  const prior = ['openviking', 'openviking-graph.db', 'legacy-migration/state.json']
+    .some(name => fs.existsSync(path.join(dataDir, name))) || fs.existsSync(legacySourceFile)
+  if (!prior) return false
+  const file = path.join(dataDir, 'personal-memory.db')
+  let db
+  try {
+    if (!fs.lstatSync(file).isFile()) return false
+    db = require('./sqlite_driver').openSqlite(file, { readonly: true, fileMustExist: true })
+    db.pragma('trusted_schema = OFF')
+    return !!db.prepare(`
+      SELECT 1 FROM meta WHERE key = 'revision' AND value = '0'
+      AND NOT EXISTS (SELECT 1 FROM nodes)
+      AND NOT EXISTS (SELECT 1 FROM relations)
+      AND NOT EXISTS (SELECT 1 FROM evidence_sources)
+      AND NOT EXISTS (SELECT 1 FROM persona_versions)
+      AND NOT EXISTS (SELECT 1 FROM revisions)
+    `).get()
+  } catch (err) {
+    if (err.code === 'ENOENT' && err.syscall === 'lstat' && err.path === file) return true
+    console.warn('[memory] Unable to establish personal store is empty, retaining personal mode')
+    return false
+  } finally {
+    db?.close()
+  }
+}
+
 function loadConfig(argv = process.argv.slice(2), env = process.env) {
   const args = _parseArgs(argv)
 
@@ -81,11 +111,15 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     fileCfg.engine === 'openviking' ||
     (fileCfg.openviking?.mode === 'external' && fileCfg.engine !== 'personal')
   )
+  const preferManaged = !explicitPersonal && !explicitLegacyOv &&
+    fileCfg.engine !== 'personal' && fileCfg.openviking?.mode !== 'personal' &&
+    retainManagedWorkspace(dataDir, legacySourceFile)
+  const useOpenViking = explicitLegacyOv || preferManaged
   return {
     backend: args.backend || env.VIOLOOP_MEM_OV_BACKEND || fileCfg.backend || 'openviking',
-    engine: args.engine || env.VIOLOOP_MEM_ENGINE || (explicitLegacyOv ? 'openviking' : (fileCfg.engine || 'personal')),
+    engine: args.engine || env.VIOLOOP_MEM_ENGINE || (useOpenViking ? 'openviking' : (fileCfg.engine || 'personal')),
     openviking: {
-      mode: args['openviking-mode'] || env.OPENVIKING_MODE || (explicitLegacyOv ? (fileCfg.openviking?.mode || 'managed') : 'personal'),
+      mode: args['openviking-mode'] || env.OPENVIKING_MODE || (useOpenViking ? (fileCfg.openviking?.mode || 'managed') : 'personal'),
       python: env.OPENVIKING_PYTHON || [bundledPython, sourcePython].find(file => fs.existsSync(file)) || '/usr/bin/python3',
       pythonPath: env.OPENVIKING_PYTHONPATH || pythonPath || '/opt/violoop-mem-ov/openviking-python',
       runtimeDir: env.OPENVIKING_RUNTIME_DIR || path.dirname(socket),

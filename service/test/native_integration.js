@@ -344,12 +344,25 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   await req('DELETE', '/v1/memories/' + encodeURIComponent(uri))
   await until(async () => !(await req('GET', '/v2/graph/export?view=memory')).entities.some(e => e.id === uri))
   const callsBefore = extractionCalls
+  const listedBefore = (await req('GET', '/v1/memory-entries')).items.map(item => item.key || item.uri).sort()
+  assert.ok(listedBefore.length)
   await service.shutdown(); service = null
+  // Simulate an intervening 0.0.20 startup, then restart without forcing
+  // OPENVIKING_MODE. The bundled service must still read the same workspace.
+  const { PersonalMemoryStore } = require(path.join(serviceRoot, 'personal_store'))
+  new PersonalMemoryStore({ dataDir: dir }).close()
+  const previousYaml = path.join(dir, 'old.yaml')
+  fs.writeFileSync(previousYaml, 'backend: openviking\nopenviking:\n  mode: managed\n')
+  const recovered = loadConfig(['--config', previousYaml, '--data-dir', dir], {})
+  assert.equal(recovered.openviking.mode, 'managed')
+  config.openviking.mode = recovered.openviking.mode
+  config.engine = recovered.engine
   service = await start(config, { runtimeOptions: { embedder } })
   await until(async () => (await req('GET', '/readyz')).ready)
   assert.equal((await req('GET', '/v2/migration/status')).pendingCount, 0)
   assert.equal((await req('GET', '/v2/migration/status')).activated, true)
   await wait(1000)
+  assert.deepEqual((await req('GET', '/v1/memory-entries')).items.map(item => item.key || item.uri).sort(), listedBefore)
   assert.equal(extractionCalls, callsBefore, 'completed migration must not replay on restart')
   assert.equal(digest(file), before, 'old graph.db must remain byte-identical')
   const generated = JSON.stringify(await req('GET', '/v1/memories?prefix=' + encodeURIComponent('viking://user/default/memories')))
