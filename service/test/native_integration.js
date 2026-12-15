@@ -344,7 +344,13 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   await req('DELETE', '/v1/memories/' + encodeURIComponent(uri))
   await until(async () => !(await req('GET', '/v2/graph/export?view=memory')).entities.some(e => e.id === uri))
   const callsBefore = extractionCalls
-  const listedBefore = (await req('GET', '/v1/memory-entries')).items.map(item => item.key || item.uri).sort()
+  // Directory summaries are generated asynchronously, including on restart.
+  // Compare every user file and verify content and graph state independently.
+  const memoryFiles = async () => (await req('GET', '/v1/memory-entries')).items
+    .map(item => item.uri)
+    .filter(uri => !/\/\.(abstract|overview)\.md$/.test(uri))
+    .sort()
+  const listedBefore = await memoryFiles()
   assert.ok(listedBefore.length)
   await service.shutdown(); service = null
   // Simulate an intervening 0.0.20 startup, then restart without forcing
@@ -362,7 +368,9 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   assert.equal((await req('GET', '/v2/migration/status')).pendingCount, 0)
   assert.equal((await req('GET', '/v2/migration/status')).activated, true)
   await wait(1000)
-  assert.deepEqual((await req('GET', '/v1/memory-entries')).items.map(item => item.key || item.uri).sort(), listedBefore)
+  assert.deepEqual(await memoryFiles(), listedBefore)
+  assert.equal((await req('GET', projectPath)).content, patchedProjectContent)
+  assert.ok((await req('GET', '/v2/graph/export?view=memory')).entities.some(e => e.id === projectUri))
   assert.equal(extractionCalls, callsBefore, 'completed migration must not replay on restart')
   assert.equal(digest(file), before, 'old graph.db must remain byte-identical')
   const generated = JSON.stringify(await req('GET', '/v1/memories?prefix=' + encodeURIComponent('viking://user/default/memories')))
