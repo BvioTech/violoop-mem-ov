@@ -67,6 +67,8 @@ contents:
     dst: /opt/violoop-mem-ov/personal_runtime.js
   - src: ./service/personal_legacy.js
     dst: /opt/violoop-mem-ov/personal_legacy.js
+  - src: ./service/personal_migration.js
+    dst: /opt/violoop-mem-ov/personal_migration.js
   - src: ./service/personal_adapter.js
     dst: /opt/violoop-mem-ov/personal_adapter.js
   - src: ./service/openviking_adapter.js

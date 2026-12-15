@@ -3,6 +3,7 @@
 const { createHash } = require('crypto')
 const { PersonalMemoryStore, DEFAULT_RECALL_BUDGET_CHARS, normalizeAudience } = require('./personal_store')
 const { PersonalIngestJournal, defaultCallDeviceLlm } = require('./personal_extractor')
+const { createMigration } = require('./personal_migration')
 const { collectLegacySnapshot } = require('./personal_legacy')
 const { validateVikingUri } = require('./openviking_uri')
 const { previewBudget } = require('./retrieval_budget')
@@ -136,6 +137,7 @@ function createPersonalApp({
   account = 'default',
   actorPeer = 'violoop',
   runtime = null,
+  coexistence = false,
   legacySourceFile = null,
   legacyMemoryDir = null,
   deviceModelUrl = 'http://127.0.0.1:9090/internal/memory/chat/completions',
@@ -154,6 +156,8 @@ function createPersonalApp({
     embedder: runtime?.embedder || null,
   })
 
+  const migration = createMigration(store, { dataDir, user, account, legacySourceFile, legacyMemoryDir, coexistence })
+
   const effectiveCallLlm = callLlm || (runtime?.token
     ? defaultCallDeviceLlm({ deviceModelUrl, getToken: () => runtime.token, maxTokens: llmMaxTokens })
     : null)
@@ -170,6 +174,8 @@ function createPersonalApp({
     onCompleted: async () => { runtime?.scheduleEmbeddingPump?.(store) },
   })
 
+  let backgroundPaused = false
+  if (!migration.status().activated) journal.setPaused(true)
   const kickIndex = () => runtime?.scheduleEmbeddingPump?.(store)
 
   async function runSearch(body, mode, requestedLimit) {
@@ -430,6 +436,21 @@ function createPersonalApp({
       const url = new URL(req.url, 'http://localhost')
       const p = url.pathname.replace(/\/$/, '')
 
+      if (req.method === 'GET' && p === '/v2/migration/status') return json(res, 200, migration.status())
+      if (req.method === 'POST' && (p === '/v2/migration/activate' || p === '/v2/migration/start')) {
+        const activate = p.endsWith('/activate')
+        const body = await readJson(req)
+        const state = migration.run(activate ? body.sourceRevision : undefined)
+        if (state.activated && !backgroundPaused) {
+          if (journal.paused) journal.setPaused(false)
+          kickIndex()
+        }
+        return json(res, state.lastError ? 503 : activate && !state.activated ? 409 : 200, state)
+      }
+      if (!migration.status().activated && !['/readyz', '/healthz', '/v2/legacy/snapshot'].includes(p)) {
+        throw fail('migration_pending', 'Memory upgrade has not committed', 503)
+      }
+
       // --- Native Personal Memory Graph & Persona API ---
       if (req.method === 'POST' && p === '/v2/memory/read') {
         const body = await readJson(req)
@@ -541,7 +562,7 @@ function createPersonalApp({
           })
         }
         if (p === '/readyz') {
-          return json(res, 200, { ready: true, backend: 'openviking', engine: 'personal-graph' })
+          return json(res, 200, { ready: migration.status().readyForCutover, backend: 'openviking', engine: 'personal-graph' })
         }
         if (p === '/v1/core-memories') return json(res, 200, store.listCoreMemories())
         if (p === '/v2/graph/status') {
@@ -564,9 +585,6 @@ function createPersonalApp({
         }
         if (p === '/v2/graph/details') {
           return json(res, 200, store.detailForGraphUi(validateQuery(url.searchParams.get('id'), 'id')))
-        }
-        if (p === '/v2/migration/status') {
-          return json(res, 200, { phase: 'activated', running: false, activated: true, pendingCount: 0, completedCount: 0, failedCount: 0 })
         }
         if (p === '/v2/legacy/snapshot') {
           const offset = queryInt(url.searchParams, 'offset', 0, 1000000, 0)
@@ -1005,10 +1023,6 @@ function createPersonalApp({
         return json(res, 200, { backend: 'openviking', engine: 'personal-graph', results: hits })
       }
 
-      if (req.method === 'POST' && (p === '/v2/migration/activate' || p === '/v2/migration/start')) {
-        return json(res, 200, { activated: true, status: 'activated' })
-      }
-
       throw fail('not_found', `no route for ${req.method} ${p}`, 404)
     } catch (err) {
       if (res.destroyed) return
@@ -1027,8 +1041,9 @@ function createPersonalApp({
   app.store = store
   app.journal = journal
   app.setPaused = paused => {
-    journal.setPaused(paused)
-    if (!paused) kickIndex()
+    backgroundPaused = paused
+    journal.setPaused(paused || !migration.status().activated)
+    if (!journal.paused) kickIndex()
   }
   app.drainSubmissions = ({ isCancelled } = {}) => journal.drain({ isCancelled })
   app.close = async () => {
