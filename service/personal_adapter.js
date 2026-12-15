@@ -1051,6 +1051,7 @@ function createPersonalApp({
   app.journal = journal
   app.setPaused = paused => {
     backgroundPaused = paused
+    runtime?.setIndexingPaused?.(paused)
     journal.setPaused(paused || awaitingHandoff())
     if (!journal.paused) kickIndex()
   }

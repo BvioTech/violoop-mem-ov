@@ -3687,3 +3687,35 @@ test('shutdown during staging cannot activate a partial graph and startup retrie
   assert.deepEqual(fs.readFileSync(graph), before)
   assert.equal(fs.readdirSync(f.dir).filter(p => p.startsWith('.personal-import-')).length, 0)
 })
+
+test('standby drains only the current embedding and wake resumes the remaining migrated backlog', async t => {
+  const f = await createServiceFixture(t)
+  const embedder = f.service.runtime.embedder
+  const original = embedder.embedDocument.bind(embedder)
+  let release, started
+  const gate = new Promise(resolve => { release = resolve })
+  const first = new Promise(resolve => { started = resolve })
+  let attempts = 0
+  embedder.embedDocument = async doc => {
+    if (++attempts === 1) { started(); await gate }
+    return original(doc)
+  }
+  try {
+    await f.call('POST', '/v2/memory/edit', { upsert_nodes: Array.from({ length: 12 }, (_, i) => ({
+      id: 'legacy-' + i, label: 'Note ' + i, type: 'memory', content: 'memory fixture ' + i, privacy: 'private',
+    })) })
+    await first
+    const paused = await f.call('POST', '/runtime/background', { paused: true })
+    assert.equal(paused.body.paused, true)
+    assert.equal(paused.body.busy, true)
+    release()
+    for (let n = 0; n < 400 && f.service.background.status().busy; n++) await new Promise(resolve => setTimeout(resolve, 5))
+    assert.equal(f.service.background.status().busy, false)
+    assert.equal(attempts, 1)
+    await f.call('POST', '/runtime/background', { paused: false })
+    for (let n = 0; n < 400 && f.service.background.blocked(); n++) await new Promise(resolve => setTimeout(resolve, 5))
+    assert.equal((await f.call('POST', '/v1/search', { query: 'fixture' })).status, 200)
+    await f.service.runtime.waitProcessed()
+    assert.equal(attempts, 12)
+  } finally { release() }
+})
