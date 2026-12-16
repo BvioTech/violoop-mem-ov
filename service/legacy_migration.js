@@ -275,7 +275,7 @@ class LegacyMigration {
       const batches = plan.batches.map(b => {
         const id = generation ? hash(`${generation}:${b.id}`) : b.id
         if (previous.has(id)) return previous.get(id)
-        const body = { episode: { sessionId: 'legacy-' + id, title: '旧记忆迁移', messages: b.messages } }
+        const body = { episode: { sessionId: 'legacy-' + id, title: 'Legacy memory migration', messages: b.messages } }
         writeJson(path.join(this.dir, 'batches', id + '.json'), body)
         return { id, checksum: hash(JSON.stringify(body)), claims: b.claims, groups: b.groups, tokens: b.tokens, status: 'pending' }
       })
@@ -316,7 +316,7 @@ class LegacyMigration {
         catch (err) { planDone('error'); throw err }
         const persistDone = startStage(this.timingDir, 'planning', 'source.persist_batches')
         const batches = plan.batches.map(b => {
-          const body = { episode: { sessionId: 'legacy-' + b.id, title: '旧记忆迁移', messages: b.messages } }
+          const body = { episode: { sessionId: 'legacy-' + b.id, title: 'Legacy memory migration', messages: b.messages } }
           const text = JSON.stringify(body)
           writeJson(path.join(this.dir, 'batches', b.id + '.json'), body)
           return { id: b.id, checksum: hash(text), claims: b.claims, groups: b.groups,

@@ -422,7 +422,7 @@ function formatContactsSignpost(contacts, maxItems = 4) {
       ? `${c.name}(${c.account})`
       : (c.name || c.account)
     const flags = []
-    if (c.preferred) flags.push('常用')
+    if (c.preferred) flags.push('preferred')
     const suffix = flags.length ? `[${flags.join(',')}]` : ''
     parts.push(`${c.channel}:${labelPart}${suffix}`)
   }
@@ -3182,7 +3182,8 @@ class PersonalMemoryStore {
       }
     }
     if (!sections.length) return this._trimOnBoundary(clean, maxChars)
-    const exprRe = /^##\s+(?:表达方式|表达|语气|风格|(?:expression|style|tone)\b)/i
+    // Keep the localized persona headings and older free-form headings readable.
+    const exprRe = /^##\s+(?:表达方式|表达|语气|风格|(?:expression|style|tone)\b|(?:表現スタイル|표현 방식|Estilo de expresión|Style d’expression|Ausdrucksweise|Стиль общения|Estilo de expressão|Stile espressivo|أسلوب التعبير|Gaya komunikasi|Uttryckssätt|ಅಭಿವ್ಯಕ್ತಿ ಶೈಲಿ)\s*$)/iu
     const exprSections = sections.filter(s => exprRe.test(s.heading))
     const otherSections = sections.filter(s => !exprRe.test(s.heading))
     const titleLine = preamble.find(l => /^#\s+/.test(l)) || ''

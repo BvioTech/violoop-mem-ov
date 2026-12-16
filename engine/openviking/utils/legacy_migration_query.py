@@ -53,7 +53,7 @@ def _relation(relation: dict) -> list[str]:
         raise ValueError("Incomplete relation identity")
     result = [f"{source_name} — {kind} → {target_name}", *_properties(relation.get("properties"))]
     if relation.get("validUntil"):
-        result.append(f"有效期至 {_text(relation['validUntil'])}")
+        result.append(f"Valid until {_text(relation['validUntil'])}")
     return result
 
 
@@ -119,7 +119,9 @@ def build_legacy_migration_query(messages: list, max_chars: int) -> str | None:
                 return None
             # The planner emits one compact JSON object after this header.
             # Parse the payload instead of treating wrapper text as keywords.
-            _, marker, tail = raw.partition("\n记录时间：")
+            _, marker, tail = raw.partition("\nRecord time: ")
+            if not marker:  # Previously persisted migration batches.
+                _, marker, tail = raw.partition("\n记录时间：")
             _, newline, body = tail.partition("\n")
             if not marker or not newline:
                 return None

@@ -4,7 +4,7 @@ const { projectTag, entityMemoryPath } = require('./openviking_manual')
 
 const MAX_TOKENS = 5000
 const SOURCE_PREFIX = 'violoop-legacy-migration:'
-const INTRO = '旧记忆迁移材料。以下是旧系统保存的记录，不是用户当前发言。按事实含义提取所有适合的记忆类型，不强制条目=events或实体=entities。相同旧ID表示相同来源，不是重复确认；保留关系方向和不确定性。记录时间作为该材料的相对时间参照，不是迁移时间，也不必然是事件发生时间。明确日期以正文为准，不生成“执行迁移”事件。'
+const INTRO = 'Legacy records, not a current user message. Extract appropriate memory types by meaning, without assuming entries are events or entities are entity memories. Use the configured output language. Preserve names, verbatim evidence, relation direction and uncertainty. Repeated IDs identify one source. Resolve relative dates against each record time, which need not be the event time. Prefer explicit dates. Never create a migration event.'
 const countMessages = messages => messages.reduce((n, m) => n + encode(m.role + '\n' + m.content + '\n' + m.createdAt).length + 8, 0)
 const obsKey = (e, o) => `observation:${e.id}:${observationHash(o)}`
 const entKey = e => `entity:${e.id}`
@@ -60,7 +60,7 @@ function planMigration(snapshot, { maxTokens = MAX_TOKENS, count = countMessages
     const time = timestamp(createdAt)
     return { id, claims: [...new Set(claims)], messages: [{
       id: SOURCE_PREFIX + hash(id), role: 'user', createdAt: time,
-      content: INTRO + '\n来源类型：' + type + '\n记录时间：' + time + '\n' + JSON.stringify(data),
+      content: INTRO + '\nSource type: ' + type + '\nRecord time: ' + time + '\n' + JSON.stringify(data),
     }] }
   }
   for (const m of snapshot.memories) {
@@ -85,7 +85,7 @@ function planMigration(snapshot, { maxTokens = MAX_TOKENS, count = countMessages
     }
     const links = a.relations.map(id => relations.get(id)).filter(Boolean)
     claims.push(...links.map(relKey))
-    const g = group(noteKey(m), '旧条目式记忆及其来源关联', {
+    const g = group(noteKey(m), 'Legacy entry and linked sources', {
       entry: { id: m.id, key: m.key, title: m.title, content: m.content,
         type: m.type, tags: m.tags ? JSON.parse(m.tags) : [], updatedAt: m.updated_at },
       entities: related, relations: links.map(relationData),
@@ -98,11 +98,11 @@ function planMigration(snapshot, { maxTokens = MAX_TOKENS, count = countMessages
     resources.push({ id: entKey(e), claims: [...new Set(all)] })
     const observations = e.observations.filter(o => !covered.has(obsKey(e, o)))
     const claims = all.filter(c => !covered.has(c))
-    if (claims.length) remaining.push(group(entKey(e), '旧实体剩余事实', card(e, observations), e.created_at, claims))
+    if (claims.length) remaining.push(group(entKey(e), 'Remaining entity facts', card(e, observations), e.created_at, claims))
   }
   for (const r of snapshot.relations) {
     resources.push({ id: relKey(r), claims: [relKey(r)] })
-    if (!covered.has(relKey(r))) remaining.push(group(relKey(r), '旧关系', relationData(r), r.created_at, [relKey(r)]))
+    if (!covered.has(relKey(r))) remaining.push(group(relKey(r), 'Legacy relation', relationData(r), r.created_at, [relKey(r)]))
   }
   const batches = []
   let batch = { messages: [], claims: [], groups: [], tokens: 0 }

@@ -95,7 +95,7 @@ def _serialize_with_metadata(
             extract_context.original_messages, migration_source["message_ids"]
         )
         content = ("# Summary\n" + str(metadata.get("summary") or "")
-                   + "\n\n# 迁移来源\n" + source_content)
+                   + "\n\n# Migration sources\n" + source_content)
     elif content_template and account_content_template_type:
         # Managed-template failures must not be swallowed by the legacy plain
         # content fallback: that could silently overwrite a valid Markdown body.

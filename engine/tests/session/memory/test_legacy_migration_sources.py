@@ -57,7 +57,7 @@ def test_migration_preserves_summary_formats_sources_and_manual_edits_survive():
     mf = MemoryFile.from_parsed(uri=URI, parsed={**op.memory_fields, "memory_type": "events"})
     raw = MemoryFileUtils.write(mf, content_template=template, extract_context=ExtractContext([m]))
     body = raw.split("<!-- MEMORY_FIELDS")[0].rstrip()
-    assert body == "# Summary\n保留原来的摘要。\n\n# 迁移来源\n## 旧记忆：旧记忆\n\n原文"
+    assert body == "# Summary\n保留原来的摘要。\n\n# Migration sources\n## Legacy memory: 旧记忆\n\n原文"
     assert "ChatLog" not in body and "旧材料" not in body and '{"entry"' not in body
     restored = MemoryFileUtils.read(raw, uri=URI)
     assert restored.extra_fields["migration_source"]["message_ids"] == ["message1"]
@@ -92,7 +92,7 @@ async def test_actual_streaming_write_keeps_summary_and_archive_reference(monkey
     await updater.close()
     assert result.apply_result.written_uris == op.uris
     stored = fs.files[op.uris[0]]
-    assert "ChatLog" not in stored and "# 迁移来源" in stored and "原文" in stored
+    assert "ChatLog" not in stored and "# Migration sources" in stored and "原文" in stored
     saved = MemoryFileUtils.read(stored, uri=op.uris[0])
     assert saved.extra_fields["migration_source"]["archive_uri"] == ARCHIVE
     assert saved.extra_fields["summary"] == "保留原来的摘要。"
@@ -110,8 +110,8 @@ def test_full_json_is_parsed_before_chunk_formatting_and_only_referenced_records
     assert op.memory_fields["migration_source"]["message_ids"] == [original.id]
     text = render_migration_sources([original], op.memory_fields["migration_source"]["message_ids"])
     assert payload["entry"]["content"] in text
-    assert "需查实时页面" in text and "职业：工程师" in text
-    assert "徐文彬 → 使用 → 携程" in text and "置信度：0.8" in text
+    assert "需查实时页面" in text and "职业: 工程师" in text
+    assert "徐文彬 → 使用 → 携程" in text and "Confidence: 0.8" in text
     assert "secret" not in text and "empty" not in text and "不要附上" not in text
     assert render_migration_sources([original], [original.id, original.id]) == text
 
@@ -132,6 +132,6 @@ def test_residual_entity_and_relation_sources_are_readable_without_ids():
     entity = message(body='旧材料\n'+json.dumps({"id":"hidden", "name":"人物", "observations":["喜欢简洁"], "properties":{}}))
     relation = message("rel", body='旧材料\n'+json.dumps({"id":"hidden", "source":{"name":"甲"}, "target":{"name":"乙"}, "relationType":"参与", "properties":{"职责":"开发"}}))
     result = render_migration_sources([entity, relation], ["message1", "rel"])
-    assert "实体：人物" in result and "喜欢简洁" in result
-    assert "关系：甲 → 参与 → 乙" in result and "职责：开发" in result
+    assert "Entity: 人物" in result and "喜欢简洁" in result
+    assert "Relation: 甲 → 参与 → 乙" in result and "职责: 开发" in result
     assert "hidden" not in result

@@ -13,12 +13,12 @@ def _readable(value):
     if value is None or value == "":
         return ""
     if isinstance(value, list):
-        return "；".join(filter(None, (_readable(v) for v in value)))
+        return "; ".join(filter(None, (_readable(v) for v in value)))
     if isinstance(value, dict):
-        return "\n".join(f"{k}：{body}" for k, v in value.items()
+        return "\n".join(f"{k}: {body}" for k, v in value.items()
                          if not _HIDDEN_KEY.fullmatch(k) and (body := _readable(v)))
     if isinstance(value, bool):
-        return "是" if value else "否"
+        return "true" if value else "false"
     return str(value)
 
 
@@ -39,21 +39,21 @@ def _records(message):
     def entity(e):
         observations = "\n\n".join(filter(None, (_readable(o) for o in e.get("observations", []))))
         facts = "\n\n".join(filter(None, [observations, _readable(e.get("properties"))]))
-        add("实体", e.get("name"), facts)
+        add("Entity", e.get("name"), facts)
 
     def relation(r):
         title = " → ".join(filter(None, [_text(r.get("source", {}).get("name")),
                                         _text(r.get("relationType")), _text(r.get("target", {}).get("name"))]))
         facts = [_readable(r.get("properties"))]
         if r.get("confidence") is not None:
-            facts.append(f"置信度：{r['confidence']}")
+            facts.append(f"Confidence: {r['confidence']}")
         if r.get("validUntil"):
-            facts.append(f"有效期：{r['validUntil']}")
-        add("关系", title, "\n\n".join(filter(None, facts)))
+            facts.append(f"Valid until: {r['validUntil']}")
+        add("Relation", title, "\n\n".join(filter(None, facts)))
 
     if isinstance(payload.get("entry"), dict):
         entry = payload["entry"]
-        add("旧记忆", entry.get("title"), _text(entry.get("content")), entry.get("updatedAt"))
+        add("Legacy memory", entry.get("title"), _text(entry.get("content")), entry.get("updatedAt"))
         for e in payload.get("entities", []):
             entity(e)
         for r in payload.get("relations", []):
@@ -82,9 +82,9 @@ def render_migration_sources(messages, message_ids):
             # Titles are data, not Markdown instructions. Keep them on one line.
             title = re.sub(r"[\r\n]+", " ", title)
             title = re.sub(r"([\\`*_{}\[\]<>])", r"\\\1", title)
-            section = f"## {kind}：{title}"
+            section = f"## {kind}: {title}"
             if date:
-                section += f"\n\n记录时间：{date}"
+                section += f"\n\nRecorded at: {date}"
             if content:
                 section += "\n\n" + content
             sections.append(section)

@@ -8,6 +8,27 @@ const { LanguageSync, resolveLanguage, normalizeLanguage, readLanguageState } = 
 const { OpenVikingClient } = require('../openviking_client')
 const { nativeConfig } = require('../openviking_runtime')
 
+test('personal extraction follows the configured locale and keeps multilingual evidence verbatim', () => {
+  const { buildInitialAgentMessages } = require('../personal_extractor')
+  const content = '周五发布 Alpha'
+  const episode = { messages: [{ role: 'user', refTag: 'm0', content }] }
+  for (const outputLanguage of ['en-US', 'zh-CN', 'ja-JP', '']) {
+    const [system, user] = buildInitialAgentMessages({ episode, outputLanguage })
+    assert.ok(system.content.includes('relation types in ' + (outputLanguage || 'en') + ' regardless'))
+    assert.doesNotMatch(system.content, /\p{Script=Han}/u)
+    assert.ok(user.content.includes(content))
+  }
+})
+
+test('long persona compaction keeps localized expression guidance', () => {
+  const { PersonalMemoryStore } = require('../personal_store')
+  const store = Object.create(PersonalMemoryStore.prototype)
+  for (const heading of ['Expression style', '表达方式', '表現スタイル', 'Style d’expression', 'أسلوب التعبير']) {
+    const content = '# Guidance\n## Choices\n' + 'Text. '.repeat(200) + '\n## ' + heading + '\nKeep this style.'
+    assert.match(store._compactPersonaForCompose(content, 300).content, /Keep this style/)
+  }
+})
+
 const until = async fn => {
   const end = Date.now() + 4000
   while (!fn()) {
