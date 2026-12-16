@@ -116,6 +116,7 @@ clean, non-redundant, and conforms to each memory type's own schema.
 
 ## Target Output Language
 All memory content MUST be written in {output_language}.
+Use this language for generated titles, summaries, descriptions and relation labels regardless of the source language. Preserve proper nouns, identifiers and verbatim evidence exactly.
 {extra}
 {MEMORY_MERGE_POLICY}
 """

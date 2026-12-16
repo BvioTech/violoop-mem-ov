@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 from openviking.session.memory.dataclass import MemoryFile
 from openviking.session.memory.utils.content_template import render_content_template
 from openviking.session.memory.utils.link_renderer import LinkRenderer
-from openviking.session.memory.utils.migration_sources import render_migration_sources
+from openviking.session.memory.utils.migration_sources import migration_labels, render_migration_sources
 from openviking.session.memory.utils.messages import parse_memory_file_with_fields
 from openviking.session.memory.utils.uri import render_template
 from openviking.utils.time_utils import parse_iso_datetime
@@ -91,11 +91,12 @@ def _serialize_with_metadata(
             and migration_source.get("message_ids")):
         # Keep the model's Summary exactly as generated. Replace only the raw
         # ChatLog with a readable, programmatically formatted source section.
+        labels = migration_labels(migration_source.get("language"))
         source_content = render_migration_sources(
-            extract_context.original_messages, migration_source["message_ids"]
+            extract_context.original_messages, migration_source["message_ids"], labels
         )
-        content = ("# Summary\n" + str(metadata.get("summary") or "")
-                   + "\n\n# 迁移来源\n" + source_content)
+        content = (f"# {labels.summary}\n" + str(metadata.get("summary") or "")
+                   + f"\n\n# {labels.sources}\n" + source_content)
     elif content_template and account_content_template_type:
         # Managed-template failures must not be swallowed by the legacy plain
         # content fallback: that could silently overwrite a valid Markdown body.

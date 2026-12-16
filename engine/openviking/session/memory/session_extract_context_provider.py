@@ -244,6 +244,7 @@ class SessionExtractContextProvider(ExtractContextProvider):
 
 ## Target Output Language
 All memory content MUST be written in {output_language}.
+Use this language for generated titles, summaries, descriptions and relation labels regardless of the source language. Preserve proper nouns, identifiers and verbatim evidence exactly.
 
 ## URI Handling
 The system automatically generates URIs based on memory_type and fields. Just provide correct memory_type and fields.

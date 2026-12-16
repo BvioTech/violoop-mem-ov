@@ -140,10 +140,10 @@ function readLegacyGraphDb(file) {
     const tags = typeof m.tags === 'string' ? m.tags.trim() : ''
     const isCore = type === 'core' || key.startsWith('core.') || /\bcore\b/i.test(tags)
     const header = [
-      m.title ? `标题: ${m.title}` : '',
-      key ? `键: ${key}` : '',
-      type ? `类型: ${type}` : '',
-      tags ? `标签: ${tags}` : '',
+      m.title ? `Title: ${m.title}` : '',
+      key ? `Key: ${key}` : '',
+      type ? `Type: ${type}` : '',
+      tags ? `Tags: ${tags}` : '',
     ].filter(Boolean).join(' | ')
     items.push({
       origin_id: `legacy:graph_db:memory:${key || m.id}`,
@@ -164,11 +164,11 @@ function readLegacyGraphDb(file) {
     if (!obs.length && !props.length) continue
     const curated = Boolean(e.curated)
     const parts = [
-      `实体: ${e.name || e.id}${e.type ? ` (${e.type})` : ''}${curated ? ' [用户手动维护]' : ''}`,
-      e.aliases?.length ? `别名: ${e.aliases.join(', ')}` : '',
-      e.domains?.length ? `领域: ${e.domains.join(', ')}` : '',
-      props.length ? `属性: ${props.map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join('; ')}` : '',
-      obs.length ? `记录:\n- ${obs.join('\n- ')}` : '',
+      `Entity: ${e.name || e.id}${e.type ? ` (${e.type})` : ''}${curated ? ' [User curated]' : ''}`,
+      e.aliases?.length ? `Aliases: ${e.aliases.join(', ')}` : '',
+      e.domains?.length ? `Domains: ${e.domains.join(', ')}` : '',
+      props.length ? `Properties: ${props.map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join('; ')}` : '',
+      obs.length ? `Observations:\n- ${obs.join('\n- ')}` : '',
     ].filter(Boolean)
     items.push({
       origin_id: `legacy:graph_db:entity:${e.id}`,
@@ -191,8 +191,8 @@ function readLegacyGraphDb(file) {
       : []
     const text = [
       `${src} --[${relType}]--> ${dst}`,
-      r.valid_until ? `有效期至: ${r.valid_until}` : '',
-      props.length ? `属性: ${props.map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join('; ')}` : '',
+      r.valid_until ? `Valid until: ${r.valid_until}` : '',
+      props.length ? `Properties: ${props.map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join('; ')}` : '',
     ].filter(Boolean).join(' | ')
     items.push({
       origin_id: `legacy:graph_db:relation:${r.id}`,

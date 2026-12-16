@@ -296,9 +296,7 @@ function formatNodeDetail(n, workingMemoryIds) {
 }
 
 function buildInitialAgentMessages({ episode, graphSummary, outputLanguage, workingMemoryByTag = new Map() }) {
-  const langRule = outputLanguage
-    ? `Write node labels, summaries, contents, and relation types in ${outputLanguage} (preserving proper nouns and IDs accurately).`
-    : 'Write in the primary language used by the user in the evidence.'
+  const langRule = `Write generated titles, node labels, briefs, summaries, contents and relation types in ${outputLanguage || 'en'} regardless of the language of sources or existing memories. Preserve proper nouns, IDs, code and verbatim evidence exactly.`
 
   const directory = graphSummary?.directory || []
   const hubLine = graphSummary?.top_hub

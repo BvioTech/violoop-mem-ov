@@ -17742,28 +17742,32 @@
         {
           "path": "openviking/prompts/templates/memory/cases.yaml",
           "sha256": "92a1bb825b6551b00cffd0828dfbda7fe49057b1f0d0abd870f6c9de106763a4",
-          "destination": "engine/openviking/prompts/templates/memory/cases.yaml"
+          "destination": "engine/openviking/prompts/templates/memory/cases.yaml",
+          "integration_sha256": "1b3e211975f7f6e66f92d12f616b5673ce59014911cfb9ab418d8c2d4b08398b"
         },
         {
           "path": "openviking/prompts/templates/memory/entities.yaml",
           "sha256": "8c7628de096192d2b69c814d7a99bac7329af0ac73002e0e2f141a46e03ce0a6",
-          "destination": "engine/openviking/prompts/templates/memory/entities.yaml"
+          "destination": "engine/openviking/prompts/templates/memory/entities.yaml",
+          "integration_sha256": "06cb9ab7863ae8ecf9e3aabcc97808b383b2374d2d5f2fc4f4526cf1db269081"
         },
         {
           "path": "openviking/prompts/templates/memory/events.yaml",
           "sha256": "e98268d2dba74012f91ef9ecb6fd852f6aae1fe87b002c4f36b7a2e98f44e574",
           "destination": "engine/openviking/prompts/templates/memory/events.yaml",
-          "integration_sha256": "c7c6f47f2dccddf439c1ab1c2145d415b91569b4c21728a1820381bde1d25469"
+          "integration_sha256": "f5077a92941fe6c4c13805aa0816aa927a63f9020068b94a35223a5513af0f9c"
         },
         {
           "path": "openviking/prompts/templates/memory/experiences.yaml",
           "sha256": "1c238a160f2413336c4e01c564853e8ec0f0779625980fefad033413242ccce0",
-          "destination": "engine/openviking/prompts/templates/memory/experiences.yaml"
+          "destination": "engine/openviking/prompts/templates/memory/experiences.yaml",
+          "integration_sha256": "c3dac4ad922da2b4d30d6792a18f5dea7c0d02cf813d1e35752c000dd463967a"
         },
         {
           "path": "openviking/prompts/templates/memory/experimental_memory/entities.yaml",
           "sha256": "84cd52ebbff1df31e96f45eabd5aef658a9e2b07736a1c6ae4aa74d9d61545ff",
-          "destination": "engine/openviking/prompts/templates/memory/experimental_memory/entities.yaml"
+          "destination": "engine/openviking/prompts/templates/memory/experimental_memory/entities.yaml",
+          "integration_sha256": "d126a10e20bc58842833629b89da65c67c9a4168116cc83d9c7ab950768a0728"
         },
         {
           "path": "openviking/prompts/templates/memory/experimental_memory/profile.yaml",
@@ -17783,7 +17787,8 @@
         {
           "path": "openviking/prompts/templates/memory/profile.yaml",
           "sha256": "0608d12004be83da8ec4252ea75009d71453f1f38c366f0d8e04b420d9f82109",
-          "destination": "engine/openviking/prompts/templates/memory/profile.yaml"
+          "destination": "engine/openviking/prompts/templates/memory/profile.yaml",
+          "integration_sha256": "b63d79216db4a1386d0b2cf89f8a471e417f360f30caa56b59e28efaa7c3068e"
         },
         {
           "path": "openviking/prompts/templates/memory/skills.yaml",
@@ -17803,7 +17808,8 @@
         {
           "path": "openviking/prompts/templates/memory/trajectories.yaml",
           "sha256": "81dbc288825efb7cc89f57d6f3d6b0c44b8cd64cea85a2600c367072668aef61",
-          "destination": "engine/openviking/prompts/templates/memory/trajectories.yaml"
+          "destination": "engine/openviking/prompts/templates/memory/trajectories.yaml",
+          "integration_sha256": "cb1003e7d97f28f1c58e762c2481e7e5fa90636d7fd2418a6f6829eba9ba5a76"
         },
         {
           "path": "openviking/prompts/templates/parsing/audio_summary.yaml",
@@ -18742,7 +18748,7 @@
           "path": "openviking/session/compressor_v3.py",
           "sha256": "ed924d86cfdb140e1c06d6dcdbd0950d9e327b9deb89f113b1efa77e940754e6",
           "destination": "engine/openviking/session/compressor_v3.py",
-          "integration_sha256": "7da3d04b3cc09b7419a9681d0fc5055c1d5f9cb5b7887b09a8c499548b695680"
+          "integration_sha256": "a40e135ec372fd59f6e45701ac4dc2dc755ec886f1aff132d9624bff464baec8"
         },
         {
           "path": "openviking/session/extraction_batch.py",
@@ -18773,7 +18779,8 @@
         {
           "path": "openviking/session/memory/consolidation_context_provider.py",
           "sha256": "d392ecdd8b4c56df772ee46c861ce0f8ba52087a3ef40cce984a27108bcfa0ef",
-          "destination": "engine/openviking/session/memory/consolidation_context_provider.py"
+          "destination": "engine/openviking/session/memory/consolidation_context_provider.py",
+          "integration_sha256": "c888f17943fe447ee404bc7440249c321c5bf6fd8af4a1efdc8bfed904d49256"
         },
         {
           "path": "openviking/session/memory/constants.py",
@@ -18913,13 +18920,13 @@
           "path": "openviking/session/memory/session_extract_context_provider.py",
           "sha256": "87efa404a03feb5b93cc53791aa917049b1d32f797e871711de8e38e814a13ec",
           "destination": "engine/openviking/session/memory/session_extract_context_provider.py",
-          "integration_sha256": "52a71fe1e9051ae15a8d59c5e388bdec6ae8466ea9f7aa1c944f56794d964997"
+          "integration_sha256": "ecaeb7194c65d9d07eda04c6d257b2bb3744674b87693addc2390d723c4cc777"
         },
         {
           "path": "openviking/session/memory/streaming_memory_updater.py",
           "sha256": "66d29806f25c6b59da6ee2f035caad439cc3ea012d9bae75454e73173bf6290e",
           "destination": "engine/openviking/session/memory/streaming_memory_updater.py",
-          "integration_sha256": "5465eefe82e4af1bf5a0513e1376a232acf76ed4fdef4176af859156a7ebe0e2"
+          "integration_sha256": "6c60fc770a5bb7b9c7eb58cad1a1e5225cc259f442edce87010a176293e8e12a"
         },
         {
           "path": "openviking/session/memory/tools.py",
@@ -18982,7 +18989,7 @@
           "path": "openviking/session/memory/utils/memory_file_utils.py",
           "sha256": "2a190fada4305fa4b3b2c5d247a0671ede2137762f7de281d8f1a517a2e0b655",
           "destination": "engine/openviking/session/memory/utils/memory_file_utils.py",
-          "integration_sha256": "80c22de774a8d3fb167a5cdd74559801348e0d253bcb25658a82cf71601582df"
+          "integration_sha256": "89ad43c0d612df30eb5635c0272b8eca251f30cf6f1994b316f9b124d92dc645"
         },
         {
           "path": "openviking/session/memory/utils/messages.py",
@@ -20157,7 +20164,8 @@
         {
           "path": "openviking/utils/legacy_migration_query.py",
           "sha256": "13d84fb6e1482f2c43b813396352684ad0d978d31f058b050f38d825b895dbe5",
-          "destination": "engine/openviking/utils/legacy_migration_query.py"
+          "destination": "engine/openviking/utils/legacy_migration_query.py",
+          "integration_sha256": "82332779a5b410e39b993840a3e1974dbd14152212ecbabfce008b22d01db88e"
         },
         {
           "path": "openviking/utils/log_correlation.py",
@@ -24595,7 +24603,7 @@
           "path": "tests/session/memory/test_legacy_migration_query.py",
           "sha256": "b1b34bddd535981ff2224fe813a6cbaf3812090a24927da2cb6a77d8842a9df8",
           "destination": "engine/tests/session/memory/test_legacy_migration_query.py",
-          "integration_sha256": "314a0244ace27701f887425d5bc59c81fcfa6eda225497dbe127ee33497f903e"
+          "integration_sha256": "eac28529410aeed73e549f9a3a278585e31429d91f7b0942dfa28586cc6a9aef"
         },
         {
           "path": "tests/session/memory/test_legacy_migration_routing.py",
@@ -32826,12 +32834,12 @@
     },
     {
       "path": "engine/tests/session/memory/test_legacy_migration_sources.py",
-      "sha256": "d41dfb5c7bffbb130c5b149bd7f5906c73e803d87aa9d16020e156a018d4e1ed",
+      "sha256": "e0ba898facadbe3d2225952fa8dccfe21dc8f6f9a3eb4c2bad2eae67ebc64ef3",
       "reason": "Migration event archive source regression tests"
     },
     {
       "path": "engine/openviking/session/memory/utils/migration_sources.py",
-      "sha256": "8e7974428703bf9c059c4375074bacd5b24bc4148548f872873cf57eb80ee528",
+      "sha256": "97146155e4fe821b91566b1bfd02bf86f1289751fa596d2045436b9208714ff7",
       "reason": "Readable legacy migration event source section"
     },
     {

@@ -1,6 +1,6 @@
 memory_type: cases
 description: |
-  Language policy: generated natural-language text must use {{ language }}. If the source is multilingual, use the current task user's primary language as {{ language }}; if unclear, use the latest user message language. Preserve stable identifiers, code-like tokens, tool/API names, enum values, exact IDs, paths, dates, amounts, and other structured literals unchanged. When updating an existing case, prefer its existing name and language style to avoid translated duplicates.
+  Language policy: generated natural-language text must use {{ language }}. Use the configured language even for multilingual source material. Preserve stable identifiers, code-like tokens, tool/API names, enum values, exact IDs, paths, dates, amounts, and other structured literals unchanged. When updating an existing case, preserve its existing identifier to avoid translated duplicates.
 
   A trainable/evaluable case extracted from a real session commit.
 
@@ -76,7 +76,7 @@ fields:
       Compact JSON object string describing the executable case input.
       JSON keys must remain stable English identifiers; generated string values should use {{ language }} while preserving exact source literals needed for task matching.
       Include the user request summary and any stable preconditions needed to reproduce/evaluate the task.
-      Example: {"summary":"用户要求处理重复预订并保留有效订单","preconditions":["存在两个相似订单候选"]}
+      Example: {"summary":"User requested removing duplicate bookings while keeping the valid order","preconditions":["Two similar orders were identified"]}
     merge_op: immutable
 
   - name: rubric

@@ -2028,7 +2028,7 @@ test('structured contacts, privacy isolation, duplicate account guard, recall co
   const recPerson = await f.call('POST', '/v2/recall', { text: '在飞书上找一下张三确认融资进度' })
   assert.deepEqual(recPerson.body.results.map(r => r.id), ['person:ryan-wx'])
   assert.ok(recPerson.body.results[0].abstract.includes('contacts:'))
-  assert.ok(recPerson.body.results[0].abstract.includes('wechat:Ryan(wxid_ryan_001)[常用]'))
+  assert.ok(recPerson.body.results[0].abstract.includes('wechat:Ryan(wxid_ryan_001)[preferred]'))
   assert.ok(recPerson.body.results[0].abstract.includes('feishu:张三(ou_zhangsan_99)'))
 
   const recGroup = await f.call('POST', '/v2/recall', { text: '发一下消息到内部 violoop 群里' })

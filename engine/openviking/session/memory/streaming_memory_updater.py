@@ -1528,6 +1528,8 @@ def attach_source_to_request_operations(request: MemoryUpdateRequest) -> None:
                     "version": 1,
                     "archive_uri": source.archive_uri,
                     "message_ids": message_ids,
+                    **({"language": request.metadata["migration_language"]}
+                       if request.metadata.get("migration_language") else {}),
                 }
         if getattr(op, "source", None) is None:
             op.source = source
