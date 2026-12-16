@@ -385,4 +385,24 @@ test('managed native engine: auto migration, actual files/links, CRUD, retrieval
   await req('POST', '/v1/search', { query: 'local integration project', mode: 'recall', limit: 5 })
   assert.equal(extractionCalls, callsBefore + 1, 'standby and wake never replay completed migration or ingest')
   assert.equal(digest(file), before)
+  const files = (await req('GET', '/v1/memory-entries')).items.filter(item => item.level === 2)
+  assert.ok(files.some(item => item.uri === projectUri))
+  await service.shutdown(); service = null
+  // Upgrade real managed files with the same service code shipped in the deb.
+  const upgraded = require(path.join(serviceRoot, 'personal_adapter')).createPersonalApp({
+    dataDir: dir, legacySourceFile: file, coexistence: true,
+  })
+  try {
+    await upgraded.migrationDone()
+    const store = upgraded.store
+    const receipt = JSON.parse(store.db.prepare("SELECT value FROM meta WHERE key='personal_migration_v1'").get()?.value || '{}')
+    assert.deepEqual(receipt.sources, ['openviking'])
+    assert.ok(receipt.importedRelations > 0)
+    for (const entry of files) assert.ok(store.resolveNodeRow(entry.uri), entry.uri)
+    const row = store.resolveNodeRow(projectUri)
+    assert.equal(row.project_id, projectId)
+    assert.equal(store.db.prepare('SELECT content FROM node_facets WHERE node_id=?').get(row.id).content, patchedProjectContent)
+    assert.equal(store.resolveNodeRow(uri), null)
+    assert.equal(digest(file), before)
+  } finally { await upgraded.close() }
 })

@@ -3509,3 +3509,213 @@ test('PR review security & reliability regressions: brief revocation on facet ti
   assert.equal(managedCfg.engine, 'personal')
   assert.equal(managedCfg.openviking.mode, 'personal')
 })
+
+function migrationFixture(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-upgrade-'))
+  const folder = path.join(dir, 'openviking/viking/default/user/default/memories')
+  const uri = 'viking://user/default/memories/'
+  const { createPersonalApp } = require('../personal_adapter')
+  let app
+  t.after(async () => {
+    await app?.close()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+  function write(name, text) {
+    const file = path.join(folder, name)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, text)
+  }
+  return { dir, folder, uri, write,
+    async boot(extra = {}, wait = true) {
+      await app?.close()
+      app = createPersonalApp({ dataDir: dir, ...extra })
+      if (wait) await app.migrationDone()
+      return app.store
+    },
+    done: () => app.migrationDone(),
+    call: (method, route, body) => invokeInProcess(app, method, route, body),
+    status: async () => (await invokeInProcess(app, 'GET', '/v2/migration/status')).body,
+  }
+}
+
+test('managed upgrade imports full private bodies, links and project notes alongside live changes exactly once', async t => {
+  const f = migrationFixture(t)
+  const { PersonalMemoryStore } = require('../personal_store')
+  const live = new PersonalMemoryStore({ dataDir: f.dir })
+  const uri = f.uri + 'profile.md'
+  live.edit({ upsert_nodes: [{ id: 'live', uri, type: 'profile', label: 'new', content: 'current content', privacy: 'private' }] })
+  live.close()
+  const target = 'entities/prj_test/b.md'
+  const text = '  ' + 'long note '.repeat(650) + 'ultramarinetrace  \n'
+  const raw = require('../openviking_manual').serializeMemory({ memoryType: 'profile',
+    fields: { core: true, links: [{ to_uri: f.uri + target, link_type: 'knows', description: 'linked' }] } }, text)
+  f.write('profile.md', raw)
+  f.write(target, 'target')
+  f.write('.overview.md', 'not a body')
+  f.write('entities/.abstract.md', 'not a body')
+  f.write('../../other/memories/profile.md', 'out of scope')
+  fs.mkdirSync(path.join(f.dir, 'legacy-migration'))
+  fs.writeFileSync(path.join(f.dir, 'legacy-migration/state.json'), '{"activatedAt":123}')
+  require('./fixtures/legacy').linkedLegacyDatabase(path.join(f.dir, 'graph.db'))
+  const store = await f.boot({ coexistence: true })
+  const status = await f.status()
+  assert.equal(status.activated, true)
+  assert.equal(status.importedNodes, 2)
+  assert.equal(status.importedRelations, 1)
+  assert.equal(status.conflicts, 1)
+  assert.equal(store.resolveNodeRow(uri).id, 'live')
+  const row = store.resolveNodeRow(f.uri + target)
+  assert.equal(row.project_id, 'prj_test')
+  const edge = store.db.prepare('SELECT * FROM relations').get()
+  assert.equal(edge.target, row.id)
+  assert.notEqual(edge.source, 'live')
+  assert.equal(edge.privacy, 'private')
+  const source = store.resolveNodeRow(edge.source)
+  assert.equal(source.core, 1)
+  assert.equal(store.db.prepare('SELECT content FROM node_facets WHERE node_id=?').get(source.id).content, text)
+  const entries = await f.call('GET', '/v1/memory-entries')
+  assert.ok(entries.body.items.some(item => item.uri === source.uri))
+  const detail = await f.call('GET', '/v1/memory-entries/' + encodeURIComponent(row.uri))
+  assert.equal(detail.body.content, 'target')
+  const search = audience => f.call('POST', '/v1/search', { query: 'ultramarinetrace', audience: { mode: audience }, mode: 'search' })
+  assert.ok((await search('private_self')).body.results.length)
+  assert.equal((await search('public')).body.results.length, 0)
+  store.edit({ origin: 'user_curated', delete_nodes: [row.id] })
+  const rev = store.getRevision()
+  const again = await f.boot()
+  assert.equal(again.getRevision(), rev)
+  assert.equal(again.resolveNodeRow(row.uri), null)
+  assert.deepEqual(await f.status(), status)
+  assert.equal(fs.readFileSync(path.join(f.folder, 'profile.md'), 'utf8'), raw)
+})
+
+test('late receipt failure rolls back nodes, revision and FTS and explicit retry verifies before commit', async t => {
+  const f = migrationFixture(t)
+  const { PersonalMemoryStore } = require('../personal_store')
+  const prior = new PersonalMemoryStore({ dataDir: f.dir })
+  prior.db.exec("CREATE TRIGGER reject_receipt BEFORE INSERT ON meta WHEN NEW.key='personal_migration_v1' BEGIN SELECT RAISE(ABORT, 'fixture'); END")
+  prior.close()
+  f.write('profile.md', 'private test')
+  const store = await f.boot()
+  assert.equal((await f.status()).phase, 'failed')
+  assert.equal((await f.call('GET', '/readyz')).body.ready, true)
+  assert.equal((await f.call('GET', '/v1/memory-entries')).status, 200)
+  assert.equal(store.getRevision(), 0)
+  assert.equal(store.db.prepare('SELECT count(*) n FROM search_fts').get().n, 0)
+  assert.equal(store.db.prepare('SELECT count(*) n FROM nodes').get().n, 0)
+  store.db.exec('DROP TRIGGER reject_receipt')
+  assert.ok((await f.call('POST', '/v2/migration/start', {})).body.started)
+  await f.done()
+  assert.equal((await f.call('POST', '/v2/migration/start', {})).body.importedNodes, 1)
+  assert.equal((await f.call('POST', '/v2/migration/start', {})).body.importedNodes, 1)
+  assert.equal(store.getRevision(), 1)
+})
+
+test('coinstalled graph upgrade checks the live revision after the Edge write barrier', async t => {
+  const f = migrationFixture(t)
+  const file = require('./fixtures/legacy').linkedLegacyDatabase(path.join(f.dir, 'graph.db'))
+  const store = await f.boot({ coexistence: true })
+  const initial = await f.status()
+  assert.equal(initial.activated, false)
+  assert.ok(initial.sourceRevision)
+  const db = new (require('../sqlite_driver'))(file)
+  db.exec("UPDATE memories SET content='final write' WHERE key='a'")
+  db.close()
+  const before = fs.readFileSync(file)
+  const activate = sourceRevision => f.call('POST', '/v2/migration/activate', { sourceRevision })
+  const stale = await activate(initial.sourceRevision)
+  assert.equal(stale.status, 409)
+  assert.equal(store.getRevision(), 0)
+  await f.done()
+  const result = await activate((await f.status()).sourceRevision)
+  assert.equal(result.body.importedNodes, 3)
+  assert.equal(result.body.importedRelations, 1)
+  assert.equal(result.body.activated, true)
+  assert.ok(store.db.prepare("SELECT 1 FROM node_facets WHERE content='final write'").get())
+  assert.deepEqual(fs.readFileSync(file), before)
+})
+
+test('missing managed workspace or invalid metadata never activates a stale graph or leaks content', async t => {
+  const f = migrationFixture(t)
+  require('./fixtures/legacy').linkedLegacyDatabase(path.join(f.dir, 'graph.db'))
+  fs.mkdirSync(path.join(f.dir, 'legacy-migration'))
+  fs.writeFileSync(path.join(f.dir, 'legacy-migration/state.json'), '{"activatedAt":123}')
+  const store = await f.boot()
+  assert.equal((await f.status()).activated, false)
+  f.write('profile.md', 'hello\n\n<!-- MEMORY_FIELDS\nprivate-broken-json\n-->')
+  await f.call('POST', '/v2/migration/start', {})
+  await f.done()
+  const failure = await f.status()
+  assert.equal(failure.phase, 'failed')
+  assert.doesNotMatch(JSON.stringify(failure), /private-broken-json/)
+  assert.equal(store.getRevision(), 0)
+  f.write('profile.md', 'hello')
+  await f.call('POST', '/v2/migration/start', {})
+  await f.done()
+  assert.equal((await f.status()).importedNodes, 1)
+})
+
+test('live personal edits and reads work while staging and survive an overlapping URI at publish', async t => {
+  const f = migrationFixture(t)
+  f.write('profile.md', 'old text')
+  const store = await f.boot({}, false)
+  assert.ok((await f.status()).running)
+  const node = { id: 'live', uri: f.uri + 'profile.md', label: 'new', type: 'profile', content: 'new text', privacy: 'private' }
+  const write = await f.call('POST', '/v2/memory/edit', { upsert_nodes: [node] })
+  assert.equal(write.status, 200)
+  assert.equal((await f.call('GET', '/v1/memory-entries/' + encodeURIComponent(node.uri))).body.content, node.content)
+  await f.done()
+  assert.equal((await f.status()).conflicts, 1)
+  assert.equal(store.getRevision(), 2)
+  assert.deepEqual(store.db.prepare('SELECT content FROM node_facets ORDER BY content').all().map(r => r.content), ['new text', 'old text'])
+  assert.equal(store.resolveNodeRow(node.uri).id, 'live')
+})
+
+test('shutdown during staging cannot activate a partial graph and startup retries safely', async t => {
+  const f = migrationFixture(t)
+  const graph = require('./fixtures/legacy').linkedLegacyDatabase(path.join(f.dir, 'graph.db'))
+  const before = fs.readFileSync(graph)
+  await f.boot({ coexistence: true }, false)
+  const restarted = await f.boot({ coexistence: true })
+  assert.equal(restarted.getRevision(), 0)
+  const pending = await f.status()
+  assert.equal(pending.activated, false)
+  assert.equal(pending.readyForCutover, true)
+  assert.equal((await f.call('POST', '/v2/memory/edit', {})).status, 503)
+  const result = await f.call('POST', '/v2/migration/activate', { sourceRevision: pending.sourceRevision })
+  assert.equal(result.body.importedNodes, 3)
+  assert.deepEqual(fs.readFileSync(graph), before)
+  assert.equal(fs.readdirSync(f.dir).filter(p => p.startsWith('.personal-import-')).length, 0)
+})
+
+test('standby drains only the current embedding and wake resumes the remaining migrated backlog', async t => {
+  const f = await createServiceFixture(t)
+  const embedder = f.service.runtime.embedder
+  const original = embedder.embedDocument.bind(embedder)
+  let release, started
+  const gate = new Promise(resolve => { release = resolve })
+  const first = new Promise(resolve => { started = resolve })
+  let attempts = 0
+  embedder.embedDocument = async doc => {
+    if (++attempts === 1) { started(); await gate }
+    return original(doc)
+  }
+  try {
+    await f.call('POST', '/v2/memory/edit', { upsert_nodes: Array.from({ length: 12 }, (_, i) => ({
+      id: 'legacy-' + i, label: 'Note ' + i, type: 'memory', content: 'memory fixture ' + i, privacy: 'private',
+    })) })
+    await first
+    const paused = await f.call('POST', '/runtime/background', { paused: true })
+    assert.equal(paused.body.paused, true)
+    assert.equal(paused.body.busy, true)
+    release()
+    for (let n = 0; n < 400 && f.service.background.status().busy; n++) await new Promise(resolve => setTimeout(resolve, 5))
+    assert.equal(f.service.background.status().busy, false)
+    assert.equal(attempts, 1)
+    await f.call('POST', '/runtime/background', { paused: false })
+    for (let n = 0; n < 400 && f.service.background.blocked(); n++) await new Promise(resolve => setTimeout(resolve, 5))
+    assert.equal((await f.call('POST', '/v1/search', { query: 'fixture' })).status, 200)
+    await f.service.runtime.waitProcessed()
+    assert.equal(attempts, 12)
+  } finally { release() }
+})

@@ -719,8 +719,8 @@ class PersonalMemoryStore {
     return this.db.prepare('SELECT * FROM nodes WHERE id = ? OR uri = ?').get(trimmed, trimmed) || null
   }
 
-  _reindexNodeFts(nodeId, { endpointsChanged = true } = {}) {
-    this.db.prepare("DELETE FROM search_fts WHERE kind = 'facet' AND owner_id = ?").run(nodeId)
+  _reindexNodeFts(nodeId, { endpointsChanged = true, inserting = false } = {}) {
+    if (!inserting) this.db.prepare("DELETE FROM search_fts WHERE kind = 'facet' AND owner_id = ?").run(nodeId)
     const node = this.db.prepare('SELECT * FROM nodes WHERE id = ?').get(nodeId)
     if (!node) return
     const facets = this.db.prepare('SELECT * FROM node_facets WHERE node_id = ?').all(nodeId)
@@ -743,8 +743,8 @@ class PersonalMemoryStore {
     }
   }
 
-  _reindexRelationFts(relationId) {
-    this.db.prepare("DELETE FROM search_fts WHERE kind = 'relation' AND owner_id = ?").run(relationId)
+  _reindexRelationFts(relationId, inserting = false) {
+    if (!inserting) this.db.prepare("DELETE FROM search_fts WHERE kind = 'relation' AND owner_id = ?").run(relationId)
     const rel = this.db.prepare('SELECT * FROM relations WHERE id = ?').get(relationId)
     if (!rel) return
     const src = this.db.prepare('SELECT label FROM nodes WHERE id = ?').get(rel.source)
@@ -1431,7 +1431,7 @@ class PersonalMemoryStore {
         if (!anyPublic) {
           this.db.prepare("UPDATE nodes SET brief_privacy = 'private' WHERE id = ?").run(normalized.id)
         }
-        this._reindexNodeFts(normalized.id, { endpointsChanged: labelChanged })
+        this._reindexNodeFts(normalized.id, { endpointsChanged: labelChanged, inserting: !existingNode })
         changedNodeIds.add(normalized.id)
       }
 
@@ -1710,7 +1710,7 @@ class PersonalMemoryStore {
           existingRel?.created_at || now, now,
           textChanged ? 1 : 0, textChanged ? 1 : 0
         )
-        this._reindexRelationFts(rel.id)
+        this._reindexRelationFts(rel.id, !existingRel)
         changedRelationIds.add(rel.id)
         for (const sid of rel.source_ids) citedSourceIds.add(sid)
       }

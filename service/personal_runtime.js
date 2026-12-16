@@ -30,6 +30,7 @@ async function startPersonalRuntime(config, { embedder, localEmbedder } = {}) {
   const queues = new WeakMap()
   let paused = false
   let stopping = false
+  let indexingPaused = false
   let indexingPromise = null
   let repumpRequested = false
 
@@ -49,7 +50,7 @@ async function startPersonalRuntime(config, { embedder, localEmbedder } = {}) {
   }
 
   function scheduleEmbeddingPump(store) {
-    if (paused || stopping || selection.active.enabled === false) return
+    if (paused || indexingPaused || stopping || selection.active.enabled === false) return
     if (indexingPromise) {
       repumpRequested = true
       return
@@ -58,14 +59,14 @@ async function startPersonalRuntime(config, { embedder, localEmbedder } = {}) {
       try {
         do {
           repumpRequested = false
-          while (!paused && !stopping && !store.closed) {
+          while (!paused && !indexingPaused && !stopping && !store.closed) {
             const { indexed = 0, skipped = 0 } = await withEmbedder(selected => queueFor(selected).run(async () => {
               const out = await store.indexPendingEmbeddings({ limit: 1, embedder: selected })
               return { done: true, result: out }
             }, { query: false }))
             if (!indexed && !skipped) break
           }
-        } while (repumpRequested && !paused && !stopping && !store.closed)
+        } while (repumpRequested && !paused && !indexingPaused && !stopping && !store.closed)
       } catch (err) {
         console.warn('[personal-runtime] background embedding pass skipped:', err?.message || err)
       } finally {
@@ -131,6 +132,9 @@ async function startPersonalRuntime(config, { embedder, localEmbedder } = {}) {
     get embedder() { return selection.active },
     embedQuery,
     scheduleEmbeddingPump,
+    // The next unindexed row is durable. Stop scheduling before standby
+    // waits for the pump, so wake never queues behind an entire import.
+    setIndexingPaused(value) { indexingPaused = Boolean(value) },
     getOutputLanguage: () => options.outputLanguage || '',
     setOutputLanguage(language) {
       options.outputLanguage = normalizeLanguage(language)
