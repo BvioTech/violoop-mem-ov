@@ -204,7 +204,7 @@ class LegacyMigration {
     const sourceRevision = this.state?.sourceRevision || null
     const sourceCurrent = !this.coexistence || !!this.state?.activatedAt ||
       (sourceRevision && fs.existsSync(this.sourceFile) && hash(JSON.stringify(legacyFacts(readLegacySnapshot(this.sourceFile)))) === sourceRevision)
-    const readyForCutover = !!this.state && !this.running && !this.starting && !this.state.started && !this.state.resetPending
+    const readyForCutover = !!this.state && !this.running && !this.starting && !this.state.started && !this.state.resetPending && pendingCount === 0
       && this.state.batches.every(b => b.status === 'completed')
       && this.state.projectMemories.every(m => m.status === 'completed')
       && !this.lastError && !this.state.lastError && !!sourceCurrent
@@ -241,6 +241,13 @@ class LegacyMigration {
     clearTimeout(this.timer)
     return this.status()
   }
+  persistBatch(batch, generation = 0) {
+    const id = generation ? hash(`${generation}:${batch.id}`) : batch.id
+    const body = { episode: { sessionId: 'legacy-' + id, title: 'Legacy memory migration', messages: batch.messages } }
+    writeJson(path.join(this.dir, 'batches', id + '.json'), body)
+    const { claims, groups, fingerprints, tokens } = batch
+    return { id, checksum: hash(JSON.stringify(body)), claims, groups, fingerprints, tokens, status: 'pending' }
+  }
   async checkSource() {
     if (this.paused || this.stopped || this.running || this.starting || this.state?.started || this.state?.activatedAt) return
     this.starting = true
@@ -250,7 +257,8 @@ class LegacyMigration {
       const snapshot = readLegacySnapshot(this.sourceFile)
       const facts = legacyFacts(snapshot), revision = hash(JSON.stringify(facts))
       if (revision === this.state.sourceRevision && !this.state.resetPending) { this.lastError = null; return }
-      const plan = require('./legacy_migration_plan').planMigration(snapshot)
+      const { prepareMigration, packGroups, recoverFingerprints } = require('./legacy_migration_plan')
+      const plan = prepareMigration(snapshot)
       const previousProjects = new Map(this.state.projectMemories.map(m => [m.key, m]))
       // A new normalization collision can change an existing entry's URI.
       const renamed = plan.projectMemories.some(m => previousProjects.has(m.key)
@@ -270,15 +278,18 @@ class LegacyMigration {
         finally { this.invalidateEntries() }
       }
       const projectMemories = plan.projectMemories.map(m => (!reset && previousProjects.get(m.key)) || { ...m, status: 'pending' })
-      const previous = new Map(reset ? [] : this.state.batches.map(b => [b.id, b]))
-      const generation = this.state.generation || 0
-      const batches = plan.batches.map(b => {
-        const id = generation ? hash(`${generation}:${b.id}`) : b.id
-        if (previous.has(id)) return previous.get(id)
-        const body = { episode: { sessionId: 'legacy-' + id, title: 'Legacy memory migration', messages: b.messages } }
-        writeJson(path.join(this.dir, 'batches', id + '.json'), body)
-        return { id, checksum: hash(JSON.stringify(body)), claims: b.claims, groups: b.groups, tokens: b.tokens, status: 'pending' }
-      })
+      const previous = reset ? [] : this.state.batches
+      const completed = new Set()
+      for (const batch of previous) {
+        if (!batch.fingerprints) {
+          batch.fingerprints = recoverFingerprints(batch.groups, this.originalBody(batch).episode.messages)
+        }
+        if (!Array.isArray(batch.fingerprints) || batch.fingerprints.length !== batch.groups.length
+          || batch.fingerprints.some(key => !/^[a-f0-9]{64}$/.test(key))) throw new Error('Invalid migration fingerprints')
+        for (const key of batch.fingerprints) completed.add(key)
+      }
+      const additions = packGroups(plan.groups, completed, { maxTokens: this.state.maxTokens })
+      const batches = previous.concat(additions.map(b => this.persistBatch(b, this.state.generation)))
       Object.assign(this.state, { batches, projectMemories, resources: plan.resources, sourceFacts: facts, sourceRevision: revision,
         resetPending: false, started: true, phase: 'catch-up', automaticRetryDone: false, automaticRetryCount: 0, lastError: null })
       this.lastError = null
@@ -315,13 +326,7 @@ class LegacyMigration {
         try { plan = planMigration(snapshot); planDone('ok', { batches: plan.batches.length }) }
         catch (err) { planDone('error'); throw err }
         const persistDone = startStage(this.timingDir, 'planning', 'source.persist_batches')
-        const batches = plan.batches.map(b => {
-          const body = { episode: { sessionId: 'legacy-' + b.id, title: 'Legacy memory migration', messages: b.messages } }
-          const text = JSON.stringify(body)
-          writeJson(path.join(this.dir, 'batches', b.id + '.json'), body)
-          return { id: b.id, checksum: hash(text), claims: b.claims, groups: b.groups,
-            tokens: b.tokens, status: 'pending' }
-        })
+        const batches = plan.batches.map(b => this.persistBatch(b))
         this.state = { version: 1, scope: hash(this.client.scope), sourceFile: this.sourceFile,
           snapshotHash: hash(JSON.stringify(snapshot)), tokenizer: plan.tokenizer,
           maxTokens: plan.maxTokens, resources: plan.resources, batches,

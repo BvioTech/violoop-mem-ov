@@ -46,7 +46,34 @@ function assignProjectFilenames(memories) {
   }
 }
 
-function planMigration(snapshot, { maxTokens = MAX_TOKENS, count = countMessages } = {}) {
+// Batch IDs describe transport bytes. A source survives changes to wrappers,
+// token budgets and neighbours, but not new facts on the same entity.
+function fingerprint(id, role, time, data) {
+  return hash(JSON.stringify([id, role, time, data], (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value))
+}
+
+function recoverFingerprints(groups, messages) {
+  if (!Array.isArray(groups) || !groups.length || groups.length !== messages?.length) {
+    throw new Error('Invalid legacy migration group count')
+  }
+  return groups.map((id, index) => {
+    const m = messages[index]
+    const start = m.content.indexOf('\n{')
+    if (m.id !== SOURCE_PREFIX + hash(id) || m.role !== 'user' || start < 0 || !validTimestamp(m.createdAt)) {
+      throw new Error('Invalid legacy migration source envelope')
+    }
+    const data = JSON.parse(m.content.slice(start + 1))
+    const expected = data.entry ? noteKey(data.entry) : data.source && data.target ? relKey(data) : entKey(data)
+    if (expected !== id || (id.startsWith('entity:') && !Array.isArray(data.observations))) {
+      throw new Error('Invalid legacy migration source payload')
+    }
+    return fingerprint(m.id, m.role, m.createdAt, data)
+  })
+}
+
+function prepareMigration(snapshot) {
   const entities = new Map(snapshot.entities.map(e => [e.id, e]))
   const relations = new Map(snapshot.relations.map(r => [r.id, r]))
   const covered = new Set(), resources = [], associated = [], remaining = [], projectMemories = []
@@ -58,7 +85,8 @@ function planMigration(snapshot, { maxTokens = MAX_TOKENS, count = countMessages
   }
   function group(id, type, data, createdAt, claims) {
     const time = timestamp(createdAt)
-    return { id, claims: [...new Set(claims)], messages: [{
+    return { id, fingerprint: fingerprint(SOURCE_PREFIX + hash(id), 'user', time, data),
+      claims: [...new Set(claims)], messages: [{
       id: SOURCE_PREFIX + hash(id), role: 'user', createdAt: time,
       content: INTRO + '\nSource type: ' + type + '\nRecord time: ' + time + '\n' + JSON.stringify(data),
     }] }
@@ -104,25 +132,38 @@ function planMigration(snapshot, { maxTokens = MAX_TOKENS, count = countMessages
     resources.push({ id: relKey(r), claims: [relKey(r)] })
     if (!covered.has(relKey(r))) remaining.push(group(relKey(r), 'Legacy relation', relationData(r), r.created_at, [relKey(r)]))
   }
+  assignProjectFilenames(projectMemories)
+  return { resources, projectMemories, groups: [...associated, ...remaining] }
+}
+
+function packGroups(groups, completed, { maxTokens = MAX_TOKENS, count = countMessages } = {}) {
   const batches = []
-  let batch = { messages: [], claims: [], groups: [], tokens: 0 }
+  let batch = { messages: [], claims: [], groups: [], fingerprints: [], tokens: 0 }
   const flush = () => {
     if (!batch.messages.length) return
     batch.claims = [...new Set(batch.claims)]
     batch.id = hash(JSON.stringify(batch.messages))
     batches.push(batch)
-    batch = { messages: [], claims: [], groups: [], tokens: 0 }
+    batch = { messages: [], claims: [], groups: [], fingerprints: [], tokens: 0 }
   }
-  for (const g of [...associated, ...remaining]) {
+  for (const g of groups) {
+    if (completed.has(g.fingerprint)) continue
     const tokens = count(g.messages)
     if (batch.messages.length && batch.tokens + tokens > maxTokens) flush()
     batch.messages.push(...g.messages); batch.claims.push(...g.claims)
+    batch.fingerprints.push(g.fingerprint)
     batch.groups.push(g.id); batch.tokens += tokens
     if (batch.tokens >= maxTokens) flush() // oversized indivisible groups travel alone
   }
   flush()
-  assignProjectFilenames(projectMemories)
+  return batches
+}
+
+function planMigration(snapshot, options = {}) {
+  const { groups, resources, projectMemories } = prepareMigration(snapshot)
+  const maxTokens = options.maxTokens ?? MAX_TOKENS
+  const batches = packGroups(groups, new Set(), options)
   return { resources, batches, projectMemories, tokenizer: 'o200k_base', maxTokens }
 }
 
-module.exports = { planMigration, countMessages, MAX_TOKENS, SOURCE_PREFIX }
+module.exports = { prepareMigration, packGroups, recoverFingerprints, planMigration, countMessages, MAX_TOKENS, SOURCE_PREFIX }
