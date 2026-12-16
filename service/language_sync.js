@@ -15,6 +15,9 @@ function normalizeLanguage(value) {
 }
 
 function resolveLanguage(snapshot) {
+  // Older devices only send ui/resolved. Invalid new snapshots must not
+  // silently switch to a different language.
+  if (snapshot && Object.hasOwn(snapshot, 'memoryLanguage')) return normalizeLanguage(snapshot.memoryLanguage)
   const selected = String(snapshot?.ui || '').trim()
   if (selected && !/^(system|auto)$/i.test(selected)) return normalizeLanguage(selected)
   const resolved = snapshot?.resolved

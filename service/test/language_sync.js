@@ -20,6 +20,28 @@ test('personal extraction follows the configured locale and keeps multilingual e
   }
 })
 
+test('the device memory language overrides raw OS tags, with legacy fallback only when absent', () => {
+  const snapshot = { ui: 'system', resolved: 'nl-NL' }
+  assert.equal(resolveLanguage(snapshot), 'nl-NL')
+  assert.equal(resolveLanguage({ ...snapshot, memoryLanguage: 'en' }), 'en')
+  assert.equal(resolveLanguage({ ...snapshot, memoryLanguage: 'zh' }), 'zh-CN')
+  assert.throws(() => resolveLanguage({ ...snapshot, memoryLanguage: '' }))
+})
+
+test('verified section order works for unknown headings and stale manifests cannot steer compaction', () => {
+  const { PersonalMemoryStore } = require('../personal_store')
+  const store = Object.create(PersonalMemoryStore.prototype)
+  const content = '# Guide\n## One\n' + 'Text. '.repeat(200) + '\n## Two\nKeep this style.\n'
+  const sections = [{ kind: 'behavior', title: 'One' }, { kind: 'expression', title: 'Two' }]
+  const manifest = { sections, content_sha256: require('node:crypto').createHash('sha256').update(content).digest('hex') }
+  const compact = (m, text = content) => store._compactPersonaForCompose(text, 300, m).content
+  assert.match(compact(manifest), /Keep this style/)
+  assert.doesNotMatch(compact(manifest, content + 'edited'), /Keep this style/)
+  assert.doesNotMatch(compact({ ...manifest, sections: sections.slice().reverse() }), /Keep this style/)
+  assert.doesNotMatch(compact({ ...manifest, sections: [null, null] }), /Keep this style/)
+  assert.ok(store._compactPersonaForCompose(content, 70, manifest).content.length <= 70)
+})
+
 test('long persona compaction keeps localized expression guidance', () => {
   const { PersonalMemoryStore } = require('../personal_store')
   const store = Object.create(PersonalMemoryStore.prototype)

@@ -786,6 +786,8 @@ class SessionCompressorV3:
                 },
                 metadata={
                     "source_extraction_id": extraction_id,
+                    **({"migration_language": context_provider.get_output_language()}
+                       if context_provider.is_legacy_migration else {}),
                     "session_id": session_id,
                     "archive_uri": archive_uri,
                     "trace_id": tracer.get_trace_id(),

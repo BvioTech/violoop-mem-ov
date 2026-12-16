@@ -421,9 +421,7 @@ function formatContactsSignpost(contacts, maxItems = 4) {
     const labelPart = c.name && c.account && c.name.toLowerCase() !== c.account.toLowerCase()
       ? `${c.name}(${c.account})`
       : (c.name || c.account)
-    const flags = []
-    if (c.preferred) flags.push('preferred')
-    const suffix = flags.length ? `[${flags.join(',')}]` : ''
+    const suffix = c.preferred ? '[preferred]' : ''
     parts.push(`${c.channel}:${labelPart}${suffix}`)
   }
   const joined = parts.join(' / ')
@@ -3163,7 +3161,7 @@ class PersonalMemoryStore {
     }
   }
 
-  _compactPersonaForCompose(content, maxChars) {
+  _compactPersonaForCompose(content, maxChars, manifest) {
     const clean = String(content || '').replace(/\r\n/g, '\n').trim()
     if (!clean || maxChars <= 0) return { content: '', truncated: false }
     if (clean.length <= maxChars) return { content: clean, truncated: false }
@@ -3182,10 +3180,22 @@ class PersonalMemoryStore {
       }
     }
     if (!sections.length) return this._trimOnBoundary(clean, maxChars)
-    // Keep the localized persona headings and older free-form headings readable.
+    // The manifest only classifies existing Markdown. A user edit, stale
+    // digest or unexpected heading must not inject text or steer truncation.
+    const layout = manifest?.sections
+    const matched = Array.isArray(layout) && layout.length === sections.length
+      && layout.every((s, i) => ['expression', 'behavior'].includes(s?.kind)
+        && typeof s.title === 'string' && sections[i].heading === '## ' + s.title)
+      && new Set(layout.map(s => s.kind)).size === layout.length
+      && manifest.content_sha256 === createHash('sha256').update(content, 'utf8').digest('hex')
+    // Frozen compatibility aliases for pre-manifest and hand-written guides.
     const exprRe = /^##\s+(?:表达方式|表达|语气|风格|(?:expression|style|tone)\b|(?:表現スタイル|표현 방식|Estilo de expresión|Style d’expression|Ausdrucksweise|Стиль общения|Estilo de expressão|Stile espressivo|أسلوب التعبير|Gaya komunikasi|Uttryckssätt|ಅಭಿವ್ಯಕ್ತಿ ಶೈಲಿ)\s*$)/iu
-    const exprSections = sections.filter(s => exprRe.test(s.heading))
-    const otherSections = sections.filter(s => !exprRe.test(s.heading))
+    const exprSections = [], otherSections = []
+    sections.forEach((section, i) => {
+      const expression = matched ? layout[i].kind === 'expression' : exprRe.test(section.heading)
+      if (expression) exprSections.push(section)
+      else otherSections.push(section)
+    })
     const titleLine = preamble.find(l => /^#\s+/.test(l)) || ''
     if (!exprSections.length || !otherSections.length) {
       return this._trimOnBoundary(clean, maxChars)
@@ -3193,7 +3203,8 @@ class PersonalMemoryStore {
     const exprText = exprSections.map(s => s.lines.join('\n').trim()).join('\n\n')
     const otherText = otherSections.map(s => s.lines.join('\n').trim()).join('\n\n')
     const prefix = titleLine ? `${titleLine}\n\n` : ''
-    const avail = Math.max(100, maxChars - prefix.length)
+    const avail = maxChars - prefix.length
+    if (avail < 100) return this._trimOnBoundary(clean, maxChars)
     const exprBudget = Math.min(exprText.length, Math.max(Math.floor(avail * 0.65), avail - otherText.length - 2))
     const exprPart = this._trimOnBoundary(exprText, exprBudget)
     const remBudget = avail - exprPart.content.length - 2
@@ -3383,7 +3394,7 @@ class PersonalMemoryStore {
     if (includePersona !== false && pBudget > 0) {
       const saved = this.getPersona({ includeDraft: false })
       if (saved && saved.content) {
-        const compact = this._compactPersonaForCompose(saved.content, pBudget)
+        const compact = this._compactPersonaForCompose(saved.content, pBudget, saved.manifest)
         persona = {
           exists: true,
           version: saved.version,

@@ -86,13 +86,14 @@ async def test_actual_streaming_write_keeps_summary_and_archive_reference(monkey
         content_template="# Summary\n{{ summary }}\n# ChatLog:\n{{ extract_context.get_event_content(ranges, summary, 0) }}"))
     updater = StreamingMemoryUpdater(registry=registry)
     req, op = request_for([message()])
+    req.metadata["migration_language"] = "ja-JP"
     op.uris = ["viking://user/u/memories/events/test.md"]
     op.memory_fields["event_name"] = "test"
     result = await updater.submit(MemoryUpdateRequest(operations=req.operations, messages=req.messages, ctx=_ctx(), metadata=req.metadata))
     await updater.close()
     assert result.apply_result.written_uris == op.uris
     stored = fs.files[op.uris[0]]
-    assert "ChatLog" not in stored and "# Migration sources" in stored and "原文" in stored
+    assert "ChatLog" not in stored and "# 移行元" in stored and "## 以前の記憶: 旧记忆" in stored and "原文" in stored
     saved = MemoryFileUtils.read(stored, uri=op.uris[0])
     assert saved.extra_fields["migration_source"]["archive_uri"] == ARCHIVE
     assert saved.extra_fields["summary"] == "保留原来的摘要。"
