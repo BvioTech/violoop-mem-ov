@@ -2031,7 +2031,9 @@ class PersonalMemoryStore {
   _isPersonNode(nodeRow) {
     const type = String(nodeRow?.type || '').trim().toLowerCase()
     const id = String(nodeRow?.id || '').trim().toLowerCase()
-    return type === 'person' || id.startsWith('person:')
+    // Imported v1 contacts retain the entities collection and its original category.
+    return type === 'person' || id.startsWith('person:') ||
+      (type === 'entities' && ['人物', 'person'].includes(String(nodeRow?.category || '').trim().toLowerCase()))
   }
 
   _resolveRecipientRow(rawEntry) {
@@ -2066,23 +2068,21 @@ class PersonalMemoryStore {
   }
 
   _collectRecipientCircles(nodeId) {
-    const root = this.db.prepare('SELECT id, type FROM nodes WHERE id = ?').get(nodeId)
+    const root = this.db.prepare('SELECT id, type, category FROM nodes WHERE id = ?').get(nodeId)
     if (root && !this._isPersonNode(root)) return []
     const rows = this.db.prepare(`
-      SELECT n.id, n.label, n.type, r.type AS relation_type
+      SELECT n.id, n.label, n.type, n.category, r.type AS relation_type
       FROM relations r
       JOIN nodes n ON n.id = CASE WHEN r.source = ? THEN r.target ELSE r.source END
       WHERE (r.source = ? OR r.target = ?)
         AND r.circle_member = 1
         AND r.privacy != 'private'
-        AND lower(n.type) != 'person'
-        AND lower(n.id) NOT LIKE 'person:%'
       ORDER BY n.type, n.id
     `).all(nodeId, nodeId, nodeId)
     const seen = new Set()
     const circles = []
     for (const row of rows) {
-      if (seen.has(row.id)) continue
+      if (seen.has(row.id) || this._isPersonNode(row)) continue
       seen.add(row.id)
       circles.push({ id: row.id, label: row.label, type: row.type, relation_type: row.relation_type })
     }
