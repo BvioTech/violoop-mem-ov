@@ -29,7 +29,7 @@ test('long queued documents and queries are truncated before inference, without 
 })
 
 test('short input remains intact and model context leaves space for special tokens', async () => {
-  const { embedder, calls } = fixture({ maxInputTokens: 512 }, 20)
+  const { embedder, calls } = fixture({ maxInputTokens: 512 }, 19)
   await embedder.embedQuery('短句😀')
   await embedder.embedQuery('x'.repeat(100))
   assert.deepEqual(calls[0], [0x77ed, 0x53e5, 0x1f600])

@@ -3,7 +3,6 @@
 # Variables
 PYTHON ?= python3
 SETUP_PY := setup.py
-OV_CLI_DIR := crates/ov_cli
 
 # Dependency Versions
 MIN_PYTHON_VERSION := 3.10
@@ -17,10 +16,8 @@ CLEAN_DIRS := \
 	build/ \
 	dist/ \
 	*.egg-info/ \
-	openviking/bin/ \
 	openviking/lib/ \
 	openviking/web_studio/dist/ \
-	$(OV_CLI_DIR)/target/ \
 	src/cmake_build/ \
 	.pytest_cache/ \
 	.coverage \
@@ -28,14 +25,13 @@ CLEAN_DIRS := \
 	**/__pycache__/
 
 .PHONY: all build clean help check-pip check-deps
-.PHONY: build-cli build-studio
+.PHONY: build-studio
 
 all: build
 
 help:
 	@echo "Available targets:"
 	@echo "  build           - Build ragfs-python and C++ extensions using setup.py"
-	@echo "  build-cli       - Build Rust CLI (ov) in development mode (fast) and copy to openviking/bin/"
 	@echo "  build-studio    - Build web-studio SPA and copy into openviking/web_studio/dist/"
 	@echo "  clean           - Remove build artifacts and temporary files"
 	@echo "  check-deps      - Check if required dependencies (Rust, CMake, etc.) are installed"
@@ -174,13 +170,3 @@ build-studio:
 		cp -r web-studio/dist openviking/web_studio/dist; \
 		echo "  [OK] web-studio bundle copied to openviking/web_studio/dist/"; \
 	fi
-
-# Rust CLI targets
-build-cli:
-	@echo "Building Rust CLI (ov) in development mode..."
-	@cd $(OV_CLI_DIR) && cargo build
-	@mkdir -p openviking/bin
-	@cp target/debug/ov openviking/bin/ov
-	@chmod +x openviking/bin/ov
-	@echo "  [OK] CLI built at target/debug/ov"
-	@echo "  [OK] CLI copied to openviking/bin/ov"

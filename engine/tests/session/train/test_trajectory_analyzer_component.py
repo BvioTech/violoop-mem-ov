@@ -244,42 +244,6 @@ async def test_trajectory_rollout_analyzer_extracts_and_persists_trajectory(monk
 
 
 @pytest.mark.asyncio
-async def test_trajectory_rollout_analyzer_extracts_skill_without_persisting_trajectory(
-    monkeypatch,
-):
-    from openviking.session.train.components import trajectory_analyzer as module
-
-    _patch_runtime_defaults(monkeypatch)
-    FakeExtractLoop.created.clear()
-    fs = FakeVikingFS()
-    monkeypatch.setattr(module, "ExtractLoop", FakeSkillOnlyExtractLoop)
-    monkeypatch.setattr(module, "get_viking_fs", lambda: fs)
-
-    analyzer = TrajectoryRolloutAnalyzer(viking_fs=fs, vlm=SimpleNamespace(model="fake"))
-    result = await analyzer.extract_trajectory_memories(
-        messages=_rollout().messages,
-        ctx=SimpleNamespace(
-            user=SimpleNamespace(account_id="default", user_id="u"),
-            account_id="default",
-        ),
-        include_trajectories=False,
-        include_session_skills=True,
-    )
-
-    provider = FakeExtractLoop.created[0].kwargs["context_provider"]
-    assert [
-        schema.memory_type
-        for schema in provider.get_memory_schemas(
-            SimpleNamespace(user=SimpleNamespace(account_id="default", user_id="u"))
-        )
-    ] == ["session_skills"]
-    assert result["contexts"] == []
-    assert len(result["skill_gradients"]) == 1
-    assert result["skill_gradients"][0].after_file.memory_type == "skills"
-    assert fs.writes == []
-
-
-@pytest.mark.asyncio
 async def test_trajectory_rollout_analyzer_evaluates_before_extracting_trajectory(monkeypatch):
     from openviking.session.train.components import trajectory_analyzer as module
 

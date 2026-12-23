@@ -26,7 +26,6 @@ from .consts import (
     OPENVIKING_CONFIG_ENV,
     SYSTEM_CONFIG_DIR,
 )
-from .context_gateway_config import ContextGatewayConfig
 from .embedding_config import EmbeddingConfig
 from .encryption_config import EncryptionConfig
 from .git_config import GitConfig
@@ -318,8 +317,6 @@ class OpenVikingConfig(BaseModel):
         description="External Connector service configuration for data import",
     )
 
-    context_gateway: ContextGatewayConfig = Field(default_factory=ContextGatewayConfig)
-
     enable_watch_scheduler: bool = Field(
         default=True,
         description=(
@@ -352,7 +349,7 @@ class OpenVikingConfig(BaseModel):
         ),
     )
 
-    output_language_override: str = Field(
+    output_language_override: str = RuntimeField(
         default="",
         description=(
             "When non-empty, bypasses content-based language detection for memory extraction "

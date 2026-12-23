@@ -1,12 +1,7 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 import os
-import sys
 import unittest
-
-# Add paths to sys.path to ensure modules can be found
-# sys.path.insert(0, "/cloudide/workspace/viking_python_client")
-sys.path.insert(0, "/cloudide/workspace/open_test")
 
 import json
 import shutil

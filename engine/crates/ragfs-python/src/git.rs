@@ -18,148 +18,39 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use similar::{Algorithm, TextDiff};
 
+use super::reject_removed_backend;
 use ragfs::core::FileSystem;
 use ragfs::git::{
     GitConfig, GitService, IndexStore, LocalIndexStore, LocalObjectStore, LocalRefStore,
-    ObjectStore, RefStore,
 };
-
-#[cfg(feature = "s3")]
-use ragfs::git::{CasMode, S3Config, S3IndexStore, S3ObjectStore, S3RefStore};
 
 /// Build a `GitService` from a `GitConfig` and the binding's MountableFS.
 ///
 /// Returns `Ok(None)` when `enabled = false`; `Err(PyErr)` if the config is
 /// invalid (missing required section, unknown backend, etc.).
-///
-/// Backend-specific notes:
-/// - `local`: requires `[git.local]` with `base_dir`. Builds `LocalObjectStore`
-///   and `LocalRefStore`, both rooted at `base_dir`.
-/// - `s3` (feature-gated): requires `[git.s3]` with `bucket`, `region`.
-///   `access_key` and `secret_key` are read directly from the config; when
-///   omitted, the AWS SDK default credentials chain is used.
 pub fn build_git_service(
     cfg: &GitConfig,
     vfs: Arc<dyn FileSystem>,
 ) -> PyResult<Option<Arc<GitService>>> {
+    reject_removed_backend(&cfg.backend)?;
     if !cfg.enabled {
         return Ok(None);
     }
 
-    let (object_store, ref_store, index_store): (
-        Arc<dyn ObjectStore>,
-        Arc<dyn RefStore>,
-        Option<Arc<dyn IndexStore>>,
-    ) = match cfg.backend.as_str() {
-        "local" => {
-            let lc = cfg
-                .local
-                .as_ref()
-                .ok_or_else(|| PyValueError::new_err("[git.local] missing"))?;
-            let os = Arc::new(LocalObjectStore::new(lc.base_dir.clone()));
-            let rs = Arc::new(LocalRefStore::new(lc.base_dir.clone()));
-            let is: Option<Arc<dyn IndexStore>> = if cfg.tuning.commit_index_enabled {
-                Some(Arc::new(LocalIndexStore::new(lc.base_dir.clone())))
-            } else {
-                None
-            };
-            (os, rs, is)
-        }
-        #[cfg(feature = "s3")]
-        "s3" => build_s3_service(cfg)?,
-        #[cfg(not(feature = "s3"))]
-        "s3" => {
-            return Err(PyRuntimeError::new_err(
-                "git backend 's3' requested but ragfs-python built without `s3` feature",
-            ));
-        }
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "unsupported git backend: {}",
-                other
-            )));
-        }
-    };
+    if cfg.backend != "local" {
+        return Err(PyValueError::new_err(format!("unsupported git backend: {}", cfg.backend)));
+    }
+    let local = cfg.local.as_ref().ok_or_else(|| PyValueError::new_err("[git.local] missing"))?;
+    let object_store = Arc::new(LocalObjectStore::new(local.base_dir.clone()));
+    let ref_store = Arc::new(LocalRefStore::new(local.base_dir.clone()));
+    let index_store = cfg.tuning.commit_index_enabled.then(|| {
+        Arc::new(LocalIndexStore::new(local.base_dir.clone())) as Arc<dyn IndexStore>
+    });
 
     Ok(Some(Arc::new(
         GitService::with_index(vfs, object_store, ref_store, index_store)
             .with_blob_exists_precheck(cfg.tuning.blob_exists_precheck_enabled),
     )))
-}
-
-#[cfg(feature = "s3")]
-fn build_s3_service(
-    cfg: &GitConfig,
-) -> PyResult<(
-    Arc<dyn ObjectStore>,
-    Arc<dyn RefStore>,
-    Option<Arc<dyn IndexStore>>,
-)> {
-    let sc = cfg
-        .s3
-        .as_ref()
-        .ok_or_else(|| PyValueError::new_err("[git.s3] missing"))?;
-
-    let access_key_id = match sc.access_key.as_deref() {
-        Some(v) if !v.is_empty() => Some(v.to_string()),
-        _ => None,
-    };
-    let secret_access_key = match sc.secret_key.as_deref() {
-        Some(v) if !v.is_empty() => Some(v.to_string()),
-        _ => None,
-    };
-
-    let cas_mode = match sc.cas_mode.as_str() {
-        "native" => CasMode::Native,
-        "redis_lock" => CasMode::RedisLock,
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "unsupported cas_mode: {}",
-                other
-            )));
-        }
-    };
-
-    let s3_config = S3Config {
-        bucket: sc.bucket.clone(),
-        prefix: sc.prefix.clone(),
-        region: sc.region.clone(),
-        endpoint: if sc.endpoint.is_empty() {
-            None
-        } else {
-            Some(sc.endpoint.clone())
-        },
-        access_key_id,
-        secret_access_key,
-        use_path_style: sc.use_path_style,
-        cas_mode,
-    };
-
-    let rt = tokio::runtime::Handle::try_current()
-        .map_err(|_| PyRuntimeError::new_err("build_s3_service must run inside a tokio runtime"))?;
-    let os_cfg = s3_config.clone();
-    let object_store = Arc::new(
-        rt.block_on(async move { S3ObjectStore::from_config(os_cfg).await })
-            .map_err(|e| PyRuntimeError::new_err(format!("S3ObjectStore: {}", e)))?,
-    ) as Arc<dyn ObjectStore>;
-
-    let rs_cfg = s3_config.clone();
-    let ref_store = Arc::new(
-        rt.block_on(async move { S3RefStore::from_config(rs_cfg).await })
-            .map_err(|e| PyRuntimeError::new_err(format!("S3RefStore: {}", e)))?,
-    ) as Arc<dyn RefStore>;
-
-    let index_store: Option<Arc<dyn IndexStore>> = if cfg.tuning.commit_index_enabled {
-        let is_cfg = s3_config;
-        Some(Arc::new(
-            rt.block_on(async move { S3IndexStore::from_config(is_cfg).await })
-                .map_err(|e| PyRuntimeError::new_err(format!("S3IndexStore: {}", e)))?,
-        ) as Arc<dyn IndexStore>)
-    } else {
-        None
-    };
-
-    Ok((object_store, ref_store, index_store))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -648,7 +539,6 @@ mod tests {
             local: Some(ragfs::git::GitLocalConfig {
                 base_dir: base_dir.into(),
             }),
-            s3: None,
             tuning: Default::default(),
         }
     }
@@ -701,7 +591,7 @@ mod tests {
 
     #[test]
     fn map_git_error_feature_disabled() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let err = map_git_error(py, GitError::FeatureDisabled);
             // We don't require the openviking.pyagfs module to be importable
@@ -713,7 +603,7 @@ mod tests {
 
     #[test]
     fn map_git_error_concurrent_commit() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let err = map_git_error(
                 py,
@@ -735,7 +625,7 @@ mod tests {
     #[test]
     fn map_git_error_writeback_partial() {
         use ragfs::git::RestoreWritebackPartial;
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let payload = RestoreWritebackPartial {
                 new_commit_oid: gix_hash::ObjectId::null(gix_hash::Kind::Sha1),
@@ -768,7 +658,7 @@ mod tests {
 
     #[test]
     fn map_git_error_path_not_found() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let err = map_git_error(py, GitError::PathNotFound("foo/bar".into()));
             assert!(err.to_string().contains("foo/bar"));
@@ -842,7 +732,7 @@ mod tests {
 
     #[test]
     fn map_git_error_invalid_account() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let err = map_git_error(py, GitError::InvalidAccountId("../bad".into()));
             assert!(err.to_string().contains("bad"));
@@ -851,7 +741,7 @@ mod tests {
 
     #[test]
     fn map_git_error_blob_too_large() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let err = map_git_error(
                 py,
@@ -878,7 +768,7 @@ mod tests {
 
     #[test]
     fn map_git_error_log_budgets_preserve_messages() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let cases = [
                 GitError::TooManyLogPaths {
@@ -958,7 +848,7 @@ mod tests {
 
     #[test]
     fn parse_commit_request_required_fields() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "acct1").unwrap();
@@ -978,7 +868,7 @@ mod tests {
 
     #[test]
     fn parse_commit_request_with_paths_list() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "a").unwrap();
@@ -997,7 +887,7 @@ mod tests {
 
     #[test]
     fn parse_commit_request_missing_required_errors() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("branch", "main").unwrap();
@@ -1009,7 +899,7 @@ mod tests {
 
     #[test]
     fn parse_restore_request_defaults_project_dir_none() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "a").unwrap();
@@ -1026,7 +916,7 @@ mod tests {
 
     #[test]
     fn parse_restore_request_project_dir_some() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "a").unwrap();
@@ -1042,7 +932,7 @@ mod tests {
 
     #[test]
     fn parse_restore_request_dry_run_and_message() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "a").unwrap();
@@ -1061,7 +951,7 @@ mod tests {
 
     #[test]
     fn parse_show_request_with_and_without_path() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "a").unwrap();
@@ -1080,7 +970,7 @@ mod tests {
 
     #[test]
     fn parse_log_request_with_paths() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("account", "a").unwrap();
@@ -1102,7 +992,7 @@ mod tests {
 
     #[test]
     fn commit_response_created_to_dict() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let oid = gix_hash::ObjectId::null(gix_hash::Kind::Sha1);
             let resp = ragfs::git::CommitResponse::Created {
@@ -1111,7 +1001,7 @@ mod tests {
                 ignored: 3,
             };
             let obj = commit_response_to_pydict(py, resp).expect("converts");
-            let d = obj.bind(py).downcast::<PyDict>().unwrap();
+            let d = obj.bind(py).cast::<PyDict>().unwrap();
             assert_eq!(d.get_item("result").unwrap().unwrap().extract::<String>().unwrap(), "created");
             assert_eq!(d.get_item("commit_oid").unwrap().unwrap().extract::<String>().unwrap(), oid.to_hex().to_string());
             assert_eq!(d.get_item("changed").unwrap().unwrap().extract::<usize>().unwrap(), 2);
@@ -1121,7 +1011,7 @@ mod tests {
 
     #[test]
     fn commit_response_noop_to_dict() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let oid = gix_hash::ObjectId::null(gix_hash::Kind::Sha1);
             let resp = ragfs::git::CommitResponse::Noop {
@@ -1129,7 +1019,7 @@ mod tests {
                 ignored: 4,
             };
             let obj = commit_response_to_pydict(py, resp).expect("converts");
-            let d = obj.bind(py).downcast::<PyDict>().unwrap();
+            let d = obj.bind(py).cast::<PyDict>().unwrap();
             assert_eq!(d.get_item("result").unwrap().unwrap().extract::<String>().unwrap(), "noop");
             assert_eq!(d.get_item("commit_oid").unwrap().unwrap().extract::<String>().unwrap(), oid.to_hex().to_string());
             assert_eq!(d.get_item("ignored").unwrap().unwrap().extract::<usize>().unwrap(), 4);
@@ -1138,7 +1028,7 @@ mod tests {
 
     #[test]
     fn log_entries_to_pylist_includes_commit_metadata() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let oid = gix_hash::ObjectId::null(gix_hash::Kind::Sha1);
             let actor = ragfs::git::Actor {
@@ -1156,10 +1046,10 @@ mod tests {
                 message: "subject\n\nbody".to_string(),
             }];
             let obj = log_entries_to_pylist(py, entries).expect("converts");
-            let list = obj.bind(py).downcast::<PyList>().unwrap();
+            let list = obj.bind(py).cast::<PyList>().unwrap();
             assert_eq!(list.len(), 1);
             let first = list.get_item(0).unwrap();
-            let d = first.downcast::<PyDict>().unwrap();
+            let d = first.cast::<PyDict>().unwrap();
             assert_eq!(
                 d.get_item("oid").unwrap().unwrap().extract::<String>().unwrap(),
                 oid.to_hex().to_string()
@@ -1169,13 +1059,13 @@ mod tests {
                 "subject\n\nbody"
             );
             let parents = d.get_item("parents").unwrap().unwrap();
-            assert_eq!(parents.downcast::<PyList>().unwrap().len(), 1);
+            assert_eq!(parents.cast::<PyList>().unwrap().len(), 1);
         });
     }
 
     #[test]
     fn show_response_blob_to_dict_carries_bytes() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
             let oid = gix_hash::ObjectId::null(gix_hash::Kind::Sha1);
             let resp = ragfs::git::ShowResponse::Blob {
@@ -1184,7 +1074,7 @@ mod tests {
                 bytes: bytes::Bytes::from_static(b"hello"),
             };
             let obj = show_response_to_pydict(py, resp).expect("converts");
-            let d: &Bound<PyDict> = obj.bind(py).downcast().unwrap();
+            let d: &Bound<PyDict> = obj.bind(py).cast().unwrap();
             let b: Vec<u8> = d.get_item("bytes").unwrap().unwrap().extract().unwrap();
             assert_eq!(b, b"hello".to_vec());
             let size: u64 = d.get_item("size").unwrap().unwrap().extract().unwrap();
@@ -1199,7 +1089,7 @@ mod tests {
     /// not need to exist: a malicious account must be rejected at the
     /// `GitService` boundary *before* any path under `base_dir` is built.
     fn local_git_service() -> Arc<GitService> {
-        use ragfs::git::{LocalObjectStore, LocalRefStore};
+        use ragfs::git::{LocalObjectStore, LocalRefStore, ObjectStore, RefStore};
         let base = std::env::temp_dir().join("ov-git-account-validation-test");
         let vfs = Arc::new(MountableFS::new()) as Arc<dyn ragfs::core::FileSystem>;
         let object_store = Arc::new(LocalObjectStore::new(&base)) as Arc<dyn ObjectStore>;

@@ -14,6 +14,24 @@ const { startRuntime, nativeConfig } = require('../openviking_runtime')
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const close = server => new Promise(resolve => { server.closeAllConnections(); server.close(resolve) })
 
+test('BGE gateway embeds long query and document inputs unchanged without contacting the device model', async t => {
+  const vectors = []
+  let modelRequests = 0
+  const device = http.createServer((req, res) => { modelRequests++; req.resume(); res.writeHead(503); res.end('{}') })
+  await listen(device); t.after(() => close(device))
+  const gateway = await startModelGateway({ token: 'key',
+    deviceUrl: `http://127.0.0.1:${device.address().port}/internal/memory/chat/completions`,
+    embedder: { async embedQuery(text) { vectors.push(text); return Array(1024).fill(0.25) } } })
+  t.after(() => close(gateway.server))
+  const post = (input, input_type) => fetch(gateway.url + '/embeddings', { method: 'POST',
+    headers: { authorization: 'Bearer key' }, body: JSON.stringify({ model: 'bge-m3', input, input_type }) })
+  const original = 'Full original evidence. '.repeat(250)
+  assert.equal((await post(original, 'query')).status, 200)
+  assert.equal((await post(original, 'document')).status, 200)
+  assert.deepEqual(vectors, [original, original])
+  assert.equal(modelRequests, 0)
+})
+
 test('source and relocated runtimes discover adjacent models while preserving explicit and environment overrides', t => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vm-model-path-')))
   const previous = process.env.QMD_MODELS_DIR
@@ -129,6 +147,9 @@ test('managed lifecycle confines engine and gateway to loopback and terminates c
   assert.equal(conf.server.auth_mode, 'trusted')
   assert.equal(conf.embedding.dense.encoding_format, 'float')
   assert.equal(conf.memory.custom_templates_dir, path.join(config.openviking.runtimeDir, 'memory-templates'))
+  assert.equal(conf.memory.session_skill_extraction_enabled, false)
+  assert.equal(conf.agent_evolution.enabled, false)
+  assert.equal(conf.server.agent_evolution.enabled, false)
   for (const type of ['identity', 'soul']) {
     const original = fs.readFileSync(path.join(templateDir, `${type}.yaml`), 'utf8')
     const override = path.join(conf.memory.custom_templates_dir, `${type}.yaml`)
@@ -153,6 +174,9 @@ test('native config preserves workspace ownership and bounded workers', () => {
   assert.equal(conf.embedding.dense.dimension, 1024)
   assert.equal(conf.memory.link_enabled, true)
   assert.equal(conf.memory.custom_templates_dir, path.join('/run/violoop-mem-ov', 'memory-templates'))
+  assert.equal(conf.memory.session_skill_extraction_enabled, false)
+  assert.equal(conf.agent_evolution.enabled, false)
+  assert.equal(conf.server.agent_evolution.enabled, false)
   assert.equal(conf.queue_workers.session_commit.max_concurrent, 1)
 })
 

@@ -15,9 +15,8 @@ def test_engine_version_is_independent_of_root_git_tags():
 def test_retained_engine_files_match_manifest_and_documented_omissions_are_absent():
     manifest = json.loads((ROOT / 'SOURCE_MANIFEST.json').read_text())
     import hashlib
-    edited = {'engine/pyproject.toml', 'engine/scripts/build_support/versioning.py',
-              'engine/openviking/session/memory/extraction_output_protocol/python_protocol.py',
-              'engine/tests/session/memory/test_extraction_output_protocol.py'}
+    edited = {'engine/scripts/build_support/versioning.py',
+              'engine/openviking/session/memory/extraction_output_protocol/python_protocol.py'}
     for source in manifest['sources']:
         for entry in source['files']:
             p = ROOT / entry['destination']
@@ -30,7 +29,11 @@ def test_retained_engine_files_match_manifest_and_documented_omissions_are_absen
                     'engine/.pr_agent.toml', 'engine/Dockerfile', 'engine/docker-compose.yml', 'engine/Caddyfile',
                     *manifest.get('bot_removal', {}).get('deleted_files', []),
                     *manifest.get('test_cleanup', {}).get('deleted_files', []),
-                    *manifest.get('service_scope_removal', {}).get('deleted_files', [])}
+                    *manifest.get('test_pr4_cleanup', {}).get('deleted_files', []),
+                    *manifest.get('service_scope_removal', {}).get('deleted_files', []),
+                    *manifest.get('peripheral_pr1_removal', {}).get('deleted_files', []),
+                    *manifest.get('python_pr3_removal', {}).get('deleted_files', []),
+                    *manifest.get('ragfs_pr2_removal', {}).get('deleted_files', [])}
                 assert not p.exists() and not p.is_symlink(), relative
                 if entry.get('preserved_at'):
                     preserved = ROOT / entry['preserved_at']
@@ -40,13 +43,17 @@ def test_retained_engine_files_match_manifest_and_documented_omissions_are_absen
             if entry['destination'].startswith('engine/') and entry['destination'] not in edited:
                 data = str(p.readlink()).encode() if p.is_symlink() else p.read_bytes()
                 assert hashlib.sha256(data).hexdigest() == entry.get('integration_sha256', entry['sha256']), str(p)
+    for path in ('plugins/s3fs', 'cache', 'cache_runtime', 'git/backends/s3.rs'):
+        assert not (ROOT / 'engine/crates/ragfs/src' / path).exists(), path
+
+
 def test_service_is_self_contained_and_packaging_has_no_retired_sources():
     import re
     for f in (ROOT / 'service').glob('*.js'):
         for dep in re.findall(r"require\(['\"](\.[^'\"]+)['\"]\)", f.read_text()):
             assert (f.parent / (dep + '.js')).exists(), (f.name, dep)
     nfpm = (ROOT / 'scripts/nfpm.yaml').read_text()
-    for deleted in ['legacy_server.js', 'graph_store_sqlite.js', 'graph_page.js', 'backup.js', 'scripts/graphify.js']:
+    for deleted in ['legacy_server.js', 'graph_store_sqlite.js', 'graph_page.js', 'backup.js', 'frontmatter.js', 'scripts/graphify.js']:
         assert not (ROOT / 'service' / deleted).exists()
         assert deleted not in nfpm
     for src in re.findall(r'^  - src: \./(.+)$', nfpm, re.M):
@@ -107,21 +114,57 @@ def test_peripheral_trim_keeps_required_runtime_and_recorded_notices():
     manifest = json.loads((ROOT / 'SOURCE_MANIFEST.json').read_text())
     for item in manifest.get('retained_files', []):
         assert hashlib.sha256((ROOT / item['path']).read_bytes()).hexdigest() == item['sha256']
-    for directory in ('openviking', 'openviking_cli', 'src', 'crates', 'third_party', 'context_gateway', 'sdk', 'tests'):
+    for directory in ('openviking', 'openviking_cli', 'src', 'crates', 'third_party', 'tests'):
         assert (ROOT / 'engine' / directory).is_dir()
+    for directory in ('crates/ov_cli', 'sdk', 'context_gateway'):
+        assert not (ROOT / 'engine' / directory).exists()
     assert (ROOT / 'engine/LICENSE').is_file()
     assert (ROOT / 'engine/openviking/ov.conf.example').is_file()
 
 
 def test_retained_tests_do_not_import_retired_applications():
     import ast
-    retired = {"benchmark", "examples", "vikingbot"}
+    retired = {
+        "benchmark",
+        "context_gateway",
+        "examples",
+        "vikingbot",
+        "openviking.server.routers.context_gateway",
+        "openviking.service.context_gateway_deletion",
+        "openviking_cli.utils.config.context_gateway_config",
+        "openviking_cli.rust_cli",
+        "openviking.crypto",
+        "openviking.connector",
+        "openviking.server.oauth",
+        "openviking.server.mcp_endpoint",
+        "openviking.server.api_keys",
+        "openviking.server.routers.skills",
+        "openviking.server.routers.webdav",
+        "openviking.server.routers.resources",
+        "openviking.server.routers.watches",
+        "openviking.server.routers.console",
+        "openviking.server.routers.debug",
+        "openviking.server.routers.observer",
+        "openviking.parse.accessors.feishu",
+        "openviking.parse.accessors.web_crawler",
+        "openviking.storage.vectordb_adapters.opengauss_adapter",
+        "openviking_cli.doctor",
+        "openviking_cli.setup_wizard",
+        "openviking.models.vlm.backends.litellm_vlm",
+        "openviking.models.embedder.litellm_embedders",
+    }
+    retired_prefixes = tuple(name + "." for name in retired)
     for path in (ROOT / "engine/tests").rglob("*.py"):
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):
-            modules = ([alias.name for alias in node.names] if isinstance(node, ast.Import)
-                       else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
-            assert not any(module.split(".")[0] in retired for module in modules), (path, node.lineno)
+            modules = []
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                modules = [node.module]
+                modules.extend(f"{node.module}.{alias.name}" for alias in node.names)
+            for module in modules:
+                assert module not in retired and not module.startswith(retired_prefixes), (path, node.lineno, module)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_read_text" and node.args:
                 arg = node.args[0]
                 if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
@@ -151,9 +194,7 @@ def test_ci_build_uses_device_runtime_and_release_is_tag_only():
     assert release['needs'] == 'build'
     assert release['permissions'] == {'contents': 'write'}
     assert release['if'] == "github.repository == 'BvioTech/violoop-mem-ov' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
-    assert jobs['notify-apt']['needs'] == 'release'
-    assert jobs['notify-apt']['if'] == release['if']
-    assert jobs['notify-apt'].get('permissions', workflow['permissions']) == {'contents': 'read'}
+    assert 'notify-apt' not in jobs
     upload = next(step for step in jobs['build']['steps'] if step.get('uses', '').startswith('actions/upload-artifact@'))
     download = next(step for step in release['steps'] if step.get('uses', '').startswith('actions/download-artifact@'))
     assert upload['with']['name'] == download['with']['name']
@@ -201,35 +242,3 @@ for (const [changes, shouldFail] of [
 }
 """
     subprocess.run(['node', '-e', 'const CODE = ' + json.dumps(code) + ';\n' + harness], cwd=ROOT, check=True)
-
-
-def test_ci_apt_notification_signs_exact_body_and_fails_closed():
-    import os
-    import yaml
-    workflow = yaml.safe_load((ROOT / '.github/workflows/build.yml').read_text())
-    step = next(step for step in workflow['jobs']['notify-apt']['steps'] if step['name'] == 'Notify APT repository')
-    code = step['run'].partition("node <<'JS'\n")[2].rpartition('\nJS')[0]
-    assert code
-    mock = r"""
-const assert = require('node:assert/strict');
-global.fetch = async (url, options) => {
-  const body = JSON.stringify({ repo: process.env.GITHUB_REPOSITORY, tag: process.env.GITHUB_REF_NAME });
-  const expected = 'sha256=' + require('node:crypto').createHmac('sha256', process.env.APT_WEBHOOK_SECRET).update(body).digest('hex');
-  assert.equal(url, process.env.HOOK_URL);
-  assert.equal(options.method, 'POST');
-  assert.equal(options.body, body);
-  assert.equal(options.headers['Content-Type'], 'application/json');
-  assert.equal(options.headers['X-Hub-Signature-256'], expected);
-  assert.ok(options.signal instanceof AbortSignal);
-  return { status: Number(process.env.TEST_HTTP_STATUS), text: async () => 'fixture failure' };
-};
-"""
-    for secret, status, expected_exit in [('fixture-secret', '202', 0), ('fixture-secret', '401', 1), ('', '202', 1)]:
-        env = dict(os.environ, APT_WEBHOOK_SECRET=secret, TEST_HTTP_STATUS=status,
-                   HOOK_URL=step['env']['HOOK_URL'], GITHUB_REPOSITORY='BvioTech/violoop-mem-ov', GITHUB_REF_NAME='v0.11.5')
-        result = subprocess.run(['node', '-e', mock + '\n' + code], cwd=ROOT, env=env, capture_output=True, text=True)
-        assert result.returncode == expected_exit, result.stderr
-        if expected_exit == 0:
-            assert 'APT sync accepted' in result.stdout
-        else:
-            assert ('APT webhook returned 401' if secret else 'Configure the APT_WEBHOOK_SECRET') in result.stderr

@@ -136,6 +136,53 @@ class TestProviderInstruction:
 
 
 class TestSessionConversationToolFiltering:
+    @pytest.mark.asyncio
+    async def test_tool_transport_and_legacy_tool_text_respect_provider_scope(self, request_context):
+        from openviking.server.routers.sessions import BatchAddMessageRequest, _resolve_message_parts
+        from openviking.session.memory.agent_trajectory_context_provider import (
+            AgentTrajectoryContextProvider,
+        )
+        from openviking.session.skill.session_skill_context_provider import SessionSkillContextProvider
+
+        output = "x" * 500 + "truncated suffix"
+        batch = BatchAddMessageRequest(messages=[{
+            "role": "tool",
+            "message_kind": "tool_transport",
+            "source_message_ids": ["42"],
+            "parts": [{
+                "type": "tool", "tool_id": "call", "tool_name": "read",
+                "tool_output": output, "tool_status": "completed", "duration_ms": 12.5,
+            }],
+        }])
+        request = batch.messages[0]
+        parts = _resolve_message_parts(request, request_context)
+        assert parts == [ToolPart(
+            tool_id="call", tool_name="read", tool_output=output,
+            tool_status="completed", duration_ms=12.5,
+        )]
+        messages = [
+            Message(id="m1", role=request.role, parts=parts, message_kind=request.message_kind),
+            Message(id="m2", role="tool", parts=[TextPart("legacy tool output")]),
+            Message(id="m3", role="user", parts=[TextPart("user text")]),
+        ]
+
+        user = SessionExtractContextProvider(messages=messages)
+        assert user._assemble_conversation(messages) == "[2][user][user]: user text"
+        assert user.get_conversation_text() == "user text"
+
+        agent = AgentTrajectoryContextProvider(messages=messages)
+        assert agent.get_conversation_text() == "legacy tool output\nuser text"
+        for provider in (
+            agent,
+            AgentTrajectoryContextProvider(messages=messages, include_trajectories=True, include_session_skills=True),
+            AgentTrajectoryContextProvider(messages=messages, include_trajectories=False, include_session_skills=True),
+            SessionSkillContextProvider(messages=messages),
+        ):
+            conversation = (await provider.prefetch())[0]["content"]
+            assert f"output={output[:500]}; duration_ms=12.5" in conversation
+            assert "truncated suffix" not in conversation
+            assert "legacy tool output" in conversation
+
     def test_session_conversation_omits_skill_tool_call(self):
         messages = [
             Message(

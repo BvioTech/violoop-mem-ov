@@ -980,35 +980,6 @@ async def test_build_rfv_snapshot_keeps_dotfiles_and_excludes_control_files():
     assert set(snapshot.formal.entries) == {"", ".env"}
 
 
-@pytest.mark.asyncio
-async def test_build_rfv_snapshot_reads_skill_source_metadata_from_same_f_inventory():
-    from openviking.storage.resource_rfv import build_rfv_snapshot
-
-    root = "viking://user/alice/skills/demo"
-    fs = _SnapshotFS(root)
-    fs.tree.return_value = [
-        {"uri": f"{root}/.source.json", "rel_path": ".source.json", "isDir": False}
-    ]
-    fs.read_file_bytes.side_effect = lambda uri, ctx=None: (
-        b'{"type":"git","source":"https://example/repo"}'
-    )
-
-    snapshot = await build_rfv_snapshot(
-        viking_fs=fs,
-        vikingdb=_SnapshotDB(),
-        target_uri=root,
-        ctx=object(),
-        request_intent=RequestIntent(root, "semantic_and_vectors"),
-    )
-
-    assert snapshot.source_metadata == {
-        "kind": "git",
-        "uri": "https://example/repo",
-        "path": "https://example/repo",
-    }
-    assert ".source.json" not in snapshot.formal.entries
-
-
 def test_rfv_resolver_rejects_formal_entry_outside_request_scope():
     from openviking.storage.resource_rfv import (
         RFVEntry,

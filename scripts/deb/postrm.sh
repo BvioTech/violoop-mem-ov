@@ -15,9 +15,10 @@ case "$1" in
       deb-systemd-helper purge $UNIT >/dev/null || true
       deb-systemd-helper unmask $UNIT >/dev/null || true
     fi
-    # postinst 按机型写的内存 drop-in(10-memory.conf)。只删自己那一份,
+    # 清理 postinst 按机型写的内存和嵌入后端 drop-in,
     # 管理员放的 20-*.conf 留着;目录空了才删,不然会连别人的配置一起带走。
     rm -f /etc/systemd/system/$UNIT.d/10-memory.conf
+    rm -f /etc/systemd/system/$UNIT.d/15-embed-backend.conf
     rmdir /etc/systemd/system/$UNIT.d 2>/dev/null || true
     ;;
 esac

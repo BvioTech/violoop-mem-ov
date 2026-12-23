@@ -38,7 +38,6 @@ from openviking.parse.output import (
     create_parse_artifact_writer,
 )
 from openviking.parse.parsers.base_parser import BaseParser
-from openviking.parse.parsers.code.ast.providers import supports_code_skeleton
 from openviking.parse.parsers.constants import (
     CODE_EXTENSIONS,
     DOCUMENTATION_EXTENSIONS,
@@ -427,13 +426,10 @@ class MarkdownParser(BaseParser):
             else fallback_title
         )
         doc_name = self._sanitize_for_path(doc_title)
-        # Preserve code source filenames as the temp document directory.
-        source_name = kwargs.get("source_name")
-        root_name = source_name if source_name and supports_code_skeleton(source_name) else doc_name
         root_dir = (
             temp_uri
             if kwargs.get("flatten_single_output", False)
-            else f"{temp_uri}/{self._sanitize_for_path(root_name)}"
+            else f"{temp_uri}/{doc_name}"
         )
 
         # Find all headings

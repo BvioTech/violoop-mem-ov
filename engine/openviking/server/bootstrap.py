@@ -96,8 +96,6 @@ def main():
                 file=sys.stderr,
             )
             print(
-                "\nValidate the configuration with:\n"
-                "  openviking-server doctor\n\n"
                 "See openviking/ov.conf.example for supported fields.",
                 file=sys.stderr,
             )

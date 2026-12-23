@@ -331,62 +331,6 @@ async def test_semantic_plan_repair_regenerates_and_reembeds_directory(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_skill_plan_repair_regenerates_and_reembeds_skill_root(monkeypatch):
-    from openviking.storage.context_update_plan import (
-        IndexSlot,
-        SemanticPlan,
-        SemanticTreeEntry,
-        SemanticTreeSnapshot,
-    )
-
-    root_uri = "viking://user/alice/skills/demo"
-    fake_fs = _FakeVikingFS(tree={root_uri: []}, file_contents={})
-    monkeypatch.setattr(
-        "openviking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
-    )
-    monkeypatch.setattr(
-        "openviking.storage.queuefs.semantic_executor.get_openviking_config",
-        lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
-    )
-    processor = _FakeProcessor(fake_fs)
-    processor._skill_root_semantics = AsyncMock(return_value=("skill overview", "skill abstract"))
-    plan = SemanticPlan(
-        root_uri,
-        "skill",
-        SemanticTreeSnapshot(
-            (
-                SemanticTreeEntry(
-                    "",
-                    "directory",
-                    "unchanged",
-                    "aggregate",
-                    index_slots=(
-                        IndexSlot(0, "skill-l0", {"abstract": "old"}, action="upsert"),
-                        IndexSlot(1, "skill-l1", {"abstract": "old"}, action="upsert"),
-                    ),
-                    repair=True,
-                ),
-            )
-        ),
-    )
-    executor = SemanticTreeExecutor(
-        processor=processor,
-        context_type="skill",
-        max_concurrent_llm=1,
-        ctx=RequestContext(user=UserIdentifier("acc1", "user1"), role=Role.USER),
-        semantic_plan=plan,
-        generation_trigger="content_write",
-        source_contents={(f"{root_uri}/SKILL.md", 2): b"name: demo"},
-    )
-
-    await executor.run(root_uri)
-
-    processor._skill_root_semantics.assert_awaited_once()
-    assert processor._skill_root_semantics.await_args.kwargs["regenerate"] is True
-    assert processor.vectorized_dirs == [root_uri]
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("sidecar_state", ["valid", "malformed_overview", "malformed_abstract"])
 async def test_direct_incremental_update_uses_changes_without_temp_sync(monkeypatch, sidecar_state):
     root_uri = "viking://resources/root"

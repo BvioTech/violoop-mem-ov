@@ -58,7 +58,7 @@ class DevAuthPlugin(AuthPlugin):
         )
         logger.error(
             "To fix, either:\n"
-            '  1. Set server.auth_mode="api_key" and configure server.root_api_key, or\n'
+            '  1. Set server.auth_mode="trusted" and configure server.root_api_key, or\n'
             '  2. Bind dev mode to localhost (server.host = "127.0.0.1")'
         )
         sys.exit(1)

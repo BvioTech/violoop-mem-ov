@@ -54,7 +54,8 @@ class LocalAccessor(DataAccessor):
 
         source_str = str(source)
 
-        # Don't handle remote URLs - those go to HTTPAccessor/GitAccessor
+        # Reject remote URLs — remote HTTP/Git resource accessors are omitted
+        # in the local-only memory build.
         if is_remote_resource_source(source_str):
             return False
 

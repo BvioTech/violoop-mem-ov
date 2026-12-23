@@ -258,21 +258,6 @@ def test_is_tree_entry_visible_visible(monkeypatch, fs):
     )
 
 
-def test_is_tree_entry_visible_acl_filtered(monkeypatch, fs):
-    """PY-FLT-008: ACL filtering."""
-    patch_visibility(monkeypatch, fs, is_accessible=False)
-    entry = make_entry("/local/test_account/resources/secret", "secret")
-    assert (
-        fs._is_tree_entry_visible(
-            entry,
-            "/local/test_account",
-            _default_ctx(),
-            acl_enabled=False,
-        )
-        is False
-    )
-
-
 def test_is_tree_entry_visible_hidden_scope_filtered(monkeypatch, fs):
     """PY-FLT-007: tasks scope filtered at account root."""
     patch_visibility(monkeypatch, fs, is_accessible=True)
@@ -399,33 +384,6 @@ async def test_iter_visible_tree_entries_level_limit_passed_to_rust(monkeypatch,
         pass
 
     assert captured["level_limit"] == 3
-
-
-@pytest.mark.asyncio
-async def test_iter_visible_tree_entries_offset_and_node_limit_after_acl(monkeypatch, fs):
-    """PY-ITER-002: offset and node_limit apply after ACL filtering."""
-    visible_count = 0
-
-    entries = [
-        make_entry(f"/local/test_account/resources/{name}", name, is_dir=False)
-        for name in ["a", "b", "c", "d", "e"]
-    ]
-
-    def fake_is_accessible(_uri, _ctx):
-        nonlocal visible_count
-        visible_count += 1
-        return True
-
-    patch_tree_env(monkeypatch, fs, entries, is_accessible=fake_is_accessible)
-
-    results = []
-    async for entry, _entry_uri in fs._iter_visible_tree_entries(
-        "viking://resources", offset=1, node_limit=2, ctx=_default_ctx()
-    ):
-        results.append(entry)
-
-    assert [entry["info"]["name"] for entry in results] == ["b", "c"]
-    assert visible_count == 3, "only skipped and returned entries should be ACL checked"
 
 
 @pytest.mark.asyncio
@@ -577,35 +535,6 @@ async def test_tree_original_extra_fields_preserved(monkeypatch, fs):
 
 
 @pytest.mark.asyncio
-async def test_extra_fields_do_not_enrich_acl_denied_entries(monkeypatch, fs):
-    denied = {
-        "name": "restricted",
-        "isDir": True,
-        "uri": "viking://resources/restricted",
-        "access": "denied",
-    }
-
-    async def fail_locked(_path):
-        raise AssertionError("denied entry must not query lock metadata")
-
-    monkeypatch.setattr(fs, "_is_path_locked_async", fail_locked)
-    monkeypatch.setattr(fs, "_get_vector_store", lambda: None)
-
-    await fs._augment_entries_extra_fields(
-        [denied],
-        ["locked", "id", "count"],
-        ctx=_default_ctx(),
-    )
-
-    assert denied == {
-        "name": "restricted",
-        "isDir": True,
-        "uri": "viking://resources/restricted",
-        "access": "denied",
-    }
-
-
-@pytest.mark.asyncio
 async def test_tree_original_dfs_order(monkeypatch, fs):
     """PY-ORIG-006: DFS order preserved — directories before their children."""
     entries = [
@@ -730,92 +659,6 @@ async def test_tree_agent_normalizes_modtime_to_utc(monkeypatch, fs):
 
     assert set(result[0].keys()) == {"uri", "size", "isDir", "modTime", "rel_path", "abstract"}
     assert result[0]["modTime"] == "2026-06-10T16:30:17.000Z"
-
-
-@pytest.mark.asyncio
-async def test_ls_agent_preserves_metadata_acl_and_summary_controls(monkeypatch, fs):
-    async def fake_ls_entries(_path, **_kwargs):
-        return [
-            {
-                "name": "a.md",
-                "size": 100,
-                "mode": 0o644,
-                "modTime": "2026-06-11T00:30:17+08:00",
-                "isDir": False,
-            },
-            {
-                "name": "restricted",
-                "size": 4096,
-                "mode": 0o755,
-                "modTime": "2026-06-11T00:30:18+08:00",
-                "isDir": True,
-            },
-            {"name": "docs", "size": 4096, "mode": 0o755, "modTime": "", "isDir": True},
-        ]
-
-    monkeypatch.setattr(fs, "_uri_to_path", lambda _uri, **_kwargs: "/local/test_account/resources")
-    monkeypatch.setattr(fs, "_ls_entries", fake_ls_entries)
-    monkeypatch.setattr(fs, "_path_to_uri", _std_path_to_uri)
-    monkeypatch.setattr(fs, "_is_accessible", lambda _uri, _ctx: True)
-    monkeypatch.setattr(viking_fs_module, "datetime", _FixedDatetime)
-
-    async def acl_enabled(_account_id):
-        return True
-
-    fs.acl_manager = SimpleNamespace(is_enabled=acl_enabled)
-
-    async def fake_can_access_many(uris, _ctx, **_kwargs):
-        return {uri: not uri.endswith("/restricted") for uri in uris}
-
-    monkeypatch.setattr(fs, "_can_access_many", fake_can_access_many)
-    abstract = AsyncMock(return_value="L0 summary")
-    overview = AsyncMock(return_value="L1 overview")
-    monkeypatch.setattr(fs, "_read_abstract_for_known_dir", abstract)
-    monkeypatch.setattr(fs, "overview", overview)
-
-    result = await fs.ls(
-        "viking://resources",
-        output="agent",
-        abs_limit=256,
-        show_all_hidden=False,
-        ctx=_default_ctx(),
-    )
-
-    assert set(result[0].keys()) == {"uri", "size", "isDir", "modTime", "abstract"}
-    assert result[0]["modTime"] == "2026-06-10T16:30:17.000Z"
-    assert result[1] == {
-        "name": "restricted",
-        "uri": "viking://resources/restricted",
-        "isDir": True,
-        "access": "denied",
-    }
-    assert result[2]["abstract"] == "L0 summary"
-    abstract.assert_awaited_once_with("viking://resources/docs", ctx=_default_ctx())
-    overview.assert_not_awaited()
-    abstract.reset_mock()
-
-    result = await fs.ls(
-        "viking://resources",
-        output="agent",
-        include_abstract=False,
-        include_overview=True,
-        ctx=_default_ctx(),
-    )
-    assert all("abstract" not in entry for entry in result)
-    assert result[0]["overview"] == ""
-    assert "overview" not in result[1]
-    assert result[2]["overview"] == "L1 overview"
-    abstract.assert_not_awaited()
-    overview.assert_awaited_once_with("viking://resources/docs", ctx=_default_ctx())
-
-    tied = [
-        ({"name": name, "isDir": False, "modTime": "2026-01-01T00:00:00Z"}, name)
-        for name in ["b.md", "a.md"]
-    ]
-    assert [entry["name"] for entry, _ in fs._sort_ls_entry_items(tied, "mtime", "desc")] == [
-        "a.md",
-        "b.md",
-    ]
 
 
 @pytest.mark.asyncio

@@ -1,6 +1,7 @@
 # Existing /etc/qmd/qmd.yaml is never overwritten. The path is retained for
 # Device compatibility; old zone options are ignored by the OpenViking backend.
 backend: openviking
+engine: personal
 socket: /run/violoop-mem-ov/violoop-mem-ov.sock
 socket_mode: "0660"
 socket_group: violoop
@@ -9,5 +10,5 @@ embedding:
   # Bound vector inference only; source memory files retain their full content.
   max_input_tokens: 4096
 openviking:
-  mode: managed
+  mode: personal
   url: http://127.0.0.1:1933

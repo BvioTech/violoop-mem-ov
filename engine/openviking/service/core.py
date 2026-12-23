@@ -14,17 +14,14 @@ from typing import TYPE_CHECKING, Any, Optional
 from openviking.core.directories import DirectoryInitializer
 from openviking.privacy import UserPrivacyConfigService
 from openviking.resource.uri_mutation_coordinator import UriMutationCoordinator
-from openviking.resource.watch_scheduler import WatchScheduler
 from openviking.server.identity import RequestContext, Role
 from openviking.service.agent_evolution_service import AgentEvolutionService
 from openviking.service.compile_service import CompileService
 from openviking.service.debug_service import DebugService
 from openviking.service.external_task_service import ExternalTaskService
 from openviking.service.fs_service import FSService
-from openviking.service.mineru_preflight import wait_for_mineru_ready
 from openviking.service.pack_service import PackService
 from openviking.service.resource_memory_link_service import ResourceMemoryLinkService
-from openviking.service.resource_service import ResourceService
 from openviking.service.search_service import SearchService
 from openviking.service.session_auto_commit import SessionAutoCommitScheduler
 from openviking.service.session_service import SessionService
@@ -33,7 +30,6 @@ from openviking.session import create_session_compressor
 from openviking.storage.acl import AclManager
 from openviking.storage.collection_schemas import init_context_collection
 from openviking.storage.index_consistency import check_index_consistency
-from openviking.storage.queuefs.add_resource_processor import AddResourceProcessor
 from openviking.storage.queuefs.external_task_processor import ExternalTaskProcessor
 from openviking.storage.queuefs.queue_manager import QueueManager, init_queue_manager
 from openviking.storage.queuefs.reindex_processor import ReindexProcessor
@@ -101,7 +97,6 @@ class OpenVikingService:
         self._session_compressor: Optional["SessionCompressorV3"] = None
         self._directory_initializer: Optional[DirectoryInitializer] = None
         self._uri_mutation_coordinator = UriMutationCoordinator()
-        self._watch_scheduler: Optional[WatchScheduler] = None
         self._session_auto_commit_scheduler: Optional[SessionAutoCommitScheduler] = None
         self._encryptor: Optional[Any] = None
         self._privacy_config_service: Optional[UserPrivacyConfigService] = None
@@ -119,7 +114,6 @@ class OpenVikingService:
         self._pack_service = PackService()
         self._search_service = SearchService()
         self._resource_memory_link_service = ResourceMemoryLinkService()
-        self._resource_service = ResourceService()
         self._session_service = SessionService()
         self._debug_service = DebugService()
         self._agent_evolution_service = AgentEvolutionService()
@@ -374,11 +368,6 @@ class OpenVikingService:
         return self._session_compressor
 
     @property
-    def watch_scheduler(self) -> Optional[WatchScheduler]:
-        """Get WatchScheduler instance."""
-        return self._watch_scheduler
-
-    @property
     def fs(self) -> FSService:
         """Get FSService instance."""
         return self._fs_service
@@ -397,11 +386,6 @@ class OpenVikingService:
     def user(self) -> UserIdentifier:
         """Get current user identifier."""
         return self._user
-
-    @property
-    def resources(self) -> ResourceService:
-        """Get ResourceService instance."""
-        return self._resource_service
 
     @property
     def sessions(self) -> SessionService:
@@ -497,7 +481,6 @@ class OpenVikingService:
             logger.info("VikingFS IO Recorder enabled")
         self._resource_processor = ResourceProcessor(
             vikingdb=self._vikingdb_manager,
-            runtime_config_manager=self._runtime_config_manager,
             vlm_resolver=self._vlm_resolver,
         )
 
@@ -530,20 +513,12 @@ class OpenVikingService:
             vlm_resolver=self._vlm_resolver,
         )
 
-        self._watch_scheduler = WatchScheduler(
-            resource_service=self._resource_service,
-            viking_fs=self._viking_fs,
-            uri_mutation_coordinator=self._uri_mutation_coordinator,
-            runtime_config_manager=self._runtime_config_manager,
-        )
-
         # Wire up sub-services
         self._fs_service.set_dependencies(
             viking_fs=self._viking_fs,
             vikingdb=self._vikingdb_manager,
             privacy_config_service=self._privacy_config_service,
             resource_memory_link_service=self._resource_memory_link_service,
-            watch_scheduler=self._watch_scheduler,
             uri_mutation_coordinator=self._uri_mutation_coordinator,
         )
         self._pack_service.set_dependencies(
@@ -552,15 +527,6 @@ class OpenVikingService:
             vector_config_resolver=self._vector_config_resolver,
         )
         self._search_service.set_viking_fs(self._viking_fs)
-        self._resource_service.set_dependencies(
-            vikingdb=self._vikingdb_manager,
-            viking_fs=self._viking_fs,
-            resource_processor=self._resource_processor,
-            skill_processor=self._skill_processor,
-            watch_scheduler=self._watch_scheduler,
-            resource_memory_link_service=self._resource_memory_link_service,
-            runtime_config_manager=self._runtime_config_manager,
-        )
         self._session_service.set_dependencies(
             vikingdb=self._vikingdb_manager,
             viking_fs=self._viking_fs,
@@ -600,19 +566,6 @@ class OpenVikingService:
         self._compile_service.configure_memory_runner(vikingdb=self._vikingdb_manager)
 
         if self._queue_manager:
-            for queue_name in (
-                self._queue_manager.EXTERNAL_PARSE,
-                self._queue_manager.ADD_RESOURCE,
-            ):
-                self._queue_manager.get_queue(
-                    queue_name,
-                    dequeue_handler=AddResourceProcessor(
-                        self._resource_service,
-                        queue_name,
-                        self._viking_fs,
-                    ),
-                    allow_create=True,
-                )
             self._queue_manager.get_queue(
                 self._queue_manager.REINDEX,
                 dequeue_handler=ReindexProcessor(self._viking_fs),
@@ -638,35 +591,8 @@ class OpenVikingService:
             self._queue_manager.get_queue(self._queue_manager.DATA_CLEANUP, allow_create=True)
             restored_tasks = await self._queue_manager.prepare_task_tracking(get_task_tracker())
             await self._external_task_service.restore_tasks(restored_tasks)
-
-        if self._config.enable_watch_scheduler:
-            await self._watch_scheduler.start()
-            logger.info("WatchScheduler started")
-        else:
-            logger.info("WatchScheduler disabled by config (enable_watch_scheduler=false)")
-
-        if self._queue_manager:
             self._queue_manager.start()
             logger.info("QueueManager workers started")
-
-        # Preflight the MinerU endpoint when it will be used, so endpoint
-        # misconfiguration or a stopped service surfaces now instead of on the
-        # first PDF import. Required for strategy="mineru"; advisory for "auto".
-        pdf_config = self._config.pdf
-        should_preflight_mineru = pdf_config.strategy == "mineru" or (
-            pdf_config.strategy == "auto" and pdf_config.mineru_endpoint is not None
-        )
-
-        if should_preflight_mineru and pdf_config.mineru_endpoint:
-            try:
-                await wait_for_mineru_ready(pdf_config.mineru_endpoint)
-                logger.info("MinerU preflight passed: %s", pdf_config.mineru_endpoint)
-            except RuntimeError as exc:
-                if pdf_config.strategy == "mineru":
-                    raise
-                logger.warning(
-                    "MinerU preflight failed (fallback will retry on first parse): %s", exc
-                )
 
         if self._runtime_config_manager is not None:
             self._runtime_config_manager.start_refresh_loop()
@@ -675,7 +601,6 @@ class OpenVikingService:
 
     async def close(self) -> None:
         """Close OpenViking and release resources."""
-        await self._resource_service.close_background_tasks()
         close_snapshot_tasks = getattr(
             getattr(self, "_viking_fs", None), "close_background_tasks", None
         )
@@ -687,11 +612,6 @@ class OpenVikingService:
             await self._runtime_config_manager.stop_refresh_loop()
             self._runtime_config_manager = None
             logger.info("Runtime config manager stopped")
-
-        if self._watch_scheduler:
-            await self._watch_scheduler.stop()
-            self._watch_scheduler = None
-            logger.info("WatchScheduler stopped")
 
         if self._session_auto_commit_scheduler:
             await self._session_auto_commit_scheduler.stop()

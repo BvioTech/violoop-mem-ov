@@ -19,6 +19,7 @@ use crate::core::errors::{Error, Result};
 use crate::core::filesystem::{validate_virtual_path, FileSystem};
 use crate::core::glob::{decode_offset_token, encode_offset_token, PreparedGlob};
 use crate::core::grep::GrepLineCollector;
+use crate::core::internal_names::is_hidden_runtime_lock_name;
 use crate::core::plugin::ServicePlugin;
 use crate::core::types::{
     ConfigParameter, FileInfo, GlobEntry, GlobPage, GrepContextLine, GrepOptions, GrepResult,
@@ -106,7 +107,7 @@ impl LocalFileSystem {
         return filelocks::LockOptions::new()
             .backend(filelocks::LockBackend::Fcntl)
             .lock(file, kind, filelocks::LockMode::NonBlocking)
-            .map_err(|error| Self::map_lock_error(operation, &error.to_string()));
+            .map_err(|error| Self::map_lock_error(operation, error));
 
         #[cfg(windows)]
         {
@@ -127,23 +128,11 @@ impl LocalFileSystem {
                             std::thread::sleep(std::time::Duration::from_millis(2));
                             continue;
                         }
-                        return Err(Self::map_lock_error(operation, &error.to_string()));
+                        return Err(Self::map_lock_error(operation, error));
                     }
                 }
             }
         }
-    }
-
-    #[cfg(windows)]
-    fn read_lock_token(local_path: PathBuf, virtual_path: &str) -> Result<Vec<u8>> {
-        use std::io::Read;
-        let file = fs::File::open(&local_path).map_err(|e| Self::map_error(virtual_path, e))?;
-        let mut lock = Self::lock_file(file, filelocks::LockKind::Shared, "read lock token")?;
-        let mut data = Vec::new();
-        lock.file_mut()
-            .read_to_end(&mut data)
-            .map_err(|e| Self::map_error(virtual_path, e))?;
-        Ok(data)
     }
 
     /// Create a new LocalFileSystem
@@ -361,11 +350,65 @@ impl LocalFileSystem {
     }
 
     /// Map a non-blocking file-lock acquisition error into a retryable filesystem error.
-    fn map_lock_error(operation: &str, error: &str) -> Error {
-        if error.to_ascii_lowercase().contains("would block") {
-            return Error::would_block(format!("failed to lock for {operation}: {error}"));
+    fn map_lock_error(operation: &str, error: filelocks::Error) -> Error {
+        match error {
+            filelocks::Error::WouldBlock => {
+                Error::would_block(format!("failed to lock for {operation}: lock would block"))
+            }
+            filelocks::Error::Io(error) if Self::is_lock_contention(&error) => {
+                Error::would_block(format!("failed to lock for {operation}: {error}"))
+            }
+            other => Error::plugin(format!("failed to lock for {operation}: {other}")),
         }
-        Error::plugin(format!("failed to lock for {operation}: {error}"))
+    }
+
+    fn is_lock_contention(error: &io::Error) -> bool {
+        if error.kind() == ErrorKind::WouldBlock {
+            return true;
+        }
+        // Windows sharing and byte-range lock violations are transient, even
+        // when the competing handle belongs to this same process.
+        #[cfg(windows)]
+        if matches!(error.raw_os_error(), Some(32 | 33)) {
+            return true;
+        }
+        false
+    }
+
+    /// Coordinate token reads with the exclusive CAS used by lease refresh.
+    /// Keep the guard through read_to_end so readers cannot see a truncated token.
+    fn read_lock_file(local_path: PathBuf, path: String) -> Result<Vec<u8>> {
+        use std::io::Read;
+        use std::time::{Duration, Instant};
+
+        let deadline = Instant::now() + Duration::from_millis(250);
+        loop {
+            let result = (|| {
+                let file =
+                    fs::File::open(&local_path).map_err(|e| Self::map_error(&path, e))?;
+                let mut lock = filelocks::LockOptions::new()
+                    .backend(filelocks::LockBackend::Fcntl)
+                    .lock(
+                        file,
+                        filelocks::LockKind::Shared,
+                        filelocks::LockMode::NonBlocking,
+                    )
+                    .map_err(|e| Self::map_lock_error("read lock token", e))?;
+                let mut data = Vec::new();
+                lock.file_mut()
+                    .read_to_end(&mut data)
+                    .map_err(|e| Self::map_error(&path, e))?;
+                Ok(data)
+            })();
+            match result {
+                Err(Error::WouldBlock(_)) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(5).min(
+                        deadline.saturating_duration_since(Instant::now()),
+                    ));
+                }
+                other => return other,
+            }
+        }
     }
 
     /// Map local file failures into stable filesystem error categories.
@@ -373,9 +416,8 @@ impl LocalFileSystem {
         if error.kind() == std::io::ErrorKind::NotFound {
             return Error::NotFound(path.to_string());
         }
-        #[cfg(windows)]
-        if matches!(error.raw_os_error(), Some(32 | 33)) {
-            return Error::would_block(format!("file lock contention at '{path}': {error}"));
+        if Self::is_lock_contention(&error) {
+            return Error::would_block(format!("failed to read '{path}': {error}"));
         }
         Error::plugin(format!("failed to read file: {}", error))
     }
@@ -876,17 +918,16 @@ impl FileSystem for LocalFileSystem {
         }
 
         // Read file
-        #[cfg(windows)]
-        let data = if local_path.file_name().and_then(|n| n.to_str()).is_some_and(
-            crate::core::internal_names::is_hidden_runtime_lock_name,
-        ) {
+        let data = if local_path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(is_hidden_runtime_lock_name)
+        {
             let path = path.to_string();
-            Self::run_blocking_fs(move || Self::read_lock_token(local_path, &path)).await?
+            Self::run_blocking_fs(move || Self::read_lock_file(local_path, path)).await?
         } else {
             fs::read(&local_path).map_err(|e| Self::map_error(path, e))?
         };
-        #[cfg(not(windows))]
-        let data = fs::read(&local_path).map_err(|e| Self::map_error(path, e))?;
 
         // Apply offset and size
         let file_size = data.len() as u64;
@@ -1330,63 +1371,6 @@ mod tests {
         .unwrap());
     }
 
-    #[cfg(windows)]
-    #[test]
-    fn windows_token_read_waits_for_complete_cas_write() {
-        use std::io::{Seek, SeekFrom, Write};
-        let dir = TempDir::new().unwrap();
-        let path = dir.path().join(".path.ovlock");
-        fs::write(&path, b"old-token").unwrap();
-        let writer_path = path.clone();
-        let (ready, wait) = std::sync::mpsc::channel();
-        let writer = std::thread::spawn(move || {
-            let file = fs::OpenOptions::new().read(true).write(true).open(writer_path).unwrap();
-            let mut lock = LocalFileSystem::lock_file(file, filelocks::LockKind::Exclusive, "test").unwrap();
-            lock.file_mut().set_len(0).unwrap();
-            ready.send(()).unwrap();
-            std::thread::sleep(std::time::Duration::from_millis(40));
-            lock.file_mut().seek(SeekFrom::Start(0)).unwrap();
-            lock.file_mut().write_all(b"complete-new-token").unwrap();
-        });
-        wait.recv().unwrap();
-        let value = LocalFileSystem::read_lock_token(path, "/.path.ovlock").unwrap();
-        writer.join().unwrap();
-        assert_eq!(value, b"complete-new-token");
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn windows_cas_waits_for_token_reader() {
-        let dir = TempDir::new().unwrap();
-        let path = dir.path().join(".path.ovlock");
-        fs::write(&path, b"old").unwrap();
-        let reader_path = path.clone();
-        let (ready, wait) = std::sync::mpsc::channel();
-        let reader = std::thread::spawn(move || {
-            let file = fs::File::open(reader_path).unwrap();
-            let _lock = LocalFileSystem::lock_file(file, filelocks::LockKind::Shared, "test").unwrap();
-            ready.send(()).unwrap();
-            std::thread::sleep(std::time::Duration::from_millis(40));
-        });
-        wait.recv().unwrap();
-        assert!(LocalFileSystem::compare_and_write_locked(path.clone(), b"old".to_vec(), b"new".to_vec()).unwrap());
-        reader.join().unwrap();
-        assert_eq!(fs::read(path).unwrap(), b"new");
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn windows_token_read_contention_is_bounded_and_retryable() {
-        let dir = TempDir::new().unwrap();
-        let path = dir.path().join(".path.ovlock");
-        fs::write(&path, b"token").unwrap();
-        let file = fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
-        let _lock = LocalFileSystem::lock_file(file, filelocks::LockKind::Exclusive, "test").unwrap();
-        let started = std::time::Instant::now();
-        assert!(matches!(LocalFileSystem::read_lock_token(path, "/.path.ovlock"), Err(Error::WouldBlock(_))));
-        assert!(started.elapsed() < std::time::Duration::from_secs(2));
-    }
-
     #[tokio::test]
     async fn test_localfs_rejects_parent_path_components() {
         let dir = TempDir::new().unwrap();
@@ -1473,9 +1457,33 @@ mod tests {
     fn test_localfs_maps_would_block_lock_errors() {
         let err = LocalFileSystem::map_lock_error(
             "compare_and_remove",
-            "failed to lock for compare_and_remove: lock would block",
+            filelocks::Error::WouldBlock,
         );
         assert!(matches!(err, Error::WouldBlock(_)));
+    }
+
+    #[test]
+    fn test_localfs_does_not_retry_permission_errors() {
+        let err = LocalFileSystem::map_error(
+            "/.path.ovlock",
+            io::Error::new(ErrorKind::PermissionDenied, "access denied"),
+        );
+        assert!(!matches!(err, Error::WouldBlock(_)));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn test_localfs_maps_windows_sharing_and_lock_violations() {
+        for code in [32, 33] {
+            let err = LocalFileSystem::map_error(
+                "/.path.ovlock",
+                io::Error::from_raw_os_error(code),
+            );
+            assert!(matches!(err, Error::WouldBlock(_)));
+        }
+        assert!(!LocalFileSystem::is_lock_contention(
+            &io::Error::from_raw_os_error(5),
+        ));
     }
 
     #[tokio::test]

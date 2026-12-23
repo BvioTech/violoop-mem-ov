@@ -37,8 +37,9 @@ test('device embedding controls are parsed and invalid values are rejected', () 
 })
 
 test('new and legacy services have distinct debug ports, preserving socket-first operation', () => {
-  const unit = fs.readFileSync(path.join(__dirname, '../../deploy/violoop-mem-ov.service'), 'utf8')
+  const unit = fs.readFileSync(path.join(__dirname, '../../deploy/violoop-mem-ov.service'), 'utf8').replace(/\r\n/g, '\n')
   assert.match(unit, /--socket \/run\/violoop-mem-ov\/violoop-mem-ov.sock/)
   assert.match(unit, /--http-port 7701/)
   assert.match(unit, /Environment=VIOLOOP_MEM_EMBEDDING_THREADS=4/)
+  assert.ok(unit.includes('EnvironmentFile=-/etc/violoop/board-profile\nEnvironmentFile=-/etc/violoop-mem-ov/openviking.env\n'))
 })

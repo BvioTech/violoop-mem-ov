@@ -12,12 +12,13 @@ from dataclasses import dataclass, field
 from openviking.concurrency import AsyncSemaphore
 from openviking.config.scope import ScopeKind
 from openviking.config.vector import AccountVectorConfigResolver, VectorRuntimeSettings
-from openviking.models.embedder.base import EmbedderBase
+from openviking.models.embedder.base import QUERY_CONCURRENCY, EmbedderBase
 from openviking.models.vlm.token_usage import TokenUsageTracker
 from openviking.service.task_tracker_concurrency import KeyedAsyncLockPool
 from openviking.utils.circuit_breaker import CircuitBreaker, CircuitBreakerOpen
 from openviking.utils.model_retry import (
     ERROR_CLASS_AUTH,
+    ERROR_CLASS_CONTENT_SAFETY,
     ERROR_CLASS_INPUT_TOO_LARGE,
     classify_api_error,
 )
@@ -101,11 +102,13 @@ class _EmbeddingResource:
 def _bind_account_state(
     embedder: EmbedderBase,
     semaphore: AsyncSemaphore,
+    query_semaphore: AsyncSemaphore,
     tracker: TokenUsageTracker,
     account_id: str,
 ) -> None:
     """Share isolation state only among clients owned by this Account."""
     embedder._account_semaphore = semaphore
+    embedder._account_query_semaphore = query_semaphore
     embedder._token_tracker = tracker
     embedder._account_id = account_id
     children = list(getattr(embedder, "_embedders", []))
@@ -114,7 +117,7 @@ def _bind_account_state(
         if child is not None:
             children.append(child)
     for child in children:
-        _bind_account_state(child, semaphore, tracker, account_id)
+        _bind_account_state(child, semaphore, query_semaphore, tracker, account_id)
 
 
 class AccountEmbeddingProvider:
@@ -182,6 +185,7 @@ class AccountEmbeddingProvider:
             _bind_account_state(
                 embedder,
                 AsyncSemaphore(config.max_concurrent),
+                AsyncSemaphore(QUERY_CONCURRENCY),
                 tracker,
                 account_id,
             )
@@ -256,7 +260,11 @@ class AccountEmbeddingProvider:
                         f"got {len(result.dense_vector)}"
                     )
         except Exception as exc:
-            if classify_api_error(exc) not in {ERROR_CLASS_AUTH, ERROR_CLASS_INPUT_TOO_LARGE}:
+            if classify_api_error(exc) not in {
+                ERROR_CLASS_AUTH,
+                ERROR_CLASS_CONTENT_SAFETY,
+                ERROR_CLASS_INPUT_TOO_LARGE,
+            }:
                 resource.breaker.record_failure(exc)
             raise
         resource.breaker.record_success()

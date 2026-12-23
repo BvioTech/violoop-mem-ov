@@ -100,15 +100,6 @@ def test_encoded_actor_cannot_read_colliding_ascii_peer():
         )
 
 
-def test_actor_skill_defaults_include_user_and_shared_agent_skills():
-    assert default_target_directories(
-        _ctx("web-visitor-alice"), context_type=ContextType.SKILL
-    ) == [
-        "viking://user/support_bot/skills",
-        "viking://agent/skills",
-    ]
-
-
 def test_actor_default_resource_targets_global_and_actor_peer_resources():
     assert default_target_directories(
         _ctx("web-visitor-alice"), context_type=ContextType.RESOURCE

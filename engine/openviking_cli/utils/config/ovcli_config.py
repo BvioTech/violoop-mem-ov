@@ -26,9 +26,8 @@ class OVCLIUploadConfig(BaseModel):
 class OVCLIConfig(BaseModel):
     """Client configuration loaded from ovcli.conf.
 
-    The file's schema belongs to the Rust CLI (``crates/ov_cli/src/config.rs``),
-    which writes it. Every field it can write is accepted here, including the
-    ones this loader never reads, so one file serves both.
+    This loader accepts fields written by the upstream Rust CLI, including
+    settings used only by that client.
     """
 
     url: Optional[str] = None

@@ -3,31 +3,16 @@ const path = require('path')
 const { readLegacySnapshot, hash, legacyFacts } = require('./legacy_source')
 const { writeJson } = require('./durable_json')
 const { startStage, appendTiming } = require('./migration_timing')
+const { modelError } = require('./model_error')
+const { legacyProjectWrite } = require('./openviking_manual')
 
 const SKIPPED_STATUSES = new Set(['failed'])
 const AUTOMATIC_RETRY_DELAYS_MS = Object.freeze([10000, 30000, 60000])
-const PERMANENT_HTTP_STATUSES = new Set([400, 401, 403, 404, 405, 413, 415, 422])
-
-function permanentFailure(error) {
-  if (!error) return false
-  if (typeof error === 'object') {
-    const status = Number(error.upstreamStatus ?? error.status_code ?? error.statusCode ?? error.http_status ?? error.status)
-    if (PERMANENT_HTTP_STATUSES.has(status)) return true
-    for (const key of ['message', 'error', 'code', 'type']) {
-      if (typeof error[key] === 'string' && permanentFailure(error[key])) return true
-    }
-    return false
-  }
-  const message = String(error)
-  // Only explicit protocol errors: ordinary prose/numbers are not HTTP codes.
-  const status = message.match(/\b(?:HTTP(?:\s+status)?|status(?:_code|\s+code)?|error\s+code)['"]?\s*[:=]?\s*['"]?(\d{3})\b/i)
-  return (status && PERMANENT_HTTP_STATUSES.has(Number(status[1])))
-    || /\b(?:AuthenticationError|PermissionDeniedError|BadRequestError|invalid_api_key|authentication_error|permission_denied|invalid_request_error|context_length_exceeded|model_not_found)\b/i.test(message)
-}
+const permanentFailure = error => modelError(error).retryable === false
 
 class LegacyMigration {
   constructor({ dataDir, sourceFile = path.join(dataDir, 'graph.db'), client, journal, pollMs = 3000, autoResume = true,
-    retryDelaysMs = AUTOMATIC_RETRY_DELAYS_MS, now = Date.now, coexistence = false }) {
+    retryDelaysMs = AUTOMATIC_RETRY_DELAYS_MS, now = Date.now, coexistence = false, invalidateEntries = () => {} }) {
     if (!Array.isArray(retryDelaysMs) || retryDelaysMs.length !== 3 || retryDelaysMs.some(ms => !Number.isFinite(ms) || ms < 0)) {
       throw new Error('Migration requires three non-negative automatic retry delays')
     }
@@ -41,6 +26,7 @@ class LegacyMigration {
     this.sourceFile = sourceFile
     this.client = client
     this.journal = journal
+    this.invalidateEntries = invalidateEntries
     this.pollMs = pollMs
     this.state = null
     this.running = false
@@ -101,6 +87,8 @@ class LegacyMigration {
         code: 'migration_scope_mismatch', status: 409,
       })
     }
+    if (s.projectMemories === undefined) s.projectMemories = []
+    if (!Array.isArray(s.projectMemories)) throw new Error('Invalid migration project memories')
     if (s.automaticRetryCount !== undefined && (!Number.isInteger(s.automaticRetryCount) || s.automaticRetryCount < 0 || s.automaticRetryCount > 3)) {
       throw new Error('Invalid migration automatic retry count')
     }
@@ -130,6 +118,7 @@ class LegacyMigration {
     return { batch: index + 1, batchId: b.id, status: attempt.status,
       error: attempt.error || attempt.status, recordedAt: attempt.issueRecordedAt,
       taskId: attempt.taskId || null, ingestId: attempt.ingestId || null,
+      ...(attempt.errorInfo ? { errorInfo: attempt.errorInfo } : {}),
       sourceTokens: b.tokens, sourceGroups: b.groups,
       attempt: attempt.attempt || 0, trigger: attempt.trigger || 'primary' }
   }
@@ -168,12 +157,12 @@ class LegacyMigration {
       // The new session changes the ingest identity, not the evidence or its time.
       writeJson(path.join(this.dir, 'retries', b.id, attempt + '.json'), body)
       const previous = { attempt: b.attempt || 0, trigger: b.trigger || 'primary', status: b.status }
-      for (const key of ['ingestId', 'taskId', 'error', 'issueRecordedAt', 'startedAt', 'finishedAt', 'lastAttemptError', 'retryChecksum', 'retryable']) {
+      for (const key of ['ingestId', 'taskId', 'error', 'errorInfo', 'issueRecordedAt', 'startedAt', 'finishedAt', 'lastAttemptError', 'retryChecksum', 'retryable']) {
         if (b[key] !== undefined) previous[key] = b[key]
       }
       b.attempts ||= []
       b.attempts.push(previous)
-      for (const key of ['ingestId', 'taskId', 'error', 'issueRecordedAt', 'startedAt', 'finishedAt', 'lastAttemptError', 'timingRecorded', 'retryable']) delete b[key]
+      for (const key of ['ingestId', 'taskId', 'error', 'errorInfo', 'issueRecordedAt', 'startedAt', 'finishedAt', 'lastAttemptError', 'timingRecorded', 'retryable']) delete b[key]
       Object.assign(b, { attempt, trigger, retryChecksum: hash(JSON.stringify(body)), status: 'pending' })
     }
     this.state.automaticRetryCount = this.automaticRetryCount() + (automatic ? 1 : 0)
@@ -189,6 +178,7 @@ class LegacyMigration {
   lastIssue() {
     const b = this.state?.batches.filter(b => SKIPPED_STATUSES.has(b.status)).at(-1)
     return b ? { message: `Migration batch ${b.id} skipped (${b.status}): ${b.error || b.status}`,
+      ...(b.errorInfo ? { ...b.errorInfo } : {}),
       at: b.issueRecordedAt || null } : null
   }
   // While coexistence is active and unactivated, resetMigrationMemory() may
@@ -222,14 +212,17 @@ class LegacyMigration {
       }
       pendingCount = this.inventoryCount
     } else {
-      const completed = new Set(this.state.batches.filter(b => b.status === 'completed').flatMap(b => b.claims))
+      const completed = new Set([...this.state.batches, ...this.state.projectMemories]
+        .filter(item => item.status === 'completed').flatMap(item => item.claims))
       pendingCount = this.state.resources.filter(r => !r.claims.every(c => completed.has(c))).length
     }
     const sourceRevision = this.state?.sourceRevision || null
     const sourceCurrent = !this.coexistence || !!this.state?.activatedAt ||
       (sourceRevision && fs.existsSync(this.sourceFile) && hash(JSON.stringify(legacyFacts(readLegacySnapshot(this.sourceFile)))) === sourceRevision)
-    const readyForCutover = !!this.state && !this.running && !this.starting && !this.state.started && !this.state.resetPending
-      && this.state.batches.every(b => b.status === 'completed') && !this.lastError && !this.state.lastError && !!sourceCurrent
+    const readyForCutover = !!this.state && !this.running && !this.starting && !this.state.started && !this.state.resetPending && pendingCount === 0
+      && this.state.batches.every(b => b.status === 'completed')
+      && this.state.projectMemories.every(m => m.status === 'completed')
+      && !this.lastError && !this.state.lastError && !!sourceCurrent
     return { backend: 'openviking', migration: true, enabled: true,
       activated: !!this.state?.activatedAt, activatedAt: this.state?.activatedAt || null,
       readyForCutover, sourceRevision, sourceCurrent: !!sourceCurrent,
@@ -260,19 +253,34 @@ class LegacyMigration {
     if (!this.state) throw Object.assign(new Error('Migration has not initialized'), { status: 409 })
     this.state.activatedAt = Date.now()
     this.save()
+    this.invalidateEntries()
     clearTimeout(this.timer)
     return this.status()
+  }
+  persistBatch(batch, generation = 0) {
+    const id = generation ? hash(`${generation}:${batch.id}`) : batch.id
+    const body = { episode: { sessionId: 'legacy-' + id, title: 'Legacy memory migration', messages: batch.messages } }
+    writeJson(path.join(this.dir, 'batches', id + '.json'), body)
+    const { claims, groups, fingerprints, tokens } = batch
+    return { id, checksum: hash(JSON.stringify(body)), claims, groups, fingerprints, tokens, status: 'pending' }
   }
   async checkSource() {
     if (this.paused || this.stopped || this.loadError || this.running || this.starting || this.state?.started || this.state?.activatedAt) return
     this.starting = true
     try {
-      if (!this.state?.batches.every(b => b.status === 'completed')) return
+      if (!this.state?.batches.every(b => b.status === 'completed')
+        || !this.state.projectMemories.every(m => m.status === 'completed')) return
       const snapshot = readLegacySnapshot(this.sourceFile)
       const facts = legacyFacts(snapshot), revision = hash(JSON.stringify(facts))
       if (revision === this.state.sourceRevision && !this.state.resetPending) { this.lastError = null; return }
+      const { prepareMigration, packGroups, recoverFingerprints } = require('./legacy_migration_plan')
+      const plan = prepareMigration(snapshot)
+      const previousProjects = new Map(this.state.projectMemories.map(m => [m.key, m]))
+      // A new normalization collision can change an existing entry's URI.
+      const renamed = plan.projectMemories.some(m => previousProjects.has(m.key)
+        && previousProjects.get(m.key).filenameSuffix !== m.filenameSuffix)
       const current = new Set(facts)
-      const reset = this.state.resetPending || !this.state.sourceFacts || this.state.sourceFacts.some(f => !current.has(f))
+      const reset = this.state.resetPending || renamed || !this.state.sourceFacts || this.state.sourceFacts.some(f => !current.has(f))
       if (reset) {
         // Only the migration-owned staging store may be rebuilt. Once active,
         // native user data must never be reset because the old daemon changed.
@@ -282,19 +290,23 @@ class LegacyMigration {
           this.state.generation = (this.state.generation || 0) + 1
           this.save()
         }
-        await this.client.resetMigrationMemory()
+        try { await this.client.resetMigrationMemory() }
+        finally { this.invalidateEntries() }
       }
-      const plan = require('./legacy_migration_plan').planMigration(snapshot)
-      const previous = new Map(reset ? [] : this.state.batches.map(b => [b.id, b]))
-      const generation = this.state.generation || 0
-      const batches = plan.batches.map(b => {
-        const id = generation ? hash(`${generation}:${b.id}`) : b.id
-        if (previous.has(id)) return previous.get(id)
-        const body = { episode: { sessionId: 'legacy-' + id, title: '旧记忆迁移', messages: b.messages } }
-        writeJson(path.join(this.dir, 'batches', id + '.json'), body)
-        return { id, checksum: hash(JSON.stringify(body)), claims: b.claims, groups: b.groups, tokens: b.tokens, status: 'pending' }
-      })
-      Object.assign(this.state, { batches, resources: plan.resources, sourceFacts: facts, sourceRevision: revision,
+      const projectMemories = plan.projectMemories.map(m => (!reset && previousProjects.get(m.key)) || { ...m, status: 'pending' })
+      const previous = reset ? [] : this.state.batches
+      const completed = new Set()
+      for (const batch of previous) {
+        if (!batch.fingerprints) {
+          batch.fingerprints = recoverFingerprints(batch.groups, this.originalBody(batch).episode.messages)
+        }
+        if (!Array.isArray(batch.fingerprints) || batch.fingerprints.length !== batch.groups.length
+          || batch.fingerprints.some(key => !/^[a-f0-9]{64}$/.test(key))) throw new Error('Invalid migration fingerprints')
+        for (const key of batch.fingerprints) completed.add(key)
+      }
+      const additions = packGroups(plan.groups, completed, { maxTokens: this.state.maxTokens })
+      const batches = previous.concat(additions.map(b => this.persistBatch(b, this.state.generation)))
+      Object.assign(this.state, { batches, projectMemories, resources: plan.resources, sourceFacts: facts, sourceRevision: revision,
         resetPending: false, started: true, phase: 'catch-up', automaticRetryDone: false, automaticRetryCount: 0, lastError: null })
       this.lastError = null
       this.save()
@@ -330,16 +342,11 @@ class LegacyMigration {
         try { plan = planMigration(snapshot); planDone('ok', { batches: plan.batches.length }) }
         catch (err) { planDone('error'); throw err }
         const persistDone = startStage(this.timingDir, 'planning', 'source.persist_batches')
-        const batches = plan.batches.map(b => {
-          const body = { episode: { sessionId: 'legacy-' + b.id, title: '旧记忆迁移', messages: b.messages } }
-          const text = JSON.stringify(body)
-          writeJson(path.join(this.dir, 'batches', b.id + '.json'), body)
-          return { id: b.id, checksum: hash(text), claims: b.claims, groups: b.groups,
-            tokens: b.tokens, status: 'pending' }
-        })
+        const batches = plan.batches.map(b => this.persistBatch(b))
         this.state = { version: 1, scope: hash(this.client.scope), sourceFile: this.sourceFile,
           snapshotHash: hash(JSON.stringify(snapshot)), tokenizer: plan.tokenizer,
-          maxTokens: plan.maxTokens, resources: plan.resources, batches, started: false,
+          maxTokens: plan.maxTokens, resources: plan.resources, batches,
+          projectMemories: plan.projectMemories.map(m => ({ ...m, status: 'pending' })), started: false,
           phase: 'primary', automaticRetryDone: false, automaticRetryCount: 0 }
         if (this.coexistence) Object.assign(this.state, { coexistence: true, sourceFacts: legacyFacts(snapshot),
           sourceRevision: hash(JSON.stringify(legacyFacts(snapshot))) })
@@ -348,10 +355,12 @@ class LegacyMigration {
       }
       this.validate()
       let retriedBatches = 0
-      const runnable = this.state.batches.some(b => b.status !== 'completed' && !SKIPPED_STATUSES.has(b.status))
-      if (!runnable) {
-        if (this.state.batches.some(b => b.status === 'failed')) retriedBatches = this.prepareRetries('manual-retry')
-        else { if (this.coexistence) this.resume(); return { started: false, reason: 'complete' } }
+      // Explicit Start after repairing credentials retries failed work as well
+      // as untouched pending batches. Completed receipts are never replayed.
+      if (this.state.batches.some(b => b.status === 'failed')) retriedBatches = this.prepareRetries('manual-retry')
+      if (this.state.batches.every(b => b.status === 'completed')
+          && this.state.projectMemories.every(m => m.status === 'completed')) {
+        if (this.coexistence) this.resume(); return { started: false, reason: 'complete' }
       }
       this.state.phase ||= 'primary' // Resume in-progress states from older releases.
       this.state.started = true
@@ -382,9 +391,15 @@ class LegacyMigration {
       b.status = receipt.status
       const taskError = receipt.task?.error || receipt.task?.result?.error || receipt.error
       b.error = (typeof taskError === 'object' ? JSON.stringify(taskError) : taskError) || receipt.status
-      if (receipt.status === 'failed') b.retryable = ![receipt.task, receipt.task?.result, taskError].some(permanentFailure)
+      if (receipt.status === 'failed') {
+        b.errorInfo = modelError({ error: taskError, result: receipt.task?.result })
+        b.retryable = b.errorInfo.retryable && !permanentFailure(receipt.task)
+      }
       b.finishedAt = Date.now()
       this.save()
+      if (b.errorInfo?.requiresAction) {
+        throw Object.assign(new Error(b.error), { pauseMigration: true, ...b.errorInfo })
+      }
       if (SKIPPED_STATUSES.has(b.status)) return true
       throw Object.assign(new Error(`Migration batch ${b.id}: ${b.error}`), { pauseMigration: true })
     }
@@ -403,6 +418,27 @@ class LegacyMigration {
     this.save()
     return b.status === 'completed'
   }
+  async writeProjectMemory(memory) {
+    const { uri, serializedContent } = legacyProjectWrite(memory, this.client)
+    let exists = true
+    try { await this.client.stat(uri) }
+    catch (e) {
+      if (e.upstreamStatus !== 404 && e.status !== 404) throw e
+      exists = false
+    }
+    if (this.paused || this.stopped) return false
+    try {
+      // Native replace preserves the existing metadata. Supply the serialized
+      // file only on the first write so a retry cannot nest a second trailer.
+      const result = await this.client.writeMemory(uri, exists ? memory.content : serializedContent,
+        { mode: 'replace', tags: [memory.tag], wait: true })
+      if (result?.vector_status !== 'complete') throw new Error(`Project memory indexing did not complete for ${memory.key}`)
+      memory.status = 'completed'
+      delete memory.lastAttemptError
+      this.save()
+      return true
+    } finally { this.invalidateEntries() }
+  }
   async run() {
     if (this.paused || this.running || this.stopped || !this.state?.started || this.loadError) return
     clearTimeout(this.timer)
@@ -420,7 +456,8 @@ class LegacyMigration {
       while (!this.paused && !this.stopped && this.state.started) {
         this.lastTickAt = Date.now()
         const b = this.state.batches.find(b => b.status !== 'completed' && !SKIPPED_STATUSES.has(b.status))
-        if (!b) {
+        const project = !b && this.state.projectMemories.find(m => m.status !== 'completed')
+        if (!b && !project) {
           if (!this.state.automaticRetryDone && this.state.phase !== 'manual-retry') {
             if (this.automaticRetryCount() < 3 && this.state.batches.some(b => this.automaticRetryCandidate(b))) {
               if (this.state.nextRetryAt === undefined) {
@@ -437,10 +474,13 @@ class LegacyMigration {
           this.state.started = false; this.state.lastError = null; this.lastError = null; this.save(); break
         }
         try {
-          if (await this.step(b)) { this.lastError = null; this.state.lastError = null; continue }
+          const completed = b ? await this.step(b) : await this.writeProjectMemory(project)
+          if (completed) { this.lastError = null; this.state.lastError = null; continue }
         } catch (e) {
-          this.lastError = this.state.lastError = { message: e.message, at: Date.now() }
-          b.lastAttemptError = this.lastError
+          this.lastError = this.state.lastError = { message: e.message, at: Date.now(),
+            ...(e.requiresAction ? modelError(e) : {}) }
+          const item = b || project
+          item.lastAttemptError = this.lastError
           if (e.pauseMigration || permanentFailure(e)) this.state.started = false
           this.save()
         }
