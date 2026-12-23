@@ -4002,3 +4002,50 @@ test('owner searches with long selected originals break saturated lexical ties b
     assert.equal(r.body.results[0].id, saved.task.result.outcomes[ref].node_id)
   }
 })
+
+test('compose recognizes migrated person entities without treating private facts as shared', async t => {
+  const f = await createServiceFixture(t)
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    reason: 'legacy contacts', origin: 'auto',
+    upsert_nodes: [['alice', '人物', 'Alice'], ['project', '项目', 'Apollo'], ['other', 'person', 'Ali']].map(([id, category, label]) => ({
+      id: 'entities:' + id, type: 'entities', category, label, brief: 'private contact', source_ids: [],
+      facets: [{ facet_id: 'detail', content: 'private detail', privacy: 'private' }],
+    })),
+  })
+  assert.equal(seed.status, 200)
+  const reply = async (recipientCandidates, isGroup = false) => (await f.call('POST', '/v2/compose/context',
+    { mode: 'reply', isGroup, recipientCandidates, text: 'Alice' })).body
+  const person = await reply(['Alice'])
+  assert.equal(person.recipientStatus, 'resolved')
+  assert.equal(person.recipient.id, 'entities:alice')
+  assert.deepEqual(person.memories, [])
+  assert.equal((await reply(['Alice'], true)).recipientStatus, 'unresolved')
+  assert.equal((await reply(['Apollo'])).recipientStatus, 'unresolved')
+  assert.equal((await reply(['Ali', 'Alice'])).recipientStatus, 'ambiguous')
+})
+
+test('migrated contacts inherit explicit group shares but cannot act as sharing circles', async t => {
+  const f = await createServiceFixture(t)
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    reason: 'legacy membership boundaries', origin: 'verified',
+    upsert_nodes: [
+      { id: 'entities:alice', type: 'entities', category: '人物', label: 'Alice', content: 'Alice', privacy: 'private', source_ids: [] },
+      { id: 'entities:bob', type: 'entities', category: 'Person', label: 'Bob', content: 'Bob', privacy: 'private', source_ids: [] },
+      { id: 'group:team', type: 'group', label: 'Team', content: 'Team', privacy: 'private', source_ids: [] },
+      { id: 'person:self', type: 'person', label: 'Me', facets: [
+        { facet_id: 'team', content: 'team update', privacy: 'shared', share_with: ['group:team'], sharing_basis: 'team meeting', source_ids: [] },
+        { facet_id: 'bob', content: 'direct message', privacy: 'shared', share_with: ['entities:bob'], sharing_basis: 'one to one', source_ids: [] },
+      ] },
+    ],
+    upsert_relations: ['group:team', 'entities:bob'].map(target => ({
+      id: 'r:' + target, source: 'entities:alice', target, type: 'member_of', circle_member: true,
+      content: '', privacy: 'public', sharing_basis: 'fixture', source_ids: [],
+    })),
+  })
+  assert.equal(seed.status, 200)
+  const view = await f.call('POST', '/v2/memory/read', {
+    action: 'get', id: 'person:self', level: 2, audience: { mode: 'shared_with', recipient_ids: ['entities:alice'] },
+  })
+  assert.equal(view.status, 200)
+  assert.deepEqual(view.body.facets.map(x => x.facet_id), ['team'])
+})
