@@ -2617,8 +2617,10 @@ class PersonalMemoryStore {
     const excludedUris = new Set((options.excludeUris || []).map(u => this.canonicalUri(u)))
     const minScore = options.minScore ?? options.min_score
 
+    // Separate prose punctuation from search terms. Keep identifier separators
+    // such as hyphens, dots and namespace colons within the term.
     const terms = rawQuery
-      ? [...new Set(rawQuery.toLowerCase().split(/[\s,，、;；]+/).filter(Boolean))]
+      ? [...new Set(rawQuery.toLowerCase().split(/[\s,，、;；：!?！？。]+/).filter(Boolean))]
       : []
 
     // Fast FTS5 candidate pre-scoring.
@@ -2702,6 +2704,37 @@ class PersonalMemoryStore {
         relContextByNode.set(r.target, (relContextByNode.get(r.target) || '') + ' ' + tText)
       }
 
+      // Do not depend on a small model repeating every detail of an update.
+      // Project the linked, complete quotations for private owner searches
+      // only. Read them once per query without copying L3 into the graph.
+      const quotesByNode = new Map()
+      if (isOwnerAudience && !perspective && level === 2 && options.mode === 'search') {
+        const refs = new Map()
+        for (const [nodeId, facets] of facetsByNode) {
+          for (const facet of facets) {
+            if (facet.privacy !== 'private' || facet.origin !== 'auto') continue
+            const ids = parseJson(facet.source_ids_json, [])
+            // A first summary can omit details just as an update can. The
+            // quote marker already proves this was a selected whole block.
+            for (const id of ids.slice(-6)) {
+              if (!id.startsWith('wm:quote:')) continue
+              if (!refs.has(nodeId)) refs.set(nodeId, new Set())
+              refs.get(nodeId).add(id)
+            }
+          }
+        }
+        if (refs.size) {
+          const keys = [...new Set([...refs.values()].flatMap(ids => [...ids]))]
+          const rows = this.db.prepare(`SELECT source_id, excerpt FROM evidence_sources
+            WHERE channel='working_memory' AND source_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(keys))
+          const quotes = new Map(rows.map(row => [row.source_id, row.excerpt]))
+          for (const [nodeId, ids] of refs) {
+            const originals = [...ids].map(id => quotes.get(id)).filter(Boolean)
+            if (originals.length) quotesByNode.set(nodeId, originals)
+          }
+        }
+      }
+
       const rawQueryLower = rawQuery.trim().toLowerCase()
       const keywordsLower = keywords.map(kw => String(kw || '').trim().toLowerCase()).filter(Boolean)
       const rawCosines = []
@@ -2725,7 +2758,8 @@ class PersonalMemoryStore {
         const labelText = `${labelLower} ${aliasesText}`.trim()
         const idLabel = `${idText} ${labelText} ${contactsText}`.trim()
         const visibleBrief = this._safeBriefForAudience(nodeRow, facets, audience)
-        const bodyAll = (`${visibleBrief || ''}\n` + facets.map(f => `${f.summary} ${f.content}`).join('\n')).toLowerCase()
+        const originals = quotesByNode.get(nodeRow.id)
+        const bodyAll = [visibleBrief, ...facets.map(f => `${f.summary} ${f.content}`), ...(originals || [])].join('\n').toLowerCase()
         const relText = relContextByNode.get(nodeRow.id) || ''
 
         const identityNames = new Set()
@@ -2819,7 +2853,10 @@ class PersonalMemoryStore {
         nodeBest.set(nodeRow.id, {
           kind: 'node',
           nodeRow,
-          facets,
+          facets, originals: quotesByNode.get(nodeRow.id),
+          // Lexical scores saturate on long queries. Resolve equal scores
+          // using coverage before falling back to last edit time.
+          matchedTerms: quotesByNode.size ? matchedTerms : 0,
           score: Number(combined.toFixed(4)),
           semanticScore: hasSemantic ? Number(semScore.toFixed(4)) : null,
           kwHits,
@@ -2879,7 +2916,8 @@ class PersonalMemoryStore {
     }
 
     const sortedNodes = [...nodeBest.values()]
-      .sort((a, b) => b.score - a.score || b.nodeRow.updated_at.localeCompare(a.nodeRow.updated_at))
+      .sort((a, b) => b.score - a.score || b.matchedTerms - a.matchedTerms ||
+        b.nodeRow.updated_at.localeCompare(a.nodeRow.updated_at))
       .slice(0, limit)
       .map(entry => {
         const projected = this.getNode(entry.nodeRow.id, {
@@ -2890,7 +2928,10 @@ class PersonalMemoryStore {
           _perspective: perspective,
           _skipRelations: true,
         })
-        return this._nodeHit(projected, projected.content, {
+        const preview = entry.originals
+          ? [projected.content, '[Source observations in submission order; earlier values may be superseded]', ...entry.originals.map(text => JSON.stringify(text))].join('\n')
+          : projected.content
+        return this._nodeHit(projected, preview, {
           ...(entry.kwHits.length ? { keyword_hits: entry.kwHits } : {}),
           relation_count: visibleRelCountByNode.get(entry.nodeRow.id) || 0,
           score: entry.score,
@@ -2990,7 +3031,7 @@ class PersonalMemoryStore {
     return entries
   }
 
-  _renderRecallSignpost(projected, { matchedTerm, isOwnerAudience }) {
+  _renderRecallSignpost(projected, { matchedTerm, isOwnerAudience, forCompose = false }) {
     const lines = []
     if (projected.brief) lines.push(projected.brief)
     const metaParts = [`type=${projected.type}`, `matched="${matchedTerm}"`]
@@ -3004,14 +3045,16 @@ class PersonalMemoryStore {
     }
     const facets = Array.isArray(projected.facets) ? projected.facets : []
     for (const f of facets.slice(0, 4)) {
+      // Compose shares one budget across the audience-visible hits.
+      const detail = forCompose ? (f.content || f.summary) : firstSentence(f.summary)
       if (isOwnerAudience) {
         const sharePart = f.privacy === 'shared' && Array.isArray(f.share_with_labels) && f.share_with_labels.length
           ? `shared -> ${f.share_with_labels.join(', ')}`
           : f.privacy
-        lines.push(`- [${f.facet_id} | ${sharePart}] ${firstSentence(f.summary || '', 120)}`)
+        lines.push(`- [${f.facet_id} | ${sharePart}] ${detail}`)
       } else {
         const prefix = facets.length > 1 ? `[${f.facet_id}/${f.privacy}] ` : ''
-        lines.push(`- ${prefix}${firstSentence(f.summary || '', 120)}`)
+        lines.push(`- ${prefix}${detail}`)
       }
     }
     const rels = Array.isArray(projected.relations) ? projected.relations : []
@@ -3034,6 +3077,7 @@ class PersonalMemoryStore {
     excludeUris = [],
     maxEntities = 6,
     maxRelations = 5,
+    forCompose = false,
     budgetChars,
   } = {}) {
     const budget = budgetChars === undefined
@@ -3105,12 +3149,13 @@ class PersonalMemoryStore {
     const hits = []
     const entityNodes = []
     for (const item of ranked) {
-      const projected = this.getNode(item.nodeId, { level: 1, audience, maxRelations: relLimit, _render: false })
+      const projected = this.getNode(item.nodeId, { level: forCompose ? 2 : 1, audience, maxRelations: relLimit, _render: false })
       if (!projected) continue
       const score = Number(Math.min(0.99, (item.isAlias ? 0.9 : 0.94) + Math.min(item.matchLen, 10) * 0.005).toFixed(4))
       const signpost = this._renderRecallSignpost(projected, {
         matchedTerm: item.matchedTerm,
         isOwnerAudience,
+        forCompose,
       })
       hits.push(this._nodeHit(projected, signpost, {
         matched_term: item.matchedTerm,
@@ -3122,6 +3167,10 @@ class PersonalMemoryStore {
       entityNodes.push({ node: projected, score, matchedTerm: item.matchedTerm })
     }
 
+    if (forCompose && budget !== null) {
+      // A long body should not displace other matching memories.
+      return { results: boundPreviews(hits, budget), entities: entityNodes }
+    }
     if (budget !== null) {
       let usedChars = 0
       for (let i = 0; i < hits.length; i++) {
@@ -3330,6 +3379,7 @@ class PersonalMemoryStore {
         const signpost = this._renderRecallSignpost(projected, {
           matchedTerm: projected.label,
           isOwnerAudience: false,
+          forCompose: true,
         })
         const rem = memBudget - usedChars
         if (rem < 80 && memories.length > 0) return
@@ -3362,6 +3412,7 @@ class PersonalMemoryStore {
     const remBudget = memBudget - usedChars
     if (cleanText && remEntities > 0 && remBudget >= 80) {
       const recalled = this.recallByLabels({
+        forCompose: true,
         text: cleanText,
         audience: effectiveAudience,
         excludeUris,

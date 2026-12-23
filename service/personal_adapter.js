@@ -571,7 +571,7 @@ function createPersonalApp({
           })
         }
         if (p === '/readyz') {
-          return json(res, 200, { ready: !awaitingHandoff() || migration.status().readyForCutover, backend: 'openviking', engine: 'personal-graph' })
+          return json(res, 200, { ready: !awaitingHandoff() || migration.status().readyForCutover, backend: 'openviking', engine: 'personal-graph', observationVersion: 1 })
         }
         if (p === '/v1/core-memories') return json(res, 200, store.listCoreMemories())
         if (p === '/v2/graph/status') {

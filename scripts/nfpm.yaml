@@ -63,6 +63,8 @@ contents:
     dst: /opt/violoop-mem-ov/personal_store.js
   - src: ./service/personal_extractor.js
     dst: /opt/violoop-mem-ov/personal_extractor.js
+  - src: ./service/observation_writer.js
+    dst: /opt/violoop-mem-ov/observation_writer.js
   - src: ./service/personal_runtime.js
     dst: /opt/violoop-mem-ov/personal_runtime.js
   - src: ./service/personal_legacy.js
