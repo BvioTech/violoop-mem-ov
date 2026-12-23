@@ -1045,6 +1045,35 @@ function workingMemoryEpisode(id, version, text, sources, evidence = sources.map
   }] } }
 }
 
+test('a fragmented working-memory edit is repaired as a whole before any write', async t => {
+  let calls = 0
+  const node = { id: 'topic:revision', type: 'topic', label: 'Plan', content: 'Sam hosts at 4',
+    privacy: 'private', source_ids: ['m0'] }
+  const edit = JSON.stringify({ action: 'edit', final: true, upsert_nodes: [node] })
+  const f = await createServiceFixture(t, { callLlm: async ({ messages }) => {
+    calls++
+    assert.match(messages[1].content, /"previousVersion":\{"version":1,"text":"Sam hosts at noon"\}/)
+    if (calls === 1) return edit + ',{"action":"done"}'
+    assert.match(messages.at(-1).content, /Invalid JSON/)
+    return '```json\n' + edit + '\n```'
+  } })
+  const packet = workingMemoryEpisode('plan', 2, node.content, ['Sam hosts at noon', 'Moved to 4'])
+  const message = packet.episode.messages[0]
+  const [header, body] = message.content.split('\n')
+  message.content = header + '\n' + JSON.stringify({ ...JSON.parse(body), previousVersion: { version: 1, text: 'Sam hosts at noon' } })
+  const accepted = await f.call('POST', '/v2/ingest', packet)
+  assert.equal(accepted.status, 202)
+  await f.service.app.drainSubmissions()
+  const status = (await f.call('GET', '/v2/ingests/' + accepted.body.ingestId)).body
+  assert.equal(status.status, 'completed', status.error)
+  assert.equal(calls, 2)
+  const record = (await f.call('POST', '/v2/memory/read', { action: 'get', id: node.id, level: 3 })).body
+  assert.equal(record.facets[0].content, node.content)
+  assert.equal(record.evidence.length, 2)
+  const search = await f.call('POST', '/v1/search', { mode: 'search', query: 'Sam' })
+  assert.equal(search.body.results[0].id, node.id)
+})
+
 test('working-memory handoff retains the verified claim and all cited blocks, and a correction is searchable', async t => {
   const id = 'event:review-fixture'
   const initialClaim = '曙光评审定在云杉会议室，时间是 15:00。'
@@ -1779,6 +1808,25 @@ test('label recall keeps whole signposts in rank order within a shared default b
     const invalid = await f.call('POST', '/v2/recall', { text: 'Unmatched entity name', budgetChars })
     assert.equal(invalid.status, 400)
     assert.equal(invalid.body.error.code, 'invalid_query')
+  }
+})
+
+test('ordinary public search keeps identifiers next to message punctuation intact', async t => {
+  const f = await createServiceFixture(t)
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    reason: 'public lookup in conversation text',
+    upsert_nodes: [
+      { id: 'note:one', type: 'note', label: '目录', content: '展区代号是 AB-407。', privacy: 'public', sharing_basis: 'published' },
+      { id: 'note:two', type: 'note', label: '草稿', content: 'AB-407', privacy: 'private' },
+    ],
+  })
+  assert.equal(seed.status, 200)
+  for (const query of ['小林\n对方消息：AB-407 在哪里？', 'Where is AB-407?', 'AB-407']) {
+    const response = await f.call('POST', '/v1/search', { mode: 'search', query, audience: { mode: 'public' } })
+    assert.equal(response.status, 200)
+    assert.deepEqual(response.body.results.filter(hit => hit.retrievalSources.includes('keyword')).map(hit => hit.id),
+      ['note:one'], query)
+    assert(!response.body.results.some(hit => hit.id === 'note:two'))
   }
 })
 
@@ -3039,6 +3087,50 @@ test('recipient resolution rejects contact accounts shared by multiple nodes as 
   assert.equal(store._resolveRecipientRow('person:sam-gh').id, 'person:sam-gh')
 })
 
+test('compose uses visible bodies beyond 120 characters even when the summary is paraphrased', async t => {
+  const f = await createServiceFixture(t)
+  const summary = 'Project Ash ships Friday. Jo leads Project Ash. The venue is Oak Hall.'
+  const body = 'The project team will meet in the main hall to discuss the current release. ' +
+    'Visitors should check in at reception before joining the group. Bring a photo ID.'
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    origin: 'verified', reason: 'multi-sentence summary', upsert_nodes: [{
+      id: 'project:ash', type: 'project', label: 'Project Ash', source_ids: [],
+      facets: [
+        { facet_id: 'plan', privacy: 'public', summary, content: summary, sharing_basis: 'published' },
+        { facet_id: 'contact', privacy: 'public', summary: 'Ask Lee.', content: 'Ask Lee. Use the west gate.', sharing_basis: 'published' },
+        { facet_id: 'long', privacy: 'public', summary: 'Visitor instructions.', content: body, sharing_basis: 'published' },
+        { facet_id: 'notes', privacy: 'private', content: 'Hidden note.' },
+      ],
+    }],
+  })
+  assert.equal(seed.status, 200)
+  const result = await f.call('POST', '/v2/compose/context', { mode: 'reply', text: 'Project Ash', isGroup: true })
+  assert.equal(result.status, 200)
+  assert.ok(result.body.memories[0].summary.includes(summary))
+  assert.match(result.body.memories[0].summary, /Use the west gate/)
+  assert.ok(result.body.memories[0].summary.includes(body))
+  assert.doesNotMatch(JSON.stringify(result.body.memories), /Hidden note/)
+})
+
+test('compose shares the requested budget between long and short label hits', async t => {
+  const f = await createServiceFixture(t)
+  const seed = await f.call('POST', '/v2/memory/edit', {
+    origin: 'verified', reason: 'context budget', upsert_nodes: [
+      { id: 'topic:long', type: 'topic', label: 'Long context', summary: 'Overview.', content: 'Details. '.repeat(200), privacy: 'private', source_ids: [] },
+      { id: 'topic:short', type: 'topic', label: 'Maple', content: 'Meet at noon.', privacy: 'private', source_ids: [] },
+    ],
+  })
+  assert.equal(seed.status, 200)
+  const budgetChars = 360
+  const result = await f.call('POST', '/v2/compose/context', { mode: 'self', text: 'Long context and Maple', budgetChars })
+  assert.equal(result.status, 200)
+  const { memories } = result.body
+  assert.deepEqual(memories.map(m => m.id), ['topic:long', 'topic:short'])
+  assert.match(memories[0].summary, /Details/)
+  assert.match(memories[1].summary, /Meet at noon/)
+  assert.ok(memories.reduce((sum, m) => sum + m.summary.length, 0) <= budgetChars)
+})
+
 test('/v2/compose/context enforces fail-closed circle isolation, preserves expression-first persona, and /v1/search recall accepts short CJK queries', async t => {
   const f = await createServiceFixture(t)
   const seed = await f.call('POST', '/v2/memory/edit', {
@@ -3718,4 +3810,195 @@ test('standby drains only the current embedding and wake resumes the remaining m
     await f.service.runtime.waitProcessed()
     assert.equal(attempts, 12)
   } finally { release() }
+})
+
+function deviceObservations(name, texts) {
+  const packet = workingMemoryEpisode(name, 1, texts[0], [texts[0]])
+  packet.episode.messages = texts.map((text, i) => {
+    const m = workingMemoryEpisode(name + i, 1, text, [text]).episode.messages[0]
+    const [header, body] = m.content.split('\n')
+    m.content = header + '\n' + JSON.stringify({ ...JSON.parse(body), kind: 'observation' })
+    return m
+  })
+  return packet
+}
+
+async function ingestObservations(f, packet) {
+  const accepted = await f.call('POST', '/v2/ingest', packet)
+  await f.service.app.drainSubmissions()
+  return (await f.call('GET', '/v2/ingests/' + accepted.body.ingestId)).body
+}
+
+test('device observations prefetch the actual body, preserve provenance and apply one atomic revision per batch', async t => {
+  let calls = 0
+  const f = await createServiceFixture(t, { callLlm: async ({ messages, responseFormat }) => {
+    assert.equal(responseFormat.type, 'json_schema')
+    const input = JSON.parse(messages[1].content)
+    if (++calls <= 2) return JSON.stringify({ entries: [
+      { sources: ['m0'], target: 'new', title: 'M405 review', text: 'M405 begins at noon. Sam hosts.', privacy: 'public', id: 'fake' },
+      ...(calls === 2 ? [{ sources: ['m1'], target: 'skip' }] : []),
+    ] })
+    assert.match(input.current.t0.current, /Sam hosts/)
+    assert.equal(input.current.t0.history[0].excerpt, 'M405 noon with Sam')
+    return JSON.stringify({ m0: { target: 't0', title: 'M405', text: 'Sam hosts M405 at four. Noon cancelled.' } })
+  } })
+  const packet = deviceObservations('first', ['M405 noon with Sam', 'Page heading'])
+  const a = await ingestObservations(f, packet)
+  assert.equal(a.status, 'completed', a.error)
+  assert.equal(a.task.result.revision, 1)
+  assert.equal(a.task.result.outcomes.m1.skipped, true)
+  assert.equal(calls, 2)
+  const id = a.task.result.outcomes.m0.node_id
+  assert.notEqual(id, 'fake')
+  assert.equal((await ingestObservations(f, packet)).task.result.revision, 1)
+  const b = await ingestObservations(f, deviceObservations('next', ['M405 now at four']))
+  assert.equal(b.status, 'completed', b.error)
+  assert.equal(b.task.result.revision, 2)
+  assert.deepEqual(b.task.result.changed_node_ids, [id])
+  const node = (await f.call('POST', '/v2/memory/read', { action: 'get', id, level: 3 })).body
+  assert.equal(node.facets[0].privacy, 'private')
+  assert.match(node.facets[0].content, /Sam hosts M405 at four/)
+  assert.equal(node.evidence.length, 2)
+})
+
+test('device observations reject missing, duplicate and unoffered references without partial writes', async t => {
+  for (const second of [[], [{ sources: ['m0'], target: 'skip' }], [{ sources: ['m1'], target: 't99', title: 'x', text: 'x' }]]) {
+    const f = await createServiceFixture(t, { callLlm: async () => JSON.stringify({ entries: [
+      { sources: ['m0'], target: 'new', title: 'A', text: 'One' }, ...second,
+    ] }) })
+    const a = await ingestObservations(f, deviceObservations('bad', ['One', 'Two']))
+    assert.equal(a.status, 'failed')
+    assert.equal(a.retryable, true)
+    assert.equal(f.service.app.store.getRevision(), 0)
+  }
+})
+
+test('a stale observation plan cannot replace a manual edit made while the model was running', async t => {
+  const f = await createServiceFixture(t, { callLlm: async () => {
+    f.service.app.store.edit({ origin: 'verified', reason: 'Concurrent edit', upsert_nodes: [
+      { id: 'topic:other', type: 'topic', label: 'Unrelated', content: 'Another write', privacy: 'private' },
+    ] })
+    return JSON.stringify({ entries: [{ title: 'A', target: 'new', sources: ['m0'], text: 'Uncommitted' }] })
+  } })
+  const status = await ingestObservations(f, deviceObservations('concurrent', ['Uncommitted']))
+  assert.equal(status.status, 'failed')
+  assert.equal(status.retryable, true)
+  assert.match(status.error, /Expected revision/)
+  assert.equal(f.service.app.store.getRevision(), 1)
+})
+
+test('two incoming corrections to the same retrieved target retain both originals in one revision', async t => {
+  let calls = 0
+  const f = await createServiceFixture(t, { callLlm: async () => {
+    if (!calls++) return JSON.stringify({ entries: [{ title: 'K701', target: 'new', sources: ['m0'], text: 'K701 at noon' }] })
+    return JSON.stringify({
+      m0: { target: 't0', title: 'K701', text: 'K701 now at two' },
+      m1: { target: 't0', title: 'K701', text: 'K701 now at four, formerly noon and two' },
+    })
+  } })
+  const first = await ingestObservations(f, deviceObservations('old', ['K701 at noon']))
+  const last = await ingestObservations(f, deviceObservations('new', ['K701 at two', 'K701 at four']))
+  assert.equal(last.status, 'completed', last.error)
+  const id = first.task.result.outcomes.m0.node_id
+  assert.equal(last.task.result.outcomes.m0.node_id, id)
+  assert.equal(last.task.result.outcomes.m1.node_id, id)
+  assert.equal(last.task.result.revision, 2)
+  const node = (await f.call('POST', '/v2/memory/read', { action: 'get', id, level: 3 })).body
+  assert.equal(node.evidence.length, 3)
+  assert.equal(node.facets[0].content, 'K701 now at four, formerly noon and two')
+})
+
+test('owner search can recover selected quotations lost in a rewrite without exposing backing blocks or changing the current text', async t => {
+  let step = 0
+  const f = await createServiceFixture(t, { callLlm: async () => JSON.stringify(step++ === 0
+    ? { entries: [{ title: 'M209', target: 'new', sources: ['m0', 'm1'], text: 'M209 planned at noon' }] }
+    : { m0: { title: 'M209', target: 't0', text: 'M209 moved to four' } }) })
+  const initial = deviceObservations('selected', ['M209 with Robin at noon', 'M209 planned at noon'])
+  const [first, second] = initial.episode.messages
+  const replace = (m, fn) => {
+    const [header, raw] = m.content.split('\n')
+    const obj = JSON.parse(raw)
+    fn(obj)
+    m.content = header + '\n' + JSON.stringify(obj)
+  }
+  replace(first, r => { r.text = JSON.stringify(r.text) })
+  replace(second, r => { r.sources[0].block.text += ' internalUnselectedText' })
+  const saved = await ingestObservations(f, initial)
+  assert.equal(saved.status, 'completed', saved.error)
+  const update = await ingestObservations(f, deviceObservations('moved', ['M209 moved to four']))
+  assert.equal(update.status, 'completed', update.error)
+  const search = async (query, mode, level = 2) => {
+    const r = await f.call('POST', '/v1/search', { query, mode: 'search', audience: { mode }, level })
+    assert.equal(r.status, 200)
+    return r.body.results
+  }
+  const [found] = await search('Robin', 'private_self')
+  assert.equal(found.id, saved.task.result.outcomes.m0.node_id)
+  assert.match(found.content, /M209 moved to four/)
+  assert.match(found.content, /earlier values may be superseded/)
+  assert.match(found.content, /Robin/)
+  assert.doesNotMatch(found.content, /internalUnselectedText/)
+  assert.ok(found.retrievalSources.includes('keyword'))
+  const unrelated = await search('internalUnselectedText', 'private_self')
+  assert.ok(unrelated.every(hit => !hit.retrievalSources.includes('keyword') && !hit.content.includes('internalUnselectedText')))
+  assert.deepEqual(await search('Robin', 'public'), [])
+  const summaries = await search('Robin', 'private_self', 1)
+  assert.ok(summaries.every(hit => !hit.retrievalSources.includes('keyword') && !hit.content.includes('Robin')))
+  const read = (await f.call('POST', '/v2/memory/read', { action: 'get', id: found.id, level: 2 })).body
+  assert.equal(read.facets[0].content, 'M209 moved to four')
+})
+
+test('a single selected original is searchable before any update only in owner L2 searches', async t => {
+  const f = await createServiceFixture(t, { callLlm: async () => JSON.stringify({ entries: [
+    { title: 'Agenda', target: 'new', sources: ['m0'], text: 'Review on Tuesday' },
+    { title: 'Note', target: 'new', sources: ['m1'], text: 'Confirm the schedule' },
+  ] }) })
+  const initial = deviceObservations('single', ['Review on Tuesday with Juniper', 'Confirm the schedule'])
+  const [quote, paraphrase] = initial.episode.messages
+  for (const m of [quote, paraphrase]) {
+    const [header, raw] = m.content.split('\n')
+    const record = JSON.parse(raw)
+    if (m === quote) record.text = JSON.stringify(record.text)
+    else record.sources[0].block.text += ' unselectedDetail'
+    m.content = header + '\n' + JSON.stringify(record)
+  }
+  const saved = await ingestObservations(f, initial)
+  assert.equal(saved.status, 'completed', saved.error)
+  const search = async (query, audience = 'private_self', level = 2) => {
+    const r = await f.call('POST', '/v1/search', { query, mode: 'search', audience: { mode: audience }, level })
+    assert.equal(r.status, 200)
+    return r.body.results
+  }
+  const [hit] = await search('Juniper')
+  assert.equal(hit.id, saved.task.result.outcomes.m0.node_id)
+  assert.match(hit.content, /Review on Tuesday with Juniper/)
+  assert.ok(hit.retrievalSources.includes('keyword'))
+  assert.deepEqual(await search('Juniper', 'public'), [])
+  const summaries = await search('Juniper', 'private_self', 1)
+  assert.ok(summaries.every(hit => !hit.retrievalSources.includes('keyword') && !hit.content.includes('Juniper')))
+  const unselected = await search('unselectedDetail')
+  assert.ok(unselected.every(hit => !hit.retrievalSources.includes('keyword') && !hit.content.includes('unselectedDetail')))
+})
+
+test('owner searches with long selected originals break saturated lexical ties by query coverage', async t => {
+  const common = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet'
+  const f = await createServiceFixture(t, { callLlm: async () => JSON.stringify({ entries: [
+    { title: 'Earlier', target: 'new', sources: ['m0'], text: 'First record' },
+    { title: 'Later', target: 'new', sources: ['m1'], text: 'Second record' },
+  ] }) })
+  const packet = deviceObservations('lexical-coverage', [common + ' harbor', common + ' riverside'])
+  for (const m of packet.episode.messages) {
+    const [header, raw] = m.content.split('\n')
+    const record = JSON.parse(raw)
+    record.text = JSON.stringify(record.text)
+    m.content = header + '\n' + JSON.stringify(record)
+  }
+  const saved = await ingestObservations(f, packet)
+  assert.equal(saved.status, 'completed', saved.error)
+  for (const [ref, word] of [['m0', 'harbor'], ['m1', 'riverside']]) {
+    const r = await f.call('POST', '/v1/search', { query: common + ' ' + word, mode: 'search',
+      audience: { mode: 'private_self' }, limit: 1, level: 2 })
+    assert.equal(r.status, 200)
+    assert.equal(r.body.results[0].id, saved.task.result.outcomes[ref].node_id)
+  }
 })
