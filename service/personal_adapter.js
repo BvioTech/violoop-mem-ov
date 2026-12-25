@@ -415,6 +415,40 @@ function createPersonalApp({
     }
   }
 
+  // Group by the next path component in the URI index. Only the requested
+  // page of leaf labels is looked up. Keys remain literal (including % and _).
+  function panelChildren(query) {
+    const root = store.canonicalUri('viking://~/memories')
+    const parent = store.canonicalUri(query.get('parent') || root)
+    if (parent !== root && !parent.startsWith(root + '/')) throw fail('invalid_query', 'Invalid memory folder')
+    const offset = queryInt(query, 'offset', 0, 100000000)
+    const limit = queryInt(query, 'limit', 8, 30, 1)
+    const prefix = parent + '/'
+    // The character immediately following "/" in binary order is "0".
+    const rows = store.db.prepare(`
+      WITH paths AS (
+        SELECT substr(uri, length(@prefix) + 1) AS path FROM nodes
+        WHERE uri >= @prefix AND uri < @end
+      ), children AS (
+        SELECT instr(path, '/') > 0 AS folder,
+          CASE WHEN instr(path, '/') > 0 THEN substr(path, 1, instr(path, '/') - 1) ELSE path END AS name
+        FROM paths
+      ), page AS (
+        SELECT folder, name, count(*) AS n, sum(count(*)) OVER () AS total
+        FROM children GROUP BY folder, name ORDER BY folder DESC, name
+        LIMIT @limit OFFSET @offset
+      )
+      SELECT page.*, nodes.label FROM page
+      LEFT JOIN nodes ON NOT page.folder AND nodes.uri = @prefix || page.name
+      ORDER BY page.folder DESC, page.name
+    `).all({ prefix, end: parent + '0', limit: limit + 1, offset })
+    const items = rows.slice(0, limit).map(row => row.folder
+      ? { key: prefix + row.name, title: row.name, isFolder: true, count: row.n }
+      : { key: prefix + row.name, title: row.label })
+    return { backend: 'openviking', view: 'children', items, count: rows[0]?.total ?? 0,
+      nextOffset: rows.length > limit ? offset + limit : null }
+  }
+
   function listFlatPanelEntries() {
     const rows = store.db.prepare('SELECT id, uri, label, type, updated_at FROM nodes ORDER BY uri').all()
     return rows.map(r => ({
@@ -615,6 +649,7 @@ function createPersonalApp({
           }))
         }
         if (p === '/v1/memory-entries') {
+          if (url.searchParams.get('view') === 'children') return json(res, 200, panelChildren(url.searchParams))
           if (url.searchParams.get('view') === 'summary') {
             const offset = queryInt(url.searchParams, 'offset', 0, 100000000)
             const limit = queryInt(url.searchParams, 'limit', 8, 30, 1)
