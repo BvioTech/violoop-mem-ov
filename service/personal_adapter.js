@@ -615,6 +615,19 @@ function createPersonalApp({
           }))
         }
         if (p === '/v1/memory-entries') {
+          if (url.searchParams.get('view') === 'summary') {
+            const offset = queryInt(url.searchParams, 'offset', 0, 100000000)
+            const limit = queryInt(url.searchParams, 'limit', 8, 30, 1)
+            // Same ordering and identity as listFlatPanelEntries, without
+            // materializing the rest of the catalogue or any node bodies.
+            const total = store.db.prepare('SELECT count(*) AS n FROM nodes').get().n
+            const items = store.db.prepare(
+              'SELECT uri AS key, label FROM nodes ORDER BY uri LIMIT ? OFFSET ?'
+            ).all(limit, offset).map(row => ({
+              key: row.key, title: `[L2] ${row.label}`, type: 'archival',
+            }))
+            return json(res, 200, { backend: 'openviking', view: 'summary', items, total })
+          }
           return json(res, 200, { backend: 'openviking', items: listFlatPanelEntries() })
         }
         const entryMatch = p.match(/^\/v1\/memory-entries\/(.+)$/)
