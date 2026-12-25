@@ -4091,7 +4091,8 @@ test('directory reads return direct children, descendant counts and per-director
   assert.equal(first.count, 5)
   assert.deepEqual(first.items, [
     {key: root + '/work', title: 'work', isFolder: true, count: 3},
-    {key: root + '/workflow', title: 'workflow', isFolder: true, count: 1},
+    {key: root + '/workflow', title: 'workflow', isFolder: true, count: 1,
+      singleChild: {key:root + '/workflow/c.md', title:'Title 3'}},
     {key: root + '/notes.md', title: 'Title 4'},
   ])
   const work = route + '&parent=' + encodeURIComponent(first.items[0].key) + '&limit=2'
@@ -4099,6 +4100,7 @@ test('directory reads return direct children, descendant counts and per-director
   assert.equal(page.nextOffset, 2)
   assert.equal(page.count, 3)
   assert.equal(page.items[0].title, '计划_100%')
+  assert.deepEqual(page.items[0].singleChild, {key:root + '/' + names[0], title:'Title 0'})
   assert.equal(page.items[1].title, 'Title 1')
   const second = (await f.call('GET', work + '&offset=2')).body
   assert.equal(second.nextOffset, null)
@@ -4106,4 +4108,11 @@ test('directory reads return direct children, descendant counts and per-director
   const nested = (await f.call('GET', route + '&parent=' + encodeURIComponent(page.items[0].key))).body
   assert.deepEqual(nested.items, [{key: root + '/' + names[0], title: 'Title 0'}])
   assert.equal((await f.call('GET', route + '&parent=viking://user/other/memories')).status, 400)
+  await f.call('POST', '/v2/memory/edit', {
+    origin:'user_curated', reason:'deeper tree', upsert_nodes:[
+      {id:'item:extra',uri:root+'/extra/nested/note.md',type:'project',label:'Nested',content:'body',privacy:'private'},
+    ],
+  })
+  assert.deepEqual((await f.call('GET',route)).body.items[0],
+    {key:root+'/extra',title:'extra',isFolder:true,count:1})
 })

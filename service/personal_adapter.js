@@ -430,21 +430,30 @@ function createPersonalApp({
         SELECT substr(uri, length(@prefix) + 1) AS path FROM nodes
         WHERE uri >= @prefix AND uri < @end
       ), children AS (
-        SELECT instr(path, '/') > 0 AS folder,
+        SELECT path, instr(path, '/') > 0 AS folder,
           CASE WHEN instr(path, '/') > 0 THEN substr(path, 1, instr(path, '/') - 1) ELSE path END AS name
         FROM paths
       ), page AS (
-        SELECT folder, name, count(*) AS n, sum(count(*)) OVER () AS total
+        SELECT folder, name, count(*) AS n, sum(count(*)) OVER () AS total,
+          CASE WHEN count(*) = 1 THEN min(path) END AS onlyPath
         FROM children GROUP BY folder, name ORDER BY folder DESC, name
         LIMIT @limit OFFSET @offset
       )
       SELECT page.*, nodes.label FROM page
-      LEFT JOIN nodes ON NOT page.folder AND nodes.uri = @prefix || page.name
+      LEFT JOIN nodes ON nodes.uri = @prefix || page.onlyPath
       ORDER BY page.folder DESC, page.name
     `).all({ prefix, end: parent + '0', limit: limit + 1, offset })
-    const items = rows.slice(0, limit).map(row => row.folder
-      ? { key: prefix + row.name, title: row.name, isFolder: true, count: row.n }
-      : { key: prefix + row.name, title: row.label })
+    const items = rows.slice(0, limit).map(row => {
+      const key = prefix + row.name
+      if (!row.folder) return { key, title: row.label }
+      const folder = { key, title: row.name, isFolder: true, count: row.n }
+      // A count of one may still mean several intermediate directories.
+      // Only expose a direct leaf, never a descendant or a document body.
+      if (row.onlyPath && row.onlyPath.indexOf('/') === row.onlyPath.lastIndexOf('/')) {
+        folder.singleChild = { key: prefix + row.onlyPath, title: row.label }
+      }
+      return folder
+    })
     return { backend: 'openviking', view: 'children', items, count: rows[0]?.total ?? 0,
       nextOffset: rows.length > limit ? offset + limit : null }
   }
