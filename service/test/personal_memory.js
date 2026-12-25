@@ -4049,3 +4049,70 @@ test('migrated contacts inherit explicit group shares but cannot act as sharing 
   assert.equal(view.status, 200)
   assert.deepEqual(view.body.facets.map(x => x.facet_id), ['team'])
 })
+
+test('summary catalogue reads bounded metadata pages in the same order as the PC panel', async t => {
+  const f = await createServiceFixture(t)
+  const route = '/v1/memory-entries?view=summary'
+  assert.deepEqual((await f.call('GET', route)).body.items, [])
+  const edit = await f.call('POST', '/v2/memory/edit', {
+    origin: 'user_curated', reason: 'panel entries',
+    upsert_nodes: Array.from({ length: 12 }, (_, i) => ({
+      id: 'project:item' + i, type: 'project', label: 'Project ' + i,
+      content: 'body ' + i, privacy: 'private',
+    })),
+  })
+  assert.equal(edit.status, 200, JSON.stringify(edit.body))
+  const first = (await f.call('GET', route)).body
+  const rest = (await f.call('GET', route + '&offset=8&limit=25')).body
+  const full = (await f.call('GET', '/v1/memory-entries')).body
+  assert.equal(first.view, 'summary')
+  assert.equal(first.items.length, 8)
+  assert.equal(first.total, 12)
+  assert.equal(rest.items.length, 4)
+  assert.deepEqual([...first.items, ...rest.items], full.items.map(({ key, title, type }) => ({ key, title, type })))
+  assert.equal((await f.call('GET', route + '&limit=31')).status, 400)
+  assert.equal((await f.call('GET', route + '&offset=-1')).status, 400)
+})
+
+test('directory reads return direct children, descendant counts and per-directory cursors', async t => {
+  const f = await createServiceFixture(t)
+  const root = 'viking://user/default/memories'
+  const route = '/v1/memory-entries?view=children'
+  const names = ['work/计划_100%/item.md', 'work/a.md', 'work/b.md', 'workflow/c.md', 'notes.md']
+  const edit = await f.call('POST', '/v2/memory/edit', {
+    origin: 'user_curated', reason: 'nested catalogue',
+    upsert_nodes: names.map((name, i) => ({
+      id: 'item:' + i, uri: root + '/' + name, type: 'project', label: 'Title ' + i,
+      content: 'body ' + i, privacy: 'private',
+    })),
+  })
+  assert.equal(edit.status, 200, JSON.stringify(edit.body))
+  const first = (await f.call('GET', route)).body
+  assert.equal(first.count, 5)
+  assert.deepEqual(first.items, [
+    {key: root + '/work', title: 'work', isFolder: true, count: 3},
+    {key: root + '/workflow', title: 'workflow', isFolder: true, count: 1,
+      singleChild: {key:root + '/workflow/c.md', title:'Title 3'}},
+    {key: root + '/notes.md', title: 'Title 4'},
+  ])
+  const work = route + '&parent=' + encodeURIComponent(first.items[0].key) + '&limit=2'
+  const page = (await f.call('GET', work)).body
+  assert.equal(page.nextOffset, 2)
+  assert.equal(page.count, 3)
+  assert.equal(page.items[0].title, '计划_100%')
+  assert.deepEqual(page.items[0].singleChild, {key:root + '/' + names[0], title:'Title 0'})
+  assert.equal(page.items[1].title, 'Title 1')
+  const second = (await f.call('GET', work + '&offset=2')).body
+  assert.equal(second.nextOffset, null)
+  assert.deepEqual(second.items, [{key: root + '/work/b.md', title: 'Title 2'}])
+  const nested = (await f.call('GET', route + '&parent=' + encodeURIComponent(page.items[0].key))).body
+  assert.deepEqual(nested.items, [{key: root + '/' + names[0], title: 'Title 0'}])
+  assert.equal((await f.call('GET', route + '&parent=viking://user/other/memories')).status, 400)
+  await f.call('POST', '/v2/memory/edit', {
+    origin:'user_curated', reason:'deeper tree', upsert_nodes:[
+      {id:'item:extra',uri:root+'/extra/nested/note.md',type:'project',label:'Nested',content:'body',privacy:'private'},
+    ],
+  })
+  assert.deepEqual((await f.call('GET',route)).body.items[0],
+    {key:root+'/extra',title:'extra',isFolder:true,count:1})
+})
