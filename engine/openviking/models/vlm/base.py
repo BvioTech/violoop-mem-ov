@@ -361,35 +361,12 @@ class VLMFactory:
         """
         provider = (config.get("provider") or config.get("backend") or "openai").lower()
 
-        if provider == "volcengine":
-            from .backends.volcengine_vlm import VolcEngineVLM
-
-            return VolcEngineVLM(config)
-
-        elif provider in ("openai", "azure"):
+        if provider in ("openai", "azure"):
             from .backends.openai_vlm import OpenAIVLM
 
             return OpenAIVLM(config)
 
-        elif provider == "openai-codex":
-            from .backends.codex_vlm import CodexVLM
-
-            return CodexVLM(config)
-
-        elif provider == "kimi":
-            from .backends.kimi_vlm import KimiVLM
-
-            return KimiVLM(config)
-
-        elif provider == "glm":
-            from .backends.glm_vlm import GLMVLM
-
-            return GLMVLM(config)
-
-        else:
-            from .backends.litellm_vlm import LiteLLMVLMProvider
-
-            return LiteLLMVLMProvider(config)
+        raise ValueError(f"VLM provider {provider!r} is not supported")
 
 
 def _annotate_vlm_error(exc: Exception, vlm_instance: "VLMBase") -> None:

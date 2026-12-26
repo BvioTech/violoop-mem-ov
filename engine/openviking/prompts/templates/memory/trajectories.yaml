@@ -25,7 +25,7 @@ fields:
       Must be written in {{ language }}.
       {% if language == 'en' %}Use lowercase snake_case, max 5 words.{% else %}Use a concise noun phrase, max 15 characters.{% endif %}
       Do not create near-duplicate names for the same task.
-      Good: "duplicate_request_resolution", "async_task_hang_fix", "重复请求处理".
+      Good: "duplicate_request_resolution", "async_task_hang_fix".
       Prefer the reusable operation or decision boundary over raw instance wording from the opening request.
     merge_op: immutable
 

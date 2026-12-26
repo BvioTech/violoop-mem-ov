@@ -60,6 +60,22 @@ provides:
 contents:
   - src: ./service/server.js
     dst: /opt/violoop-mem-ov/server.js
+  - src: ./service/sqlite_driver.js
+    dst: /opt/violoop-mem-ov/sqlite_driver.js
+  - src: ./service/personal_store.js
+    dst: /opt/violoop-mem-ov/personal_store.js
+  - src: ./service/personal_extractor.js
+    dst: /opt/violoop-mem-ov/personal_extractor.js
+  - src: ./service/observation_writer.js
+    dst: /opt/violoop-mem-ov/observation_writer.js
+  - src: ./service/personal_runtime.js
+    dst: /opt/violoop-mem-ov/personal_runtime.js
+  - src: ./service/personal_legacy.js
+    dst: /opt/violoop-mem-ov/personal_legacy.js
+  - src: ./service/personal_migration.js
+    dst: /opt/violoop-mem-ov/personal_migration.js
+  - src: ./service/personal_adapter.js
+    dst: /opt/violoop-mem-ov/personal_adapter.js
   - src: ./service/openviking_adapter.js
     dst: /opt/violoop-mem-ov/openviking_adapter.js
   - src: ./service/openviking_client.js
@@ -92,6 +108,10 @@ contents:
     dst: /opt/violoop-mem-ov/model_error.js
   - src: ./service/embedding_api.js
     dst: /opt/violoop-mem-ov/embedding_api.js
+  - src: ./service/embedding_selection.js
+    dst: /opt/violoop-mem-ov/embedding_selection.js
+  - src: ./service/request_abort.js
+    dst: /opt/violoop-mem-ov/request_abort.js
   - src: ./service/embedding_queue.js
     dst: /opt/violoop-mem-ov/embedding_queue.js
   - src: ./service/model_file_identity.js
@@ -119,8 +139,6 @@ contents:
     dst: /opt/violoop-mem-ov/embedder.js
   - src: ./service/config.js
     dst: /opt/violoop-mem-ov/config.js
-  - src: ./service/frontmatter.js
-    dst: /opt/violoop-mem-ov/frontmatter.js
   - src: ./build/package.json
     dst: /opt/violoop-mem-ov/package.json
   - src: ./build/package-lock.json

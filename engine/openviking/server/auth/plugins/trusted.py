@@ -4,16 +4,13 @@
 
 from __future__ import annotations
 
-import asyncio
 import hmac
-import random
 import sys
 from typing import Optional
 
 from fastapi import Request
 
 from openviking.core.identifiers import validate_account_id, validate_user_id
-from openviking.server.api_keys import APIKeyManager
 from openviking.server.auth.plugin import AuthPlugin
 from openviking.server.identity import ResolvedIdentity, Role
 from openviking_cli.exceptions import InvalidArgumentError, UnauthenticatedError
@@ -98,21 +95,10 @@ def _asserted_role_from_header(request: Request, *, allow_assertion: bool) -> Op
 class TrustedAuthPlugin(AuthPlugin):
     """Trusted mode: trust X-OpenViking-Account/User headers.
 
-    Optionally validates a configured root_api_key. Role is looked up from
-    APIKeyManager if the user exists, otherwise defaults to USER.
+    Optionally validates a configured root_api_key. An authenticated gateway may assert the caller role.
     """
 
     auth_mode = "trusted"
-
-    def __init__(self) -> None:
-        self._api_key_manager: Optional[APIKeyManager] = None
-        self._flush_interval_seconds = 300.0
-        self._pending_max_size = 10_000
-        self._pending: dict[str, set[str]] = {}
-        self._in_flight: dict[str, set[str]] = {}
-        self._pending_count = 0
-        self._in_flight_count = 0
-        self._flush_task: Optional[asyncio.Task] = None
 
     async def resolve_identity(
         self,
@@ -192,31 +178,11 @@ class TrustedAuthPlugin(AuthPlugin):
         if effective_account_id and effective_user_id:
             _validate_trusted_identity(effective_account_id, effective_user_id)
 
-        # In rootless trusted mode this manager stays private to the plugin so
-        # Admin routes remain disabled. It is still used to preserve a role
-        # explicitly assigned through the account/user management APIs.
-        api_key_manager = self._api_key_manager
-        trusted_role = Role.USER
-        if asserted_role is not None:
-            trusted_role = asserted_role
-        elif api_key_manager and effective_account_id and effective_user_id:
-            looked_up_role = api_key_manager.get_user_role(effective_account_id, effective_user_id)
-            if looked_up_role is not None:
-                trusted_role = looked_up_role
-
-        identity = ResolvedIdentity(
-            role=trusted_role,
+        return ResolvedIdentity(
+            role=asserted_role or Role.USER,
             account_id=effective_account_id or "trusted",
             user_id=effective_user_id or "trusted",
         )
-        if (
-            self.should_auto_register_trusted_identity(request)
-            and not is_admin_path
-            and effective_account_id
-            and effective_user_id
-        ):
-            self._queue_trusted_identity(effective_account_id, effective_user_id)
-        return identity
 
     def validate_config(self, config) -> None:
         if config.root_api_key and config.root_api_key != "":
@@ -249,94 +215,7 @@ class TrustedAuthPlugin(AuthPlugin):
         sys.exit(1)
 
     async def initialize(self, app, service, config) -> None:
-        api_key_manager = APIKeyManager(
-            root_key=config.root_api_key or "",
-            viking_fs=service.viking_fs,
-            api_key_hashing_enabled=config.api_key_hashing_enabled,
-        )
-        await api_key_manager.load()
-        self._api_key_manager = api_key_manager
-        # ``require_auth_role`` treats a populated app-state manager as the
-        # availability signal for the Admin API. A rootless trusted deployment
-        # must therefore keep this manager plugin-private even though it needs
-        # one for the optional identity registry.
-        app.state.api_key_manager = api_key_manager if config.root_api_key else None
-        self._flush_interval_seconds = config.trusted_identity_flush_interval_seconds
-        self._pending_max_size = config.trusted_identity_pending_max_size
-        if self._flush_interval_seconds > 0:
-            self._flush_task = asyncio.create_task(self._flush_loop())
-
-    def should_auto_register_trusted_identity(
-        self,
-        request: Request,
-    ) -> bool:
-        """Return whether this trusted request's identity should be batch registered."""
-        return self._flush_interval_seconds > 0
-
-    def _queue_trusted_identity(self, account_id: str, user_id: str) -> None:
-        if self._api_key_manager and (
-            self._api_key_manager.is_deleting(account_id, user_id)
-            or self._api_key_manager.has_user(account_id, user_id)
-        ):
-            return
-        if user_id in self._in_flight.get(account_id, set()):
-            return
-        if user_id in self._pending.get(account_id, set()):
-            return
-        if self._pending_count + self._in_flight_count >= self._pending_max_size:
-            logger.warning(
-                "Trusted identity registration queue is full; dropping %s/%s",
-                account_id,
-                user_id,
-            )
-            return
-        self._pending.setdefault(account_id, set()).add(user_id)
-        self._pending_count += 1
-
-    async def flush_trusted_identities(self) -> None:
-        if self._api_key_manager is None or not self._pending:
-            return
-        batch = self._pending
-        self._pending = {}
-        self._in_flight_count = self._pending_count
-        self._pending_count = 0
-        self._in_flight = batch
-        try:
-            await self._api_key_manager.ensure_trusted_identities(batch)
-        except Exception:
-            pending_after_failure = self._pending
-            for account_id, user_ids in batch.items():
-                pending_after_failure.setdefault(account_id, set()).update(user_ids)
-            self._pending = pending_after_failure
-            self._pending_count += self._in_flight_count
-            self._in_flight = {}
-            self._in_flight_count = 0
-            logger.warning("Trusted identity batch registration failed; will retry", exc_info=True)
-        finally:
-            self._in_flight = {}
-            self._in_flight_count = 0
-
-    async def _flush_loop(self) -> None:
-        try:
-            await asyncio.sleep(
-                self._flush_interval_seconds + random.uniform(0, self._flush_interval_seconds)
-            )
-            while True:
-                await self.flush_trusted_identities()
-                await asyncio.sleep(self._flush_interval_seconds)
-        except asyncio.CancelledError:
-            raise
-
-    async def shutdown(self) -> None:
-        if self._flush_task is not None:
-            self._flush_task.cancel()
-            try:
-                await self._flush_task
-            except asyncio.CancelledError:
-                pass
-            finally:
-                self._flush_task = None
-        await self.flush_trusted_identities()
+        app.state.api_key_manager = None
 
     def requires_api_key_manager(self) -> bool:
         return False

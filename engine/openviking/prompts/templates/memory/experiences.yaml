@@ -17,7 +17,7 @@ fields:
       Name the generalizable pattern, not the specific instance.
       Must be written in {{ language }}.
       {% if language == 'en' %}Use lowercase snake_case, max 5 words.{% else %}Use a concise noun phrase, max 15 characters.{% endif %}
-      Good: "booking_duplicate_handling", "pytest_asyncio_cancel_hang_fix", "重复预订处理".
+      Good: "booking_duplicate_handling", "pytest_asyncio_cancel_hang_fix".
     merge_op: immutable
 
   - name: content

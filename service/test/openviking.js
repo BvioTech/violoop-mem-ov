@@ -12,7 +12,7 @@ const { createApp, start } = require('../server')
 const { loadConfig } = require('../config')
 const { OpenVikingClient } = require('../openviking_client')
 const { mergeSearch } = require('../hybrid_search')
-const { boundPreviews, TRUNCATION_MARKER } = require('../retrieval_budget')
+const { boundPreviews, truncateMiddle, TRUNCATION_MARKER } = require('../retrieval_budget')
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-ov-'))
 const socket = path.join(temp, 'mem.sock')
@@ -48,6 +48,11 @@ before(async () => {
     }
     if (req.url === '/ready') return send(ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready', violoop_legacy_migration: 1, violoop_migration_embedding: 1 })
     if (behavior === 'error' || (behavior === 'commit_error' && req.url.endsWith('/commit'))) return send(500, { status: 'error', error: { message: 'native extraction failed' } })
+    if (body?.query === 'cancel this retrieval') {
+      res.once('close', () => upstream.emit('retrieval-cancelled'))
+      upstream.emit('retrieval-entered')
+      return
+    }
     if (behavior === 'timeout') return // client must time out without a local fallback
     if (req.url === '/api/v1/search/grep') {
       assert.deepEqual(Object.keys(body).sort(), ['case_insensitive', 'node_limit', 'pattern', 'uri'])
@@ -109,6 +114,7 @@ before(async () => {
     if (u.pathname === '/api/v1/content/abstract') return send(200, { status: 'ok', result: '目录摘要' })
     if (u.pathname === '/api/v1/content/overview') return send(200, { status: 'ok', result: '目录概览' })
     if (u.pathname === '/api/v1/content/read') {
+      if (taskStatus === 'missing' && /\/(\.done|\.failed\.json)$/.test(u.searchParams.get('uri'))) return send(404, { status: 'error' })
       if (u.searchParams.get('uri').endsWith('/very-long.md')) return send(200, { status: 'ok', result: '长'.repeat(65000) })
       const lines = fullText.match(/[^\n]*\n|[^\n]+$/g) || []
       const offset = Number(u.searchParams.get('offset') || 0), limit = Number(u.searchParams.get('limit') || 80)
@@ -137,7 +143,7 @@ before(async () => {
     if (u.pathname === '/api/v1/fs/ls') return send(200, { status: 'ok', result: [{ uri, name: 'deployment.md', isDir: false }], has_more: true })
     if (req.url.endsWith('/messages/batch')) {
       assert.ok(body.messages.length <= 100)
-      assert.ok(body.messages.every(m => typeof m.role === 'string' && typeof m.content === 'string'))
+      assert.ok(body.messages.every(m => typeof m.role === 'string' && (typeof m.content === 'string' || Array.isArray(m.parts))))
       return send(200, { status: 'ok', result: { added: body.messages.length } })
     }
     if (req.url.endsWith('/commit')) {
@@ -146,7 +152,11 @@ before(async () => {
       } } : { keep_recent_count: 0 })
       return send(200, { status: 'ok', result: { status: 'accepted', task_id: 'native-task', archive_uri: 'viking://user/test/sessions/archive_001' } })
     }
-    if (req.url.startsWith('/api/v1/tasks/')) return send(200, { status: 'ok', result: { status: taskStatus, result: { memories_extracted: 1 } } })
+    if (req.url.startsWith('/api/v1/tasks/')) {
+      if (taskStatus === 'missing') return send(404, { status: 'error' })
+      if (taskStatus === 'failed') return send(200, { status: 'ok', result: { status: 'failed', error: { code: 'invalid_request', upstream_status: 400 } } })
+      return send(200, { status: 'ok', result: { status: taskStatus, result: { memories_extracted: 1 } } })
+    }
     send(404, { status: 'error' })
   })
   upstream.listen(0, '127.0.0.1')
@@ -618,12 +628,35 @@ test('ingest batches long episodes, preserves sources, is idempotent, and expose
   // Once observed, native terminal receipts remain durable across task expiry.
   assert.equal((await request('GET', '/v2/ingests/' + first.body.ingestId)).body.status, 'completed')
   const failed = await request('POST', '/v2/ingest', { episode: { sessionId: 'failed-task', messages: [{ role: 'user', content: 'separate failed task' }] } })
-  assert.equal((await request('GET', '/v2/ingests/' + failed.body.ingestId)).body.status, 'failed')
+  const route = '/v2/ingests/' + failed.body.ingestId
+  const receipt = (await request('GET', route)).body
+  assert.equal(receipt.status, 'failed')
+  assert.equal(receipt.retryable, true)
+  assert.deepEqual(receipt.errorInfo, { code: 'invalid_request', retryable: false, requiresAction: true, upstream_status: 400 })
+  const journal = path.join(temp, 'openviking-adapter/ingests', failed.body.ingestId + '.json')
+  const saved = JSON.parse(fs.readFileSync(journal))
+  assert.deepEqual(saved.terminal.errorInfo, receipt.errorInfo)
+  // Receipts written before errorInfo was persisted must return the same classification.
+  delete saved.terminal.errorInfo
+  fs.writeFileSync(journal, JSON.stringify(saved))
+  assert.deepEqual((await request('GET', route)).body, receipt)
   taskStatus = 'completed'
   assert.equal((await request('GET', '/v2/tasks/native-task')).body.task.status, 'completed')
 })
 
-test('raw-only device payloads preserve full conversation and tool text without graph fields', async () => {
+test('a missing native task without an archive marker stays non-replayable', async t => {
+  taskStatus = 'missing'
+  t.after(() => { taskStatus = 'completed' })
+  const ingest = await request('POST', '/v2/ingest', { episode: { sessionId: 'missing-task', messages: [{ role: 'user', content: 'missing native task' }] } })
+  const route = '/v2/ingests/' + ingest.body.ingestId
+  const receipt = (await request('GET', route)).body
+  assert.equal(receipt.status, 'failed')
+  assert.equal(receipt.task.unconfirmed, true)
+  assert.equal(receipt.retryable, false)
+  assert.equal((await request('GET', route)).body.retryable, false)
+})
+
+test('raw-only device payloads preserve full user text and import tool output as a native part', async () => {
   const text = ' 原始对话\n' + '完整正文'.repeat(5000)
   const body = { episode: { sessionId: 'chat:raw-only', title: '原始会话', messages: [
     { id: 'original-user', role: 'user', content: text, createdAt: 1800000000000 },
@@ -639,9 +672,40 @@ test('raw-only device payloads preserve full conversation and tool text without 
   assert.equal(messages[0].content, text)
   assert.equal(messages[0].created_at, '2027-01-15T08:00:00.000Z')
   assert.deepEqual(messages[0].source_message_ids, ['original-user'])
-  assert.equal(messages[1].role, 'tool')
-  assert.equal(messages[1].content, body.episode.messages[1].content)
-  assert.equal(messages[1].created_at, '2027-01-15T08:00:00.001Z')
+  assert.deepEqual(messages[1], {
+    role: 'tool', message_kind: 'tool_transport',
+    parts: [{ type: 'tool', tool_id: 'original-tool', tool_name: 'tool', tool_output: '{"output":"原始工具轨迹"}', tool_status: 'completed' }],
+    created_at: '2027-01-15T08:00:00.001Z', source_message_ids: ['original-tool'],
+  })
+})
+
+test('ingest maps device tool calls, results, and legacy text into tool transport messages', async () => {
+  const cases = [
+    [{ type: 'tool_use', id: 'call', name: 'read', input: { path: 'README' }, status: 'pending' },
+      { tool_id: 'call', tool_name: 'read', tool_input: { path: 'README' }, tool_output: '', tool_status: 'pending' }],
+    [{ type: 'tool_result', id: 'call', name: 'read', success: true, result: { lines: ['ok'] }, durationMs: 12.5 },
+      { tool_id: 'call', tool_name: 'read', tool_output: '{"lines":["ok"]}', tool_status: 'completed', duration_ms: 12.5 }],
+    [{ type: 'tool_result', id: 'call', name: 'read', success: false, status: 'running', result: null, error: 'denied', duration_ms: 0 },
+      { tool_id: 'call', tool_name: 'read', tool_output: 'denied', tool_status: 'error', duration_ms: 0 }],
+    [{ type: 'tool_result', name: '', input: [], output: false, status: 'paused' },
+      { tool_id: '3', tool_name: 'tool', tool_output: 'false', tool_status: 'running' }],
+    ['raw tool output', { tool_id: '4', tool_name: 'tool', tool_output: 'raw tool output', tool_status: 'completed' }],
+    ['{"unknown":1}', { tool_id: '5', tool_name: 'tool', tool_output: '{"unknown":1}', tool_status: 'completed' }],
+    [{ output: 'partial', stderr: 'permission denied', exitCode: 1 },
+      { tool_id: '6', tool_name: 'tool', tool_output: '{"output":"partial","stderr":"permission denied","exitCode":1}', tool_status: 'completed' }],
+    [{ id: 'user-1', name: 'alice', result: 'ok', error: 'boom', durationMs: 9 },
+      { tool_id: '7', tool_name: 'tool', tool_output: '{"id":"user-1","name":"alice","result":"ok","error":"boom","durationMs":9}', tool_status: 'completed' }],
+  ]
+  const messages = cases.map(([content], id) => ({
+    id, role: 'tool', content: typeof content === 'string' ? content : JSON.stringify(content),
+  }))
+  const offset = calls.length
+  assert.equal((await request('POST', '/v2/ingest', { episode: { messages } })).status, 202)
+  const batch = calls.slice(offset).find(c => c.route.endsWith('/messages/batch'))
+  assert.deepEqual(batch.body.messages, cases.map(([, part], id) => ({
+    role: 'tool', message_kind: 'tool_transport', source_message_ids: [String(id)],
+    parts: [{ type: 'tool', ...part }],
+  })))
 })
 
 test('fact-only device evidence is passed to native extraction; ambiguous writes are not replayed', async () => {
@@ -786,6 +850,27 @@ test('preview budgets preserve ranking, redistribute unused space, and flag only
   assert.equal(boundPreviews([make('a'.repeat(801))], 8000)[0].content.length, 801)
   assert.equal(boundPreviews([make('short', true)], 8000)[0].truncated, true)
   assert.deepEqual(boundPreviews([], 8000), [])
+})
+
+test('preview budgets sync existing previews without adding a preview field to other hits', () => {
+  const [node, match] = boundPreviews([
+    { content: 'node '.repeat(20), preview: 'original preview' },
+    { content: 'match '.repeat(20) },
+  ], 40)
+  assert.ok(node.truncated && match.truncated)
+  assert.equal(node.preview, node.content)
+  assert.equal(node.abstract, node.content)
+  assert.equal('preview' in match, false)
+})
+
+test('middle truncation preserves surrogate pairs at both cut boundaries', () => {
+  const symbol = '\u{1F600}'
+  const text = `ab${symbol}MIDDLE${symbol}yz`
+  assert.equal(truncateMiddle(text, text.length), text)
+  assert.equal(truncateMiddle(text, 8), `ab${symbol}\n...[truncated 6 chars]...\n${symbol}yz`)
+  const clipped = truncateMiddle(text, 6)
+  assert.equal(clipped, 'ab\n...[truncated 10 chars]...\nyz')
+  assert.ok(clipped.isWellFormed())
 })
 
 test('retrieval budgets and file-reading budgets have independent defaults', () => {
@@ -936,4 +1021,17 @@ test('explicit find keeps short proactive queries without the automatic recall g
   start=calls.length
   assert.deepEqual((await request('POST','/v2/recall',{text:'张三'})).body.results,[])
   assert.equal(calls.length,start)
+})
+
+test('disconnect cancels the native HTTP retrieval for all search routes', async () => {
+  for (const route of ['/v1/search', '/v2/search', '/v2/recall']) {
+    const entered = once(upstream, 'retrieval-entered', { signal: AbortSignal.timeout(800) })
+    const cancelled = once(upstream, 'retrieval-cancelled', { signal: AbortSignal.timeout(800) })
+    const req = http.request({ socketPath: socket, path: route, method: 'POST' })
+    req.on('error', () => {})
+    req.end(JSON.stringify({ [route.endsWith('recall') ? 'text' : 'query']: 'cancel this retrieval' }))
+    await entered
+    req.destroy()
+    await cancelled
+  }
 })

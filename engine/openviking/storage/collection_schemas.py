@@ -10,7 +10,6 @@ similar to how init_viking_fs encapsulates VikingFS initialization.
 from openviking.utils import migration_timing as mt
 from openviking.utils.legacy_migration import LEGACY_MIGRATION_KEY, bind_legacy_migration
 import asyncio
-import hashlib
 import json
 import logging
 import threading
@@ -52,8 +51,10 @@ from openviking.utils.circuit_breaker import (
 from openviking.utils.log_correlation import log_correlation
 from openviking.utils.model_retry import (
     ERROR_CLASS_AUTH,
+    ERROR_CLASS_CONTENT_SAFETY,
     ERROR_CLASS_INPUT_TOO_LARGE,
     ERROR_CLASS_PERMANENT,
+    ERROR_CLASS_QUOTA_EXCEEDED,
 )
 from openviking.utils.tags import merge_search_tags
 from openviking.utils.time_utils import get_current_timestamp
@@ -199,12 +200,7 @@ def _get_active_embedding_model_config(config: "OpenVikingConfig") -> Any:
 
 def _build_embedding_metadata(config: "OpenVikingConfig") -> Dict[str, Any]:
     model_cfg = _get_active_embedding_model_config(config)
-    # When credentials are configured, the first credential drives the actual
-    # provider/model used at request time (see EmbeddingConfig._effective_*),
-    # so the metadata signature must reflect the credential rather than the
-    # parent's possibly-default provider/model. Otherwise a credential-only
-    # OpenAI config would still be signed as ``provider=volcengine`` (the parent
-    # default), masking real vector-space changes.
+    # The first credential determines the effective provider and model.
     first_cred = None
     creds = getattr(model_cfg, "credentials", None) or []
     if creds:
@@ -219,23 +215,11 @@ def _build_embedding_metadata(config: "OpenVikingConfig") -> Dict[str, Any]:
     ).lower()
     model = cred_model or getattr(model_cfg, "model", None) or ""
     dimension = config.embedding.dimension
-    model_path = getattr(model_cfg, "model_path", None)
-    model_identity = model
-
-    if provider == "local":
-        try:
-            from openviking.models.embedder.local_embedders import get_local_model_identity
-
-            resolved_identity = get_local_model_identity(model, model_path=model_path)
-            model_identity = str(hashlib.sha256(resolved_identity.encode("utf-8")).hexdigest())
-        except Exception:
-            model_identity = model
-
     return {
         "provider": provider,
         "model": model,
         "dimension": dimension,
-        "model_identity": model_identity,
+        "model_identity": model,
     }
 
 
@@ -807,6 +791,13 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                             request_failed_message = error_msg
                             return ProcessResult.failed(error_msg)
 
+                        if error_class == ERROR_CLASS_CONTENT_SAFETY:
+                            execute_status = "error"
+                            self._log_embedding_error(logging.ERROR, error_msg, embedding_msg)
+                            self._merge_request_stats(embedding_msg.telemetry_id, error_count=1)
+                            request_failed_message = error_msg
+                            return ProcessResult.failed(error_msg)
+
                         if error_class == ERROR_CLASS_PERMANENT:
                             execute_status = "error"
                             self._log_embedding_error(logging.CRITICAL, error_msg, embedding_msg)
@@ -822,6 +813,13 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                             # add-resource --wait open. Don't trip the breaker: an open
                             # breaker re-enqueues later messages and reintroduces the
                             # same leak. See #2916.
+                            self._log_embedding_error(logging.ERROR, error_msg, embedding_msg)
+                            self._merge_request_stats(embedding_msg.telemetry_id, error_count=1)
+                            request_failed_message = error_msg
+                            return ProcessResult.failed(error_msg)
+
+                        if error_class == ERROR_CLASS_QUOTA_EXCEEDED:
+                            execute_status = "error"
                             self._log_embedding_error(logging.ERROR, error_msg, embedding_msg)
                             self._merge_request_stats(embedding_msg.telemetry_id, error_count=1)
                             request_failed_message = error_msg

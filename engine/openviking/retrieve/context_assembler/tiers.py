@@ -13,8 +13,6 @@ import asyncio
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from openviking.parse.parsers.code.ast import extract_skeleton_result
-from openviking.parse.parsers.code.ast.providers import supports_code_skeleton
 from openviking.retrieve.context_assembler.gather import Candidate
 from openviking.retrieve.context_assembler.params import (
     DEFAULT_TIER,
@@ -58,13 +56,6 @@ def _decode(raw: Any) -> str:
 
 def _is_memory_uri(uri: str) -> bool:
     return "/memories/" in uri
-
-
-def _is_code_uri(uri: str) -> bool:
-    try:
-        return supports_code_skeleton(uri)
-    except Exception:
-        return False
 
 
 def extract_summary_section(content: str) -> str:
@@ -114,10 +105,6 @@ def overview_from_content(candidate: Candidate, content: str) -> str:
             return body_for_preview(content).strip()
         except AbstractOverviewFormatError:
             return ""
-    if _is_code_uri(candidate.base_uri):
-        extraction = extract_skeleton_result(filename_from_uri(candidate.base_uri), content)
-        if extraction.text:
-            return extraction.text.strip()
     if _is_memory_uri(candidate.base_uri):
         summary = extract_summary_section(content)
         if summary:

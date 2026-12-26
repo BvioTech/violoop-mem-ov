@@ -33,6 +33,7 @@ class AgentTrajectoryContextProvider(SessionExtractContextProvider):
     split_long_text_messages_for_extraction = False
 
     _SHARED_SKILL_STATE = {
+        "include_tool_parts_in_conversation",
         "messages",
         "latest_archive_overview",
         "_output_language",

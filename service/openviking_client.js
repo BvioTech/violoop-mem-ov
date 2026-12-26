@@ -23,12 +23,13 @@ class OpenVikingClient {
     }
   }
 
-  async request(method, route, body, { raw = false, timeoutMs = this.timeoutMs } = {}) {
+  async request(method, route, body, { raw = false, signal, timeoutMs = this.timeoutMs } = {}) {
     try {
+      const timeout = AbortSignal.timeout(timeoutMs)
       const response = await fetch(this.url + route, {
         method, headers: this.headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        signal: AbortSignal.timeout(timeoutMs), redirect: 'error',
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout, redirect: 'error',
       })
       const data = await response.json()
       if (!response.ok || data.status === 'error') {
@@ -42,6 +43,7 @@ class OpenVikingClient {
       if (data.status !== 'ok' || !Object.hasOwn(data, 'result')) throw new Error('invalid OpenViking response envelope')
       return data.result
     } catch (err) {
+      signal?.throwIfAborted()
       if (err.code === 'upstream_error') throw err
       const failure = new Error(err.name === 'TimeoutError' ? 'OpenViking request timed out' : 'OpenViking unavailable or returned invalid JSON')
       failure.code = 'upstream_unavailable'
@@ -61,7 +63,7 @@ class OpenVikingClient {
       && (!this.remoteMigrationEmbedding || result.violoop_migration_embedding === 1)
   }
 
-  retrieve(query, { mode, limit, minScore, targetUri, sessionId, level, readContent = false,
+  retrieve(query, { signal, mode, limit, minScore, targetUri, sessionId, level, readContent = false,
     tags, since, until, timeField, contextType, includeProvenance, filter, eventsTimeDecayProtection, offset } = {}) {
     const find = mode === 'recall' || mode === 'find'
     return this.request('POST', `/api/v1/search/${find ? 'find' : 'search'}`, {
@@ -73,7 +75,7 @@ class OpenVikingClient {
       ...Object.fromEntries(Object.entries({ tags, since, until, time_field: timeField,
         events_time_decay_protection: eventsTimeDecayProtection,
         context_type: contextType, include_provenance: includeProvenance, filter, offset }).filter(([, v]) => v !== undefined)),
-    })
+    }, { signal })
   }
 
   waitProcessed() {
@@ -90,7 +92,7 @@ class OpenVikingClient {
   }
 
   stat(uri) { return this.request('GET', '/api/v1/fs/stat?' + new URLSearchParams({ uri })) }
-  attrs(uri) { return this.request('GET', '/api/v1/fs/attrs?' + new URLSearchParams({ uri })) }
+  attrs(uri, options) { return this.request('GET', '/api/v1/fs/attrs?' + new URLSearchParams({ uri }), undefined, options) }
   setTags(uri, tags, mode) {
     return this.request('POST', '/api/v1/content/set_tags', { uri, tags, mode })
   }
@@ -111,10 +113,10 @@ class OpenVikingClient {
       }), undefined, { timeoutMs: 130000 })
     } catch (err) { if (err.upstreamStatus !== 404) throw err }
   }
-  grep(pattern, { uri = 'viking://~/memories', limit = 10, caseInsensitive = false } = {}) {
+  grep(pattern, { uri = 'viking://~/memories', limit = 10, caseInsensitive = false, signal } = {}) {
     return this.request('POST', '/api/v1/search/grep', {
       uri, pattern, node_limit: limit, case_insensitive: caseInsensitive,
-    })
+    }, { signal })
   }
   read(uri, level, { offset = 0, limit = 80 } = {}) {
     const route = ['abstract', 'overview', 'read'][level]

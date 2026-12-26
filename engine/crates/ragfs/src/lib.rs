@@ -29,10 +29,6 @@
 #![warn(missing_docs)]
 #![warn(clippy::all)]
 
-#[cfg(feature = "cache")]
-pub mod cache;
-#[cfg(feature = "cache")]
-pub mod cache_runtime;
 pub mod core;
 pub mod crypto;
 pub mod lock;

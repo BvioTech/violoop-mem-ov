@@ -20,6 +20,20 @@ function prefix(text, length) {
   if (length > 0 && /[\uD800-\uDBFF]/.test(text[length - 1])) length--
   return text.slice(0, length)
 }
+function suffix(text, length) {
+  let start = text.length - length
+  if (length > 0 && /[\uDC00-\uDFFF]/.test(text[start])) start++
+  return text.slice(start)
+}
+function truncateMiddle(text, maxChars) {
+  const s = String(text || '')
+  if (s.length <= maxChars) return s
+  const half = Math.floor(maxChars / 2)
+  const head = prefix(s, half)
+  const tail = suffix(s, half)
+  const omitted = s.length - head.length - tail.length
+  return `${head}\n...[truncated ${omitted} chars]...\n${tail}`
+}
 function truncatePreview(text, budget) {
   if (text.length <= budget) return text
   if (!budget) return ''
@@ -46,8 +60,9 @@ function boundPreviews(hits, totalChars) {
   return hits.map((hit, index) => {
     const content = truncatePreview(previews[index], budgets[index])
     return withTruncationNotice({ ...hit, abstract: content, content,
+      ...('preview' in hit ? { preview: content } : {}),
       truncated: !!hit.truncated || previews[index].length > budgets[index] })
   })
 }
 module.exports = { MAX_BUDGET_CHARS, TRUNCATION_MARKER, previewBudget, withTruncationNotice,
-  allocateBudgets, truncatePreview, boundPreviews }
+  allocateBudgets, truncatePreview, truncateMiddle, boundPreviews }

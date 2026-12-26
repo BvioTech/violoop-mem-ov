@@ -6,7 +6,7 @@ description: |
   CURRENT STATE. One profile.md may contain several participants, each under a separate
   H1 heading.
 
-  Use the same language as the user's conversation. Extract only facts explicitly stated
+  Use the configured output language. Preserve names and verbatim evidence. Extract only facts explicitly stated
   or confirmed by that participant. Never infer attributes from assistant text, jokes,
   hypotheticals, or role-play.
 

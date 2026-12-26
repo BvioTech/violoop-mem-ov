@@ -96,12 +96,12 @@ function metadata(attrs) {
   return { ...(Array.isArray(attrs?.attrs?.tags) ? { tags: attrs.attrs.tags } : {}),
     memory: Object.fromEntries(fields.filter(k => source[k] !== undefined).map(k => [k, source[k]])) }
 }
-async function enrich(client, hits, nativeResult, includeProvenance) {
+async function enrich(client, hits, nativeResult, includeProvenance, signal) {
   if (!includeProvenance) return hits
   return Promise.all(hits.map(async hit => {
     let details
-    try { details = metadata(await client.attrs(hit.uri)) }
-    catch (e) { details = { metadataUnavailable: e.message } }
+    try { details = metadata(await client.attrs(hit.uri, { signal })) }
+    catch (e) { signal?.throwIfAborted(); details = { metadataUnavailable: e.message } }
     const retrieval = []
     for (const trace of nativeResult?.provenance || []) {
       const matched = (trace.matched_contexts || []).filter(m => canonical(m.uri || '') === hit.uri)

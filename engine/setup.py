@@ -1,5 +1,4 @@
 import importlib
-import json
 import os
 import platform
 import shutil
@@ -24,9 +23,6 @@ if str(SETUP_DIR) not in sys.path:
 get_host_engine_build_config = importlib.import_module(
     "scripts.build_support.x86_profiles"
 ).get_host_engine_build_config
-resolve_openviking_version = importlib.import_module(
-    "scripts.build_support.versioning"
-).resolve_openviking_version
 pypi_long_description = importlib.import_module(
     "scripts.build_support.readme"
 ).pypi_long_description
@@ -111,7 +107,6 @@ class OpenVikingBuildExt(build_ext):
     """Build OpenViking runtime artifacts and Python native extensions."""
 
     def run(self):
-        self.build_ov_cli_artifact()
         self.build_ragfs_python_artifact()
         self.cmake_executable = CMAKE_PATH
 
@@ -129,14 +124,11 @@ class OpenVikingBuildExt(build_ext):
         if sys.platform != "win32":
             os.chmod(str(dst), 0o755)
 
-    def _copy_artifacts_to_build_lib(self, target_binary=None, target_lib=None):
+    def _copy_artifacts_to_build_lib(self, target_lib):
         """Copy built artifacts into build_lib so wheel packaging can include them."""
         if self.build_lib:
             build_pkg_dir = Path(self.build_lib) / "openviking"
-            if target_binary and target_binary.exists():
-                self._copy_artifact(target_binary, build_pkg_dir / "bin" / target_binary.name)
-            if target_lib and target_lib.exists():
-                self._copy_artifact(target_lib, build_pkg_dir / "lib" / target_lib.name)
+            self._copy_artifact(target_lib, build_pkg_dir / "lib" / target_lib.name)
 
     def _require_artifact(self, artifact_path, artifact_name, stage_name):
         """Abort the build immediately when a required artifact is missing."""
@@ -147,121 +139,12 @@ class OpenVikingBuildExt(build_ext):
         )
 
     def _run_stage_with_artifact_checks(
-        self, stage_name, build_fn, required_artifacts, on_success=None
+        self, stage_name, build_fn, required_artifacts
     ):
         """Run a build stage and always validate its required outputs on normal return."""
         build_fn()
         for artifact_path, artifact_name in required_artifacts:
             self._require_artifact(artifact_path, artifact_name, stage_name)
-        if on_success:
-            on_success()
-
-    def _resolve_cargo_target_dir(self, cargo_project_dir, env):
-        """Resolve the Cargo target directory for workspace and overridden builds."""
-        configured_target_dir = env.get("CARGO_TARGET_DIR")
-        if configured_target_dir:
-            return Path(configured_target_dir).resolve()
-
-        try:
-            result = subprocess.run(
-                ["cargo", "metadata", "--format-version", "1", "--no-deps"],
-                cwd=str(cargo_project_dir),
-                env=env,
-                check=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-            metadata = json.loads(result.stdout.decode("utf-8"))
-            target_directory = metadata.get("target_directory")
-            if target_directory:
-                return Path(target_directory).resolve()
-        except Exception as exc:
-            print(f"[Warning] Failed to resolve Cargo target directory via metadata: {exc}")
-
-        return cargo_project_dir.parents[1] / "target"
-
-    def build_ov_cli_artifact(self):
-        """Build or reuse the ov Rust CLI binary."""
-        if os.environ.get("OV_SKIP_OV_BUILD") == "1":
-            print("[SKIP] ov CLI build disabled by OV_SKIP_OV_BUILD=1")
-            return
-
-        binary_name = "ov.exe" if sys.platform == "win32" else "ov"
-        ov_cli_dir = Path("crates/ov_cli").resolve()
-        ov_target_binary = Path("openviking/bin").resolve() / binary_name
-
-        self._run_stage_with_artifact_checks(
-            "ov CLI build",
-            lambda: self._build_ov_cli_artifact_impl(ov_cli_dir, binary_name, ov_target_binary),
-            [(ov_target_binary, binary_name)],
-            on_success=lambda: self._copy_artifacts_to_build_lib(ov_target_binary, None),
-        )
-
-    def _build_ov_cli_artifact_impl(self, ov_cli_dir, binary_name, ov_target_binary):
-        """Implement ov CLI building without final artifact checks."""
-
-        prebuilt_dir = os.environ.get("OV_PREBUILT_BIN_DIR")
-        if prebuilt_dir:
-            src_bin = Path(prebuilt_dir).resolve() / binary_name
-            if src_bin.exists():
-                self._copy_artifact(src_bin, ov_target_binary)
-                return
-
-        if ov_cli_dir.exists() and shutil.which("cargo"):
-            print("Building ov CLI from source...")
-            try:
-                env = _sanitize_native_build_env(os.environ.copy())
-                env["OPENVIKING_VERSION"] = resolve_openviking_version(
-                    env=env, project_root=SETUP_DIR
-                )
-                build_args = ["cargo", "build", "--release"]
-                target = env.get("CARGO_BUILD_TARGET")
-                if target:
-                    print(f"Cross-compiling with CARGO_BUILD_TARGET={target}")
-                    build_args.extend(["--target", target])
-
-                result = subprocess.run(
-                    build_args,
-                    cwd=str(ov_cli_dir),
-                    env=env,
-                    check=True,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                )
-                if result.stdout:
-                    print(f"Build stdout: {result.stdout.decode('utf-8', errors='replace')}")
-                if result.stderr:
-                    print(f"Build stderr: {result.stderr.decode('utf-8', errors='replace')}")
-
-                cargo_target_dir = self._resolve_cargo_target_dir(ov_cli_dir, env)
-                if target:
-                    built_bin = cargo_target_dir / target / "release" / binary_name
-                else:
-                    built_bin = cargo_target_dir / "release" / binary_name
-
-                self._require_artifact(built_bin, binary_name, "ov CLI build")
-                self._copy_artifact(built_bin, ov_target_binary)
-                print("[OK] ov CLI built successfully from source")
-            except Exception as exc:
-                error_msg = f"Failed to build ov CLI from source: {exc}"
-                if isinstance(exc, subprocess.CalledProcessError):
-                    if exc.stdout:
-                        error_msg += (
-                            f"\nBuild stdout:\n{exc.stdout.decode('utf-8', errors='replace')}"
-                        )
-                    if exc.stderr:
-                        error_msg += (
-                            f"\nBuild stderr:\n{exc.stderr.decode('utf-8', errors='replace')}"
-                        )
-                print(f"[Error] {error_msg}")
-                raise RuntimeError(error_msg)
-        else:
-            if ov_target_binary.exists():
-                print("[Info] ov CLI binary already exists locally. Skipping source build.")
-            elif not ov_cli_dir.exists():
-                print(f"[Warning] ov CLI source directory not found at {ov_cli_dir}")
-            else:
-                print("[Warning] Cargo not found. Cannot build ov CLI from source.")
 
     def build_ragfs_python_artifact(self):
         """Build ragfs-python (Rust RAGFS binding) via maturin and copy the native
@@ -562,13 +445,10 @@ setup(
     ),
     cmdclass=cmdclass,
     package_data={
-        "context_gateway": ["client-rules.json"],
         "openviking": [
             "ov.conf.example",
             "lib/ragfs_python*.so",
             "lib/ragfs_python*.pyd",
-            "bin/ov",
-            "bin/ov.exe",
             "server/static/**/*",
             "web_studio/dist/**/*",
             "storage/vectordb/engine/*.abi3.so",

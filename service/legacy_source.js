@@ -8,7 +8,7 @@ const parse = (value, fallback) => value ? JSON.parse(value) : fallback
 
 function readLegacySnapshot(file) {
   if (!fs.existsSync(file)) throw new Error(`Legacy memory database not found: ${file}`)
-  const Database = require('better-sqlite3')
+  const Database = require('./sqlite_driver')
   const db = new Database(file, { readonly: true, fileMustExist: true })
   try {
     db.pragma('query_only = ON')

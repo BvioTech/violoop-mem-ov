@@ -20,7 +20,10 @@ test('the Debian payload includes the complete managed runtime and embedding API
       }
     }
     const modules = path.dirname(path.dirname(require.resolve('better-sqlite3/package.json')))
-    execFileSync(process.execPath, ['-e', 'require("./server"); require("./openviking_runtime"); require("./embedding_api")'], {
+    execFileSync(process.execPath, [
+      '-e',
+      'require("./server"); require("./openviking_runtime"); require("./embedding_api"); require("./personal_runtime"); require("./personal_adapter"); require("./personal_store"); require("./personal_extractor"); require("./sqlite_driver")',
+    ], {
       cwd: stage, env: { ...process.env, NODE_PATH: modules }, timeout: 10000,
     })
   } finally { fs.rmSync(stage, { recursive: true, force: true }) }

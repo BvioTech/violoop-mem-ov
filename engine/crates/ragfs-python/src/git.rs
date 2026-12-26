@@ -18,148 +18,39 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use similar::{Algorithm, TextDiff};
 
+use super::reject_removed_backend;
 use ragfs::core::FileSystem;
 use ragfs::git::{
     GitConfig, GitService, IndexStore, LocalIndexStore, LocalObjectStore, LocalRefStore,
-    ObjectStore, RefStore,
 };
-
-#[cfg(feature = "s3")]
-use ragfs::git::{CasMode, S3Config, S3IndexStore, S3ObjectStore, S3RefStore};
 
 /// Build a `GitService` from a `GitConfig` and the binding's MountableFS.
 ///
 /// Returns `Ok(None)` when `enabled = false`; `Err(PyErr)` if the config is
 /// invalid (missing required section, unknown backend, etc.).
-///
-/// Backend-specific notes:
-/// - `local`: requires `[git.local]` with `base_dir`. Builds `LocalObjectStore`
-///   and `LocalRefStore`, both rooted at `base_dir`.
-/// - `s3` (feature-gated): requires `[git.s3]` with `bucket`, `region`.
-///   `access_key` and `secret_key` are read directly from the config; when
-///   omitted, the AWS SDK default credentials chain is used.
 pub fn build_git_service(
     cfg: &GitConfig,
     vfs: Arc<dyn FileSystem>,
 ) -> PyResult<Option<Arc<GitService>>> {
+    reject_removed_backend(&cfg.backend)?;
     if !cfg.enabled {
         return Ok(None);
     }
 
-    let (object_store, ref_store, index_store): (
-        Arc<dyn ObjectStore>,
-        Arc<dyn RefStore>,
-        Option<Arc<dyn IndexStore>>,
-    ) = match cfg.backend.as_str() {
-        "local" => {
-            let lc = cfg
-                .local
-                .as_ref()
-                .ok_or_else(|| PyValueError::new_err("[git.local] missing"))?;
-            let os = Arc::new(LocalObjectStore::new(lc.base_dir.clone()));
-            let rs = Arc::new(LocalRefStore::new(lc.base_dir.clone()));
-            let is: Option<Arc<dyn IndexStore>> = if cfg.tuning.commit_index_enabled {
-                Some(Arc::new(LocalIndexStore::new(lc.base_dir.clone())))
-            } else {
-                None
-            };
-            (os, rs, is)
-        }
-        #[cfg(feature = "s3")]
-        "s3" => build_s3_service(cfg)?,
-        #[cfg(not(feature = "s3"))]
-        "s3" => {
-            return Err(PyRuntimeError::new_err(
-                "git backend 's3' requested but ragfs-python built without `s3` feature",
-            ));
-        }
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "unsupported git backend: {}",
-                other
-            )));
-        }
-    };
+    if cfg.backend != "local" {
+        return Err(PyValueError::new_err(format!("unsupported git backend: {}", cfg.backend)));
+    }
+    let local = cfg.local.as_ref().ok_or_else(|| PyValueError::new_err("[git.local] missing"))?;
+    let object_store = Arc::new(LocalObjectStore::new(local.base_dir.clone()));
+    let ref_store = Arc::new(LocalRefStore::new(local.base_dir.clone()));
+    let index_store = cfg.tuning.commit_index_enabled.then(|| {
+        Arc::new(LocalIndexStore::new(local.base_dir.clone())) as Arc<dyn IndexStore>
+    });
 
     Ok(Some(Arc::new(
         GitService::with_index(vfs, object_store, ref_store, index_store)
             .with_blob_exists_precheck(cfg.tuning.blob_exists_precheck_enabled),
     )))
-}
-
-#[cfg(feature = "s3")]
-fn build_s3_service(
-    cfg: &GitConfig,
-) -> PyResult<(
-    Arc<dyn ObjectStore>,
-    Arc<dyn RefStore>,
-    Option<Arc<dyn IndexStore>>,
-)> {
-    let sc = cfg
-        .s3
-        .as_ref()
-        .ok_or_else(|| PyValueError::new_err("[git.s3] missing"))?;
-
-    let access_key_id = match sc.access_key.as_deref() {
-        Some(v) if !v.is_empty() => Some(v.to_string()),
-        _ => None,
-    };
-    let secret_access_key = match sc.secret_key.as_deref() {
-        Some(v) if !v.is_empty() => Some(v.to_string()),
-        _ => None,
-    };
-
-    let cas_mode = match sc.cas_mode.as_str() {
-        "native" => CasMode::Native,
-        "redis_lock" => CasMode::RedisLock,
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "unsupported cas_mode: {}",
-                other
-            )));
-        }
-    };
-
-    let s3_config = S3Config {
-        bucket: sc.bucket.clone(),
-        prefix: sc.prefix.clone(),
-        region: sc.region.clone(),
-        endpoint: if sc.endpoint.is_empty() {
-            None
-        } else {
-            Some(sc.endpoint.clone())
-        },
-        access_key_id,
-        secret_access_key,
-        use_path_style: sc.use_path_style,
-        cas_mode,
-    };
-
-    let rt = tokio::runtime::Handle::try_current()
-        .map_err(|_| PyRuntimeError::new_err("build_s3_service must run inside a tokio runtime"))?;
-    let os_cfg = s3_config.clone();
-    let object_store = Arc::new(
-        rt.block_on(async move { S3ObjectStore::from_config(os_cfg).await })
-            .map_err(|e| PyRuntimeError::new_err(format!("S3ObjectStore: {}", e)))?,
-    ) as Arc<dyn ObjectStore>;
-
-    let rs_cfg = s3_config.clone();
-    let ref_store = Arc::new(
-        rt.block_on(async move { S3RefStore::from_config(rs_cfg).await })
-            .map_err(|e| PyRuntimeError::new_err(format!("S3RefStore: {}", e)))?,
-    ) as Arc<dyn RefStore>;
-
-    let index_store: Option<Arc<dyn IndexStore>> = if cfg.tuning.commit_index_enabled {
-        let is_cfg = s3_config;
-        Some(Arc::new(
-            rt.block_on(async move { S3IndexStore::from_config(is_cfg).await })
-                .map_err(|e| PyRuntimeError::new_err(format!("S3IndexStore: {}", e)))?,
-        ) as Arc<dyn IndexStore>)
-    } else {
-        None
-    };
-
-    Ok((object_store, ref_store, index_store))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -648,7 +539,6 @@ mod tests {
             local: Some(ragfs::git::GitLocalConfig {
                 base_dir: base_dir.into(),
             }),
-            s3: None,
             tuning: Default::default(),
         }
     }
@@ -1199,7 +1089,7 @@ mod tests {
     /// not need to exist: a malicious account must be rejected at the
     /// `GitService` boundary *before* any path under `base_dir` is built.
     fn local_git_service() -> Arc<GitService> {
-        use ragfs::git::{LocalObjectStore, LocalRefStore};
+        use ragfs::git::{LocalObjectStore, LocalRefStore, ObjectStore, RefStore};
         let base = std::env::temp_dir().join("ov-git-account-validation-test");
         let vfs = Arc::new(MountableFS::new()) as Arc<dyn ragfs::core::FileSystem>;
         let object_store = Arc::new(LocalObjectStore::new(&base)) as Arc<dyn ObjectStore>;

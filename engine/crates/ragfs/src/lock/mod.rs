@@ -1,7 +1,6 @@
 //! PathLock subsystem — native file-system-level locking protocol.
 //!
-//! This module provides exact-path and tree-path locks backed by lock files,
-//! process memory, or Redis.
+//! This module provides exact-path and tree-path locks backed by lock files or process memory.
 //!
 //! # Architecture
 //!
@@ -13,8 +12,6 @@
 //! - [`LockTokenCodec`] encodes/decodes lock tokens.
 
 pub mod codec;
-#[cfg(feature = "cache")]
-mod cache_provder;
 pub mod manager;
 pub mod metrics;
 pub mod provider;
@@ -23,8 +20,6 @@ pub mod types;
 pub mod wrapper;
 
 pub use codec::LockTokenCodec;
-#[cfg(feature = "cache")]
-pub use cache_provder::RedisPathLockProvider;
 pub use manager::{AutoPathLockAction, PathLockConfig, PathLockManager};
 pub use metrics::LockMetrics;
 pub use provider::{

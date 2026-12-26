@@ -55,6 +55,15 @@ def _tenant_filter(ctx: RequestContext, *, acl_enabled: bool = False):
     return backend._tenant_filter(ctx, acl_enabled=acl_enabled)
 
 
+def _local_vector_backend(config: VectorDBBackendConfig) -> VikingVectorIndexBackend:
+    backend = VikingVectorIndexBackend(config)
+    settings = SimpleNamespace(vectordb=config, dedicated_vectordb=False)
+    backend.set_vector_config_resolver(
+        SimpleNamespace(resolve=AsyncMock(return_value=settings))
+    )
+    return backend
+
+
 class _AclConfigReader:
     def __init__(self, enabled: bool):
         self.enabled = enabled
@@ -86,20 +95,6 @@ def _single_account_backend(async_adapter, account_id: str | None):
     backend._retired = False
     backend._async_adapter = async_adapter
     return backend
-
-
-@pytest.mark.asyncio
-async def test_search_by_random_passes_runtime_acl_state_to_tenant_filter():
-    ctx = _ctx()
-    adapter = SimpleNamespace(search_by_random=AsyncMock(return_value=[]))
-    acl_reader = _AclConfigReader(False)
-    backend = object.__new__(VikingVectorIndexBackend)
-    backend.acl_manager = AclManager(backend, acl_reader)
-    backend._get_backend_for_context = AsyncMock(return_value=adapter)
-
-    assert await backend.search_by_random(ctx=ctx) == []
-    adapter.search_by_random.assert_awaited_once()
-    assert adapter.search_by_random.await_args.kwargs["filter"] == _tenant_filter(ctx)
 
 
 def test_descendant_target_elides_only_visible_root_path_filter():
@@ -215,9 +210,7 @@ async def test_keywords_tenant_search_reuses_scope_filter_and_sets_bm25_fields(a
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("legacy_mode", [{}, {"acl_mode": None}, {"acl_mode": "none"}])
-async def test_tenant_search_enforces_visible_roots_and_shared_acl(
-    vector_backend_factory, tmp_path, legacy_mode
-):
+async def test_tenant_search_enforces_visible_roots_and_shared_acl(tmp_path, legacy_mode):
     ctx = _ctx()
     own_uri = "viking://user/alice/resources/notes"
     cross_user_uri = "viking://user/bob/resources/notes"
@@ -303,7 +296,7 @@ async def test_tenant_search_enforces_visible_roots_and_shared_acl(
         },
     ]
 
-    backend = vector_backend_factory(
+    backend = _local_vector_backend(
         config=VectorDBBackendConfig(
             backend="local", name="context", dimension=4, path=str(tmp_path / "vectors")
         )

@@ -1,3 +1,5 @@
+const { requestAbort } = require('./request_abort')
+const { modelError } = require('./model_error')
 const fs = require('fs')
 const path = require('path')
 const { createHash } = require('crypto')
@@ -109,6 +111,44 @@ function entity(hit, recall = false) {
   }
 }
 
+function episodeToolPart(m) {
+  let parsed
+  try { parsed = JSON.parse(m.content) } catch { /* Legacy plain-text tool output. */ }
+  const isEnvelope = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    && (parsed.type === 'tool_use' || parsed.type === 'tool_result')
+  if (!isEnvelope) {
+    return {
+      type: 'tool',
+      tool_id: String(m.id ?? ''),
+      tool_name: 'tool',
+      tool_output: m.content,
+      tool_status: 'completed',
+    }
+  }
+
+  let output = ''
+  if (parsed.result !== undefined || parsed.output !== undefined || parsed.error !== undefined) {
+    const value = parsed.result ?? parsed.output ?? parsed.error ?? null
+    output = typeof value === 'object' ? JSON.stringify(value) : String(value)
+  }
+
+  let status = 'completed'
+  if (parsed.success === false || parsed.error || parsed.status === 'error' || parsed.status === 'failed') status = 'error'
+  else if (parsed.status === 'running' || parsed.status === 'paused') status = 'running'
+  else if (parsed.status === 'pending') status = 'pending'
+
+  const duration = Number.isFinite(parsed.durationMs) ? parsed.durationMs : parsed.duration_ms
+  return {
+    type: 'tool',
+    tool_id: typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id : String(m.id ?? ''),
+    tool_name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name : 'tool',
+    ...(parsed.input && typeof parsed.input === 'object' && !Array.isArray(parsed.input) ? { tool_input: parsed.input } : {}),
+    tool_output: output,
+    tool_status: status,
+    ...(Number.isFinite(duration) ? { duration_ms: duration } : {}),
+  }
+}
+
 function episodeMessages(body) {
   const ep = body.episode
   if (!ep || typeof ep !== 'object' || Array.isArray(ep)) throw fail('missing_field', 'episode is required')
@@ -130,7 +170,10 @@ function episodeMessages(body) {
     if (createdAt !== undefined && typeof createdAt !== 'string') throw fail('invalid_input', 'message createdAt must be a string or millisecond timestamp')
     // Source/note records remain explicitly marked as evidence.
     return {
-      role, content: role === m.role ? m.content : `[${String(m.role || 'source')}] ${m.content}`,
+      role,
+      ...(role === 'tool'
+        ? { message_kind: 'tool_transport', parts: [episodeToolPart(m)] }
+        : { content: role === m.role ? m.content : `[${String(m.role || 'source')}] ${m.content}` }),
       ...(createdAt === undefined ? {} : { created_at: createdAt }),
       ...(m.id !== undefined ? { source_message_ids: [String(m.id)] } : {}),
     }
@@ -308,7 +351,10 @@ class IngestJournal {
       // native failure. Preserve the no-replay rule across an upgrade too.
       const task = record.terminal.task
       const unconfirmed = task?.unconfirmed || task?.error === 'Native task missing and no terminal archive marker found'
-      return { ...record.result, ...record.terminal, retryable: !unconfirmed && record.terminal.retryable !== false }
+      const errorInfo = !unconfirmed
+        ? (record.terminal.errorInfo || (task?.status === 'failed' || record.terminal.status === 'failed' ? modelError(task) : undefined))
+        : undefined
+      return { ...record.result, ...record.terminal, ...(errorInfo ? { errorInfo } : {}), retryable: !unconfirmed && record.terminal.retryable !== false }
     }
     let task
     try { task = await this.client.task(record.result.taskId) } catch (e) {
@@ -323,12 +369,14 @@ class IngestJournal {
         } catch (readError) { if (readError.upstreamStatus !== 404) throw readError }
       }
     }
+    const status = { status: task.status, task, retryable: !task.unconfirmed }
+    if (task.status === 'failed' && !task.unconfirmed) status.errorInfo = modelError(task)
     if (['completed', 'failed', 'cancelled'].includes(task.status)) {
-      record.terminal = { status: task.status, task, retryable: !task.unconfirmed }
+      record.terminal = status
       this.save(record)
       if (await this.finish(record)) this.watching.delete(id)
     }
-    return { ...record.result, status: task.status, task, retryable: !task.unconfirmed }
+    return { ...record.result, ...status }
   }
 }
 
@@ -439,12 +487,13 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
     res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) })
     res.end(body)
   }
-  async function retrieve(body, mode, requestedLimit) {
+  async function retrieve(body, mode, requestedLimit, signal) {
     if (!['recall', 'find', 'search'].includes(mode)) throw fail('invalid_query', 'mode must be recall, find or search')
     const automatic = mode === 'recall'
     const budgetChars = previewBudget(body.budgetChars, automatic ? recallMaxChars : searchMaxChars)
     const pattern = keywordsPattern(body.keywords)
     const options = searchOptions(body, client, { automatic })
+    options.signal = signal
     if (automatic && body.excludeUris !== undefined) {
       if (!Array.isArray(body.excludeUris) || body.excludeUris.length > 50) {
         throw fail('invalid_query', 'excludeUris must be an array of at most 50 file URIs')
@@ -478,7 +527,7 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
       const scope = targetUri || 'viking://~/memories'
       const [result, grep] = await Promise.all([
         nativeRetrieve(q, { ...options, mode, limit, minScore, targetUri: scope, sessionId: body.sessionId, level }),
-        runGrep({ pattern, prefix: scope, limit: Math.min(50, Math.max(10, limit * 4)), caseInsensitive: true }),
+        runGrep({ pattern, prefix: scope, limit: Math.min(50, Math.max(10, limit * 4)), caseInsensitive: true }, signal),
       ])
       const semantic = flatten(result, limit, undefined, minScore)
       let matches = grep.result.matches
@@ -499,11 +548,11 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
         }))
         matches = matches.filter(m => eligible.has(levelOf(m.uri) + ':' + canonical(m.uri)))
       }
-      return enrich(client, mergeSearch(semantic, matches, { limit, maxChars: budgetChars, level }), result, options.includeProvenance)
+      return enrich(client, mergeSearch(semantic, matches, { limit, maxChars: budgetChars, level }), result, options.includeProvenance, signal)
     }
     const result = await nativeRetrieve(q, { ...options, mode, limit, minScore, targetUri, sessionId: body.sessionId, level })
     const hits = flatten(result, limit, undefined, minScore)
-    return enrich(client, boundPreviews(hits, budgetChars), result, options.includeProvenance)
+    return enrich(client, boundPreviews(hits, budgetChars), result, options.includeProvenance, signal)
   }
   async function readMemory(key, params) {
     const requestedUri = uri(key)
@@ -530,7 +579,7 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
       kind: level < 2 ? 'directory' : 'file', content, truncated, hasMore: !!next, next,
       ...(params.includeProvenance ? metadata(await client.attrs(resolvedUri)) : {}) }
   }
-  async function runGrep(body) {
+  async function runGrep(body, signal) {
     if (typeof body.pattern !== 'string' || !body.pattern.trim() || body.pattern.length > 1000) {
       throw fail('invalid_pattern', 'pattern must be a non-empty regex string of at most 1000 characters')
     }
@@ -540,7 +589,7 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
     if (typeof caseInsensitive !== 'boolean') throw fail('invalid_query', 'caseInsensitive must be boolean')
     if (!limit) return { target, limit, result: { matches: [], files_scanned: 0 } }
     let result
-    try { result = await client.grep(body.pattern, { uri: target, limit, caseInsensitive }) }
+    try { result = await client.grep(body.pattern, { uri: target, limit, caseInsensitive, signal }) }
     catch (err) {
       if ([400, 422].includes(err.upstreamStatus)) throw fail('invalid_pattern', err.message, 400)
       if (err.upstreamStatus === 404) throw fail('not_found', 'Memory grep scope not found', 404)
@@ -564,6 +613,7 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
       filesScanned: Number.isFinite(result.files_scanned) ? result.files_scanned : null }
   }
   const app = async (req, res) => {
+    let abort
     try {
       const url = new URL(req.url, 'http://localhost')
       const p = url.pathname.replace(/\/$/, '')
@@ -706,6 +756,7 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
       if (req.method === 'POST' && p === '/v2/memory/recent-by-app') return json(res, 200, await recentByApp(await readJson(req)))
       if (req.method === 'POST' && p === '/v1/grep') return json(res, 200, await grepMemory(await readJson(req)))
       if (req.method === 'POST' && ['/v1/search', '/v2/search', '/v2/recall', '/v2/ingest'].includes(p)) {
+        if (p !== '/v2/ingest') abort = requestAbort(req, res)
         const body = await readJson(req)
         if (p === '/v2/ingest') {
           if (migration.blocksNativeWrites()) {
@@ -718,13 +769,13 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
           const maxEntities = integer(body.maxEntities, 10)
           integer(body.maxRelations, 5)
           if (text.length < 8 || TRIVIAL_RE.test(text)) return json(res, 200, { backend: 'openviking', results: [], entities: [], relations: [] })
-          const hits = await retrieve({ ...body, query: text }, 'recall', maxEntities)
+          const hits = await retrieve({ ...body, query: text }, 'recall', maxEntities, abort.signal)
           return json(res, 200, { backend: 'openviking', results: hits, entities: hits.map(h => entity(h, true)), relations: [] })
         }
         // Agent search defaults to native search; proactive callers select find
         // without the automatic-recall gate. Return summaries for progressive reading.
         const mode = body.mode ?? 'search'
-        const hits = await retrieve(body, mode)
+        const hits = await retrieve(body, mode, undefined, abort.signal)
         return json(res, 200, { backend: 'openviking', results: hits })
       }
       if (/^\/v[12]\/(memories|tree|zones|import|backup|restore|rollback|entities|relations|episodes|provenance|prune|touch|domains|graph|stats|match)(\/|$)/.test(p)) {
@@ -737,7 +788,7 @@ function createApp(client, { dataDir, recallMaxChars = 8000, searchMaxChars = 80
       if (!err.status) console.error('[violoop-mem-ov] adapter error:', err.message)
       return json(res, err.status || 500, { error: { code: err.code || 'internal', message: err.status ? err.message : 'internal error',
         ...(err.code === 'query_too_long' ? { maxChars: err.maxChars, actualChars: err.actualChars } : {}) } })
-    }
+    } finally { abort?.dispose() }
   }
   app.setPaused = paused => migration.setPaused(paused)
   app.drainSubmissions = async ({ isCancelled = () => false } = {}) => {

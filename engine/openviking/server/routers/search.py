@@ -4,7 +4,7 @@
 
 import asyncio
 import math
-from typing import Any, Dict, List, Literal, Optional, Sequence, Union
+from typing import Any, Callable, Coroutine, Dict, List, Literal, Optional, Sequence, TypeVar, Union
 
 from fastapi import APIRouter, Depends, Request
 from fastapi import Response as FastAPIResponse
@@ -65,6 +65,44 @@ def _sanitize_floats(obj: Any) -> Any:
 
 router = APIRouter(prefix="/api/v1/search", tags=["search"])
 TimeField = Literal["updated_at", "created_at"]
+T = TypeVar("T")
+
+
+async def _wait_for_disconnect(request: Request) -> None:
+    while True:
+        message = await request.receive()
+        if not isinstance(message, dict) or message.get("type") == "http.disconnect":
+            return
+
+
+async def _run_until_disconnect(
+    http_request: Optional[Request], fn: Callable[[], Coroutine[Any, Any, T]]
+) -> Union[T, FastAPIResponse]:
+    """Watch the ASGI connection after body parsing and join retrieval before returning."""
+    if not callable(getattr(http_request, "receive", None)) or not callable(
+        getattr(http_request, "is_disconnected", None)
+    ):
+        return await fn()
+    if await http_request.is_disconnected():
+        return FastAPIResponse(status_code=499)
+
+    work = asyncio.create_task(fn())
+    disconnect = asyncio.create_task(_wait_for_disconnect(http_request))
+    try:
+        done, _ = await asyncio.wait({work, disconnect}, return_when=asyncio.FIRST_COMPLETED)
+        if work in done:
+            disconnect.cancel()
+            await asyncio.gather(disconnect, return_exceptions=True)
+            return work.result()
+        disconnect.result()
+        work.cancel()
+        await asyncio.gather(work, return_exceptions=True)
+        return FastAPIResponse(status_code=499)
+    except BaseException:
+        work.cancel()
+        disconnect.cancel()
+        await asyncio.gather(work, disconnect, return_exceptions=True)
+        raise
 
 
 def _resolve_search_limit(limit: int, node_limit: Optional[int]) -> int:
@@ -376,6 +414,10 @@ async def find(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Semantic search without session context."""
+    return await _run_until_disconnect(http_request, lambda: _find(request, http_request, _ctx))
+
+
+async def _find(request: FindRequest, http_request: Request, _ctx: RequestContext):
     service = get_service()
     actual_limit = _resolve_search_limit(request.limit, request.node_limit)
     effective_filter = _resolve_search_filter(
@@ -485,6 +527,12 @@ async def search(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Semantic search with optional session context."""
+    return await _run_until_disconnect(
+        http_request, lambda: _run_search(request, http_request, _ctx)
+    )
+
+
+async def _run_search(request: SearchRequest, http_request: Request, _ctx: RequestContext):
     service = get_service()
     actual_limit = _resolve_search_limit(request.limit, request.node_limit)
     effective_filter = _resolve_search_filter(
@@ -553,9 +601,14 @@ async def search(
 async def recall(
     request: RecallRequest,
     response: FastAPIResponse,
+    http_request: Request,
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Deprecated preset over context assembly; use /search with mode="context"."""
+    return await _run_until_disconnect(http_request, lambda: _recall(request, response, _ctx))
+
+
+async def _recall(request: RecallRequest, response: FastAPIResponse, _ctx: RequestContext):
     service = get_service()
     params, aliases = fold_recall_request(request.model_dump(), request.model_fields_set)
     params.image_url = _resolve_image_url(params.image_url, _ctx)

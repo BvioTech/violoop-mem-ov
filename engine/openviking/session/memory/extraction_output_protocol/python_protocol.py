@@ -97,7 +97,8 @@ _CONTRACT_PREAMBLE = (
     'single- or double-quoted literals. Inside triple quotes, escape any literal """ and '
     "backslash; never put a real newline inside a single- or double-quoted string.",
     "Only keyword arguments are accepted by create, set, and obj.update(); a field's update() takes one positional string. Unknown business fields are ignored.",
-    "You may end the program with sdk.commit(); when present it must be the final call. Return an empty program when there are no changes.",
+    "You may end the program with sdk.commit(); when present it must be the final call. "
+    "When there are no changes, output sdk.commit() (do not return an empty response).",
     "Use the system-provided existing-object variable names exactly as shown. When a newly "
     "created memory must be referenced by delete(replacement=...) or link(...), assign the "
     "create call to a variable first, for example: canonical = sdk.create_<type>(...); "
@@ -293,11 +294,17 @@ class PythonExtractionOutputProtocol(ExtractionOutputProtocol):
         return (
             "You have reached the maximum number of tool call iterations. Do not call any more "
             "tools. Return the complete restricted Python memory SDK program now. Output only "
-            "Python code. If there are no changes, return an empty program."
+            "Python code. If there are no changes, output sdk.commit() "
+            "(do not return an empty response)."
         )
 
     def render_format_retry(self, error: str | None = None) -> str:
         detail = f" Parser error: {error}" if error else ""
+        if error == self.describe_empty_response():
+            detail += (
+                " Do not return an empty response; if there are no memory changes, "
+                "output `sdk.commit()`."
+            )
         tool_guidance = ""
         binding_guidance = ""
         quote_guidance = ""
@@ -565,6 +572,7 @@ class PythonExtractionOutputProtocol(ExtractionOutputProtocol):
             "output only JSON that matches the schema descriptions": "follow the output contract below",
             "Do NOT use `delete_ids`": "Do NOT call `delete()`",
             "put it in delete_ids": "delete it through its bound memory object",
+            "return an empty operation set": "output sdk.commit() (do not return an empty response)",
         }
         for old, new in sorted(replacements.items(), key=lambda item: len(item[0]), reverse=True):
             instruction = instruction.replace(old, new)

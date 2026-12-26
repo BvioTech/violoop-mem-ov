@@ -57,6 +57,14 @@ def provider_class():
 
 
 class LegacyQueryTests(unittest.TestCase):
+    def test_english_and_legacy_headers_preserve_the_same_evidence(self):
+        old = message(entity("Alpha", observations=["周五交付"]))
+        new = copy.deepcopy(old)
+        new.parts[0].text = "Legacy records.\nSource type: Remaining entity facts\nRecord time: " + old.parts[0].text.split("记录时间：")[1]
+        query = build([new], 5000)
+        self.assertIn("周五交付", query)
+        self.assertEqual(query, build([old], 5000))
+
     def test_use_facts_and_direction_without_transport_metadata(self):
         youtube = entity("YouTube", id="internal-entity-id", aliases=["油管"],
                          observations=["2025年5月开始使用。并未开启自动上传。"],
@@ -71,7 +79,7 @@ class LegacyQueryTests(unittest.TestCase):
                        "entities": [youtube], "relations": [relation]})
         before = copy.deepcopy(msg)
         query = build([msg], 5000)
-        for fact in ["视频工作流", "剪辑", "2025年5月", "并未开启自动上传", "油管", "视频发布", "状态: 试用", "有效期至 2027-01-01"]:
+        for fact in ["视频工作流", "剪辑", "2025年5月", "并未开启自动上传", "油管", "视频发布", "状态: 试用", "Valid until 2027-01-01"]:
             self.assertIn(fact, query)
         self.assertIn("YouTube / app / 油管 — 导出到 → 剪辑工具 / app", query)
         for metadata in ["旧记忆迁移", "来源类型", "记录时间", "2023-05-07", "2026-10-19", "internal-", "0.812345", "0.987654", '"entities"', "curated"]:

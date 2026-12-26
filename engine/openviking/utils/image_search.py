@@ -11,8 +11,6 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from PIL import Image, UnidentifiedImageError
-
 from openviking.utils.media_limits import is_large_image_by_size
 from openviking_cli.utils.config.parser_config import ImageConfig
 
@@ -35,6 +33,12 @@ def _prepare_image_bytes_for_model(
 ) -> tuple[bytes, bool]:
     """Return model-ready image bytes and whether they differ from the input."""
     content = bytes(data)
+    # Image resizing is optional. The memory runtime passes through original bytes.
+    try:
+        from PIL import Image, UnidentifiedImageError
+    except ImportError:
+        return content, False
+
     try:
         with Image.open(io.BytesIO(content)) as img:
             width, height = img.size

@@ -5,7 +5,7 @@ const os = require('node:os')
 const path = require('node:path')
 const http = require('node:http')
 const {once} = require('node:events')
-const Database = require('better-sqlite3')
+const Database = require('../sqlite_driver')
 const {createLegacyDatabase, linkedLegacyDatabase} = require('./fixtures/legacy')
 const {LegacyMigration} = require('../legacy_migration')
 const {createApp} = require('../openviking_adapter')
@@ -52,6 +52,48 @@ test('accepted/pending/failed batches cannot activate, even if pendingCount is z
     await assert.rejects(f.service.activate(f.service.state.sourceRevision), {status: 409})
   }
 })
+test('catch-up after a wrapper change retains frozen receipts and submits only changed groups', async t => {
+  const f = await fixture(t)
+  const state = f.service.state
+  const originalCount = f.bodies.length
+  for (const batch of state.batches) {
+    const body = f.service.originalBody(batch)
+    for (const message of body.episode.messages) {
+      message.content = '旧记忆迁移材料。' + message.content.slice(message.content.indexOf('\n{'))
+    }
+    delete batch.fingerprints
+    batch.id = hash(JSON.stringify(body.episode.messages))
+    body.episode.sessionId = 'legacy-' + batch.id
+    const text = JSON.stringify(body)
+    fs.writeFileSync(path.join(f.service.dir, 'batches', batch.id + '.json'), text)
+    batch.checksum = hash(text)
+  }
+  f.service.save()
+  f.service.stop()
+  const restored = new LegacyMigration({dataDir: f.dataDir, sourceFile: f.sourceFile, client: f.client,
+    journal: f.journal, coexistence: true, autoResume: false, pollMs: 100000})
+  t.after(() => restored.stop())
+  async function update(sql) {
+    f.edit(sql)
+    await restored.checkSource()
+    clearTimeout(restored.timer)
+    await restored.run()
+    clearTimeout(restored.timer)
+    assert.equal(restored.status().readyForCutover, true)
+    assert.equal(restored.status().pendingCount, 0)
+  }
+  await update("INSERT INTO memories (id,key,content,created_at,updated_at) VALUES ('project','projects.alpha.note','project note','2023-05-07','2023-05-07')")
+  assert.equal(f.bodies.length, originalCount)
+  assert.equal(f.projectFiles.size, 1)
+  await update("INSERT INTO memories (id,key,content,created_at,updated_at) VALUES ('new','new','new item','2023-05-07','2023-05-07')")
+  assert.equal(f.bodies.length, originalCount + 1)
+  assert.deepEqual(restored.state.batches.at(-1).groups, ['memory:new'])
+  await update(`UPDATE entities SET observations='["linked","residual","added"]' WHERE id='hub'`)
+  assert.deepEqual(restored.state.batches.at(-1).groups, ['entity:hub'])
+  assert.equal(f.bodies.length, originalCount + 2)
+  assert.equal(f.resets(), 0)
+})
+
 test('new facts arriving while legacy is active are caught up before activation', async t => {
   const f = await fixture(t)
   const revision = f.service.status().sourceRevision

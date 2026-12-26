@@ -1,40 +1,35 @@
 """Behavioral boundaries for the device-oriented memory service."""
-from pathlib import Path
 
 import pytest
 
 from openviking_cli.utils.config.embedding_config import EmbeddingConfig, EmbeddingModelConfig
 from openviking_cli.utils.config.vectordb_config import VectorDBBackendConfig
-from openviking.models.vlm.backends.litellm_vlm import LiteLLMVLMProvider
+from openviking.models.vlm.base import VLMFactory
+from openviking_cli.utils.config.vlm_config import VLMConfig
 
 
-@pytest.mark.parametrize("provider", ["gemini", "ollama"])
-def test_removed_direct_embedding_providers_are_rejected(provider):
-    with pytest.raises(ValueError):
-        EmbeddingModelConfig(provider=provider, model="test", dimension=1024, api_key="test")
-
-
-@pytest.mark.parametrize("model", ["ollama/test", "ollama_chat/test", "gemini/test"])
-def test_removed_litellm_embedding_routes_are_rejected(model):
-    config = EmbeddingModelConfig(provider="litellm", model=model, dimension=1024, api_key="test")
+@pytest.mark.parametrize("provider", ["gemini", "ollama", "litellm", "volcengine", "local"])
+def test_removed_embedding_providers_are_rejected(provider):
+    model = dict(provider=provider, model="test", dimension=1024, api_key="test")
     with pytest.raises(ValueError, match="not supported"):
-        EmbeddingConfig(dense=config).get_embedder()
+        EmbeddingModelConfig(**model)
+    with pytest.raises(ValueError, match="not supported"):
+        EmbeddingConfig(dense=model)
 
 
-def test_removed_gpu_backend_is_rejected():
+@pytest.mark.parametrize("backend", ["cuvs", "volcengine", "http", "opengauss", "vikingdb"])
+def test_removed_vector_backends_are_rejected(backend):
     with pytest.raises(ValueError, match="Invalid VectorDB backend"):
-        VectorDBBackendConfig(backend="cuvs")
+        VectorDBBackendConfig(backend=backend)
 
 
-@pytest.mark.parametrize("config", [
-    {"provider": "ollama", "model": "test"},
-    {"provider": "litellm", "model": "ollama/test"},
-    {"provider": "litellm", "model": "ollama_chat/test"},
-])
-def test_removed_ollama_vlm_routes_are_rejected(config):
+@pytest.mark.parametrize("provider", ["ollama", "litellm", "volcengine", "openai-codex"])
+def test_removed_vlm_providers_are_rejected(provider):
+    config = dict(provider=provider, model="test", api_key="test")
     with pytest.raises(ValueError, match="not supported"):
-        provider = LiteLLMVLMProvider(config)
-        provider._resolve_model(config["model"])
+        VLMConfig(**config)
+    with pytest.raises(ValueError, match="not supported"):
+        VLMFactory.create(config)
 
 
 def test_memory_training_and_link_utilities_remain_importable():
