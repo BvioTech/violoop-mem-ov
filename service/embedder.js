@@ -185,7 +185,7 @@ class Embedder {
     this.state = 'loading'
     const modelPath = this.resolveModelPath()
     if (!modelPath) {
-      console.warn(`[embedder] no model found (${MODEL_CANDIDATES.join('/')} in QMD_MODELS_DIR / ${LOCAL_MODELS_DIR} / ${SYSTEM_MODELS_DIRS.join(' / ')}); embeddings unavailable`)
+      console.warn(`[embedder] no model found (${MODEL_CANDIDATES.join('/')} in QMD_MODELS_DIR / ${LOCAL_MODELS_DIR} / ${this.systemModelsDirs.join(' / ')}); embeddings unavailable`)
       this.state = 'unavailable'
       return
     }
