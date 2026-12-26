@@ -7,8 +7,9 @@
  *   1. config embedding.model_path (absolute file)
  *   2. $QMD_MODELS_DIR/<candidate>(候选按 MODEL_CANDIDATES 优先级)
  *   3. <service root>/models/<candidate> (source checkout)
- *   4. /usr/local/share/violoop/mem/models/<candidate>(violoop-mem-model deb)
- *   5. /usr/local/share/violoop/qmd/models/<candidate>(遗留 qmd-model deb)
+ *   4. /usr/share/violoop/mem/models/<candidate>(violoop-mem-model >= 1.1.0 规范路径)
+ *   5. /usr/local/share/violoop/mem/models/<candidate>(遗留 violoop-mem-model <= 1.0.x)
+ *   6. /usr/local/share/violoop/qmd/models/<candidate>(遗留 qmd-model deb)
  *
  * Unlike qmd there is NO automatic HuggingFace download fallback: on the
  * GFW-side boxes that hangs boot-adjacent code paths. Missing model (or
@@ -33,7 +34,12 @@ const { spawn } = require('child_process')
 // 模型包时自动退回 gemma 继续工作。
 const MODEL_CANDIDATES = ['bge-m3-q8_0.gguf', 'embeddinggemma-300M-Q8_0.gguf']
 const LOCAL_MODELS_DIR = path.resolve(__dirname, '../models')
+// 系统模型根按优先级排列:
+//   /usr/share/violoop/mem/models       — 规范路径,mem-model >= 1.1.0(Debian Policy 9.1.2)
+//   /usr/local/share/violoop/mem/models — 1.0.x 旧路径,迁移窗口回退;确认旧包全部升级后再删
+//   /usr/local/share/violoop/qmd/models — 更早的遗留 qmd-model 路径,确认 qmd 退场后删除
 const SYSTEM_MODELS_DIRS = [
+  '/usr/share/violoop/mem/models',
   '/usr/local/share/violoop/mem/models',
   '/usr/local/share/violoop/qmd/models',
 ]
@@ -140,7 +146,7 @@ function probeNativeLoadable() {
 class Embedder {
   constructor({ enabled = true, modelPath = null, threads, cpuOnly = false, backend = 'local',
     edgeUrl = 'http://127.0.0.1:8000', edgeApiKey, backoffMs = [1000, 2000, 5000, 15000, 30000],
-    documentTimeoutMs = 120000 } = {}) {
+    documentTimeoutMs = 120000, systemModelsDirs = SYSTEM_MODELS_DIRS } = {}) {
     if (threads !== undefined && (!Number.isInteger(Number(threads)) || Number(threads) < 1 || Number(threads) > 256)) {
       throw new RangeError('embedding threads must be an integer in [1, 256]')
     }
@@ -157,6 +163,7 @@ class Embedder {
     this.cpuOnly = cpuOnly
     this.enabled = enabled !== false
     this.explicitModelPath = modelPath
+    this.systemModelsDirs = systemModelsDirs
     this.state = this.enabled ? 'idle' : 'disabled' // idle|loading|ready|unavailable|disabled
     this.dim = 0
     this.modelPath = null
@@ -171,7 +178,7 @@ class Embedder {
 
   resolveModelPath() {
     const candidates = [this.explicitModelPath].filter(Boolean)
-    const dirs = [process.env.QMD_MODELS_DIR, LOCAL_MODELS_DIR, ...SYSTEM_MODELS_DIRS].filter(Boolean)
+    const dirs = [process.env.QMD_MODELS_DIR, LOCAL_MODELS_DIR, ...this.systemModelsDirs].filter(Boolean)
     for (const dir of dirs) for (const f of MODEL_CANDIDATES) candidates.push(path.join(dir, f))
     for (const p of candidates) {
       try { if (fs.existsSync(p) && fs.statSync(p).size > 0) return p } catch { /* unreadable */ }
@@ -263,7 +270,7 @@ class Embedder {
     this.state = 'loading'
     const modelPath = this.resolveModelPath()
     if (!modelPath) {
-      console.warn(`[embedder] no model found (${MODEL_CANDIDATES.join('/')} in QMD_MODELS_DIR / ${LOCAL_MODELS_DIR} / ${SYSTEM_MODELS_DIRS.join(' / ')}); embeddings unavailable`)
+      console.warn(`[embedder] no model found (${MODEL_CANDIDATES.join('/')} in QMD_MODELS_DIR / ${LOCAL_MODELS_DIR} / ${this.systemModelsDirs.join(' / ')}); embeddings unavailable`)
       this.state = 'unavailable'
       return
     }
@@ -540,4 +547,4 @@ function cosine(a, b) {
   return denom ? dot / denom : 0
 }
 
-module.exports = { Embedder, contentHash, cosine, calibrateCosine, semanticBackground, chunkText, profileFor, MODEL_CANDIDATES }
+module.exports = { Embedder, contentHash, cosine, calibrateCosine, semanticBackground, chunkText, profileFor, MODEL_CANDIDATES, SYSTEM_MODELS_DIRS }

@@ -41,6 +41,9 @@ depends:
   - python3 (>= 3.11)
   - python3 (<< 3.12)
   - libstdc++6
+  # 模型路径迁移(issue #55):本包同时探测规范路径 /usr/share/violoop/mem/models
+  # (mem-model >= 1.1.0)与旧 /usr/local 路径(1.0.x 迁移窗口);删除旧回退前
+  # 下限保持 1.0.0。
   - violoop-mem-model (>= 1.0.0)
 
 # 0.9.0 起与 violoop-qmd **并装共存**(不 conflicts、不 replaces):
