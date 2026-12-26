@@ -59,6 +59,42 @@ test('source and relocated runtimes discover adjacent models while preserving ex
   assert.equal(new Embedder({ modelPath: explicit }).resolveModelPath(), explicit)
 })
 
+test('canonical /usr/share model root takes priority with legacy system roots as fallback', t => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vm-model-roots-')))
+  const previous = process.env.QMD_MODELS_DIR
+  t.after(() => {
+    if (previous === undefined) delete process.env.QMD_MODELS_DIR
+    else process.env.QMD_MODELS_DIR = previous
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+  delete process.env.QMD_MODELS_DIR
+  fs.mkdirSync(path.join(root, 'service'))
+  fs.copyFileSync(path.join(__dirname, '../embedder.js'), path.join(root, 'service/embedder.js'))
+  const { Embedder, MODEL_CANDIDATES, SYSTEM_MODELS_DIRS } = require(path.join(root, 'service/embedder.js'))
+  assert.deepEqual(SYSTEM_MODELS_DIRS, [
+    '/usr/share/violoop/mem/models',
+    '/usr/local/share/violoop/mem/models',
+    '/usr/local/share/violoop/qmd/models',
+  ])
+  const roots = {
+    canonical: path.join(root, 'usr/share/violoop/mem/models'),
+    legacyMem: path.join(root, 'usr/local/share/violoop/mem/models'),
+    legacyQmd: path.join(root, 'usr/local/share/violoop/qmd/models'),
+  }
+  const models = {}
+  for (const [name, dir] of Object.entries(roots)) {
+    models[name] = path.join(dir, MODEL_CANDIDATES[0])
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(models[name], 'model fixture')
+  }
+  const embedder = new Embedder({ systemModelsDirs: [roots.canonical, roots.legacyMem, roots.legacyQmd] })
+  assert.equal(embedder.resolveModelPath(), models.canonical)
+  fs.rmSync(models.canonical)
+  assert.equal(embedder.resolveModelPath(), models.legacyMem)
+  fs.rmSync(models.legacyMem)
+  assert.equal(embedder.resolveModelPath(), models.legacyQmd)
+})
+
 test('BGE bridge returns real float vectors, serializes requests and rejects bad auth/model/dimension', async t => {
   let active = 0; let peak = 0
   const embedder = { async embedQuery(text) {
