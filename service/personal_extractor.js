@@ -829,7 +829,14 @@ class PersonalIngestJournal {
     const { episode } = record
     const allChangedNodes = new Set()
     const allChangedRelations = new Set()
+    const writes = { created: 0, updated: 0, merged: 0, deleted: 0 }
+    const recordEdit = result => {
+      for (const key of Object.keys(writes)) writes[key] += result.node_writes[key]
+      for (const nid of result.changed_node_ids) allChangedNodes.add(nid)
+      for (const rid of result.changed_relation_ids) allChangedRelations.add(rid)
+    }
     const writeResult = () => ({
+      node_writes: { ...writes },
       revision: this.store.getRevision(),
       changed_node_ids: [...allChangedNodes],
       changed_relation_ids: [...allChangedRelations],
@@ -888,9 +895,9 @@ class PersonalIngestJournal {
         if (upsertNodes.length || patchNodes.length) {
           const result = this.store.edit({ reason: 'Consolidate device observations', origin: 'auto',
             expected_revision: revision, strict_upsert: true, evidence, upsert_nodes: upsertNodes, patch_nodes: patchNodes,
-          }, { workingMemoryIngestId: id })
+          }, { workingMemoryIngestId: id, countNodeWrites: true })
           anyCommitted = result.changed
-          for (const nid of result.changed_node_ids) allChangedNodes.add(nid)
+          recordEdit(result)
         }
         record.status = 'completed'
         record.retryable = false
@@ -988,10 +995,9 @@ class PersonalIngestJournal {
               upsert_relations: upsertRelations,
               patch_relations: patchRelations,
               delete_relations: deleteRelations,
-            }, strictEvidence ? { workingMemoryIngestId: id } : undefined)
+            }, { countNodeWrites: true, workingMemoryIngestId: strictEvidence ? id : undefined })
             if (editResult.changed) anyCommitted = true
-            for (const nid of editResult.changed_node_ids) allChangedNodes.add(nid)
-            for (const rid of editResult.changed_relation_ids) allChangedRelations.add(rid)
+            recordEdit(editResult)
 
             const isolated = editResult.hygiene?.new_isolated_node_ids || []
             const confirmed = parsed.final === true && (strictEvidence || isolated.length === 0)

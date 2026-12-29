@@ -1186,7 +1186,7 @@ class PersonalMemoryStore {
     return { from: fromRow.id, into: intoRow.id, from_label: fromRow.label, into_label: intoRow.label }
   }
 
-  edit(input = {}, { workingMemoryIngestId } = {}) {
+  edit(input = {}, { workingMemoryIngestId, countNodeWrites = false } = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
       throw fail('invalid_input', 'Edit payload must be a JSON object')
     }
@@ -1243,6 +1243,9 @@ class PersonalMemoryStore {
       }
 
       // 2. Delete nodes.
+      // Count explicit writes only. Merge side effects can touch many nodes.
+      // The caller receives these counts only if the transaction commits.
+      let created = 0, updated = 0
       const deletedNodeSet = new Set()
       for (const rawId of deleteNodes) {
         const nodeRow = this.resolveNodeRow(rawId)
@@ -1430,6 +1433,8 @@ class PersonalMemoryStore {
           this.db.prepare("UPDATE nodes SET brief_privacy = 'private' WHERE id = ?").run(normalized.id)
         }
         this._reindexNodeFts(normalized.id, { endpointsChanged: labelChanged, inserting: !existingNode })
+        if (existingNode) updated++
+        else created++
         changedNodeIds.add(normalized.id)
       }
 
@@ -1667,6 +1672,7 @@ class PersonalMemoryStore {
           this.db.prepare('UPDATE nodes SET brief_privacy = ? WHERE id = ?').run(nextBriefPriv, existingNode.id)
         }
         this._reindexNodeFts(existingNode.id, { endpointsChanged: labelChanged })
+        updated++
         changedNodeIds.add(existingNode.id)
       }
 
@@ -1907,6 +1913,9 @@ class PersonalMemoryStore {
       return {
         changed,
         revision: nextRev,
+        ...(countNodeWrites ? { node_writes: {
+          created, updated, merged: mergedNodesApplied.length, deleted: deletedNodeSet.size,
+        } } : {}),
         changed_node_ids: [...changedNodeIds],
         changed_relation_ids: [...changedRelationIds],
         cited_source_ids: [...citedSourceIds],
