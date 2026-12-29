@@ -3846,6 +3846,7 @@ test('device observations prefetch the actual body, preserve provenance and appl
   const a = await ingestObservations(f, packet)
   assert.equal(a.status, 'completed', a.error)
   assert.equal(a.task.result.revision, 1)
+  assert.deepEqual(a.task.result.node_writes, {created:1,updated:0,merged:0,deleted:0})
   assert.equal(a.task.result.outcomes.m1.skipped, true)
   assert.equal(calls, 2)
   const id = a.task.result.outcomes.m0.node_id
@@ -3854,6 +3855,7 @@ test('device observations prefetch the actual body, preserve provenance and appl
   const b = await ingestObservations(f, deviceObservations('next', ['M405 now at four']))
   assert.equal(b.status, 'completed', b.error)
   assert.equal(b.task.result.revision, 2)
+  assert.deepEqual(b.task.result.node_writes, {created:0,updated:1,merged:0,deleted:0})
   assert.deepEqual(b.task.result.changed_node_ids, [id])
   const node = (await f.call('POST', '/v2/memory/read', { action: 'get', id, level: 3 })).body
   assert.equal(node.facets[0].privacy, 'private')
